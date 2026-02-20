@@ -1,0 +1,230 @@
+// TemplateWrapper.jsx
+import React from 'react';
+import ModernTemplate from './ModernTemplate';
+import ElegantTemplate from './ElegantTemplate';
+import BoldTemplate from './BoldTemplate';
+import DarkTemplate from './DarkTemplate';
+import StorefrontTemplate from './StorefrontTemplate';
+import PortfolioTemplate from './PortfolioTemplate';
+
+// Template component mapping
+const templateComponents = {
+  modern: ModernTemplate,
+  elegant: ElegantTemplate,
+  bold: BoldTemplate,
+  dark: DarkTemplate,
+  storefront: StorefrontTemplate,
+  portfolio: PortfolioTemplate
+};
+
+const TemplateWrapper = ({
+  templateId = 'modern',  // Default to modern
+  store,
+  products,
+  categories,
+  cart,
+  setCart,
+  wishlist,
+  setWishlist,
+  cartOpen,
+  setCartOpen,
+  quickViewOpen,
+  setQuickViewOpen,
+  selectedProduct,
+  setSelectedProduct,
+  searchQuery,
+  setSearchQuery,
+  selectedCategory,
+  setSelectedCategory,
+  addToCart,
+  removeFromCart,
+  updateQuantity,
+  toggleWishlist,
+  toggleCompare,
+  openQuickView,
+  shareProduct,
+  cartTotal,
+  cartDiscount,
+  applyCoupon,
+  themeColors,
+  themeMode,
+  toggleTheme,
+  user,
+  handleLogin,
+  handleLogout,
+  storeLogo, // Receive storeLogo explicitly
+  currency,
+  setCurrency,
+  viewMode,
+  setViewMode,
+  sortBy,
+  setSortBy,
+  selectedFilters,
+  setSelectedFilters,
+  showFilters,
+  setShowFilters,
+  filteredProducts,
+  recentlyViewed,
+  setRecentlyViewed,
+  // New strict V2 props
+  overrides = {},
+  isBuilder = false,
+  globalStyles = {}
+}) => {
+
+  // Initialize Revonex Master Pixel
+  React.useEffect(() => {
+    // Dynamic import or check if utility exists (we just created it)
+    try {
+      const { initPixel } = require('../../utils/metaPixel');
+      initPixel();
+    } catch (e) {
+      console.warn('Pixel initialization failed', e);
+    }
+  }, []);
+
+  // Get the template component - fallback to ModernTemplate
+  const TemplateComponent = templateComponents[templateId] || templateComponents.modern;
+
+  // Wrap addToCart to track Pixel event
+  const handleAddToCart = (product, quantity, options) => {
+    // Track Pixel
+    try {
+      const { trackPixelEvent } = require('../../utils/metaPixel');
+      trackPixelEvent('AddToCart', {
+        content_name: product.name,
+        content_ids: [product._id],
+        content_type: 'product',
+        value: product.price,
+        currency: currency || 'INR'
+      });
+    } catch (e) { console.warn('Pixel Track Error', e); }
+
+    // Call original
+    addToCart(product, quantity, options);
+  };
+
+  if (!TemplateComponent) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center p-8">
+          <h2 className="text-2xl font-bold mb-4">Theme Not Found</h2>
+          <p className="text-gray-600 mb-4">Theme ID: {templateId}</p>
+          <p>Loading default theme...</p>
+          {/* Render ModernTemplate as fallback */}
+          {templateComponents.modern &&
+            React.createElement(templateComponents.modern, {
+              store,
+              products,
+              categories,
+              cart,
+              setCart,
+              wishlist,
+              setWishlist,
+              cartOpen,
+              setCartOpen,
+              quickViewOpen,
+              setQuickViewOpen,
+              selectedProduct,
+              setSelectedProduct,
+              searchQuery,
+              setSearchQuery,
+              selectedCategory,
+              setSelectedCategory,
+              addToCart,
+              removeFromCart,
+              updateQuantity,
+              toggleWishlist,
+              toggleCompare,
+              openQuickView,
+              shareProduct,
+              cartTotal,
+              cartDiscount,
+              applyCoupon,
+              themeColors,
+              themeMode,
+              toggleTheme,
+              user,
+              handleLogin,
+              handleLogout,
+              currency,
+              setCurrency,
+              viewMode,
+              setViewMode,
+              sortBy,
+              setSortBy,
+              selectedFilters,
+              setSelectedFilters,
+              showFilters,
+              setShowFilters,
+              filteredProducts,
+              recentlyViewed,
+              setRecentlyViewed,
+              overrides,
+              isBuilder,
+              globalStyles
+            })
+          }
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <TemplateComponent
+      store={store}
+      products={products}
+      categories={categories}
+      cart={cart}
+      setCart={setCart}
+      wishlist={wishlist}
+      setWishlist={setWishlist}
+      cartOpen={cartOpen}
+      setCartOpen={setCartOpen}
+      quickViewOpen={quickViewOpen}
+      setQuickViewOpen={setQuickViewOpen}
+      selectedProduct={selectedProduct}
+      setSelectedProduct={setSelectedProduct}
+      searchQuery={searchQuery}
+      setSearchQuery={setSearchQuery}
+      selectedCategory={selectedCategory}
+      setSelectedCategory={setSelectedCategory}
+      addToCart={handleAddToCart}
+      removeFromCart={removeFromCart}
+      updateQuantity={updateQuantity}
+      toggleWishlist={toggleWishlist}
+      toggleCompare={toggleCompare}
+      openQuickView={openQuickView}
+      shareProduct={shareProduct}
+      cartTotal={cartTotal}
+      cartDiscount={cartDiscount}
+      applyCoupon={applyCoupon}
+      themeColors={themeColors}
+      themeMode={themeMode}
+      toggleTheme={toggleTheme}
+      user={user}
+      handleLogin={handleLogin}
+      handleLogout={handleLogout}
+      storeLogo={storeLogo} // Pass storeLogo to template
+      currency={currency}
+      setCurrency={setCurrency}
+      viewMode={viewMode}
+      setViewMode={setViewMode}
+      sortBy={sortBy}
+      setSortBy={setSortBy}
+      selectedFilters={selectedFilters}
+      setSelectedFilters={setSelectedFilters}
+      showFilters={showFilters}
+      setShowFilters={setShowFilters}
+      filteredProducts={filteredProducts}
+      recentlyViewed={recentlyViewed}
+      setRecentlyViewed={setRecentlyViewed}
+      // Pass the new props
+      overrides={overrides}
+      isBuilder={isBuilder}
+      globalStyles={globalStyles}
+    />
+  );
+};
+
+export default TemplateWrapper;

@@ -1,0 +1,1030 @@
+import React, { useEffect, useState, Suspense, lazy } from 'react';
+
+import { SettingsProvider } from './contexts/SettingsContext';
+
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
+
+import { Toaster } from 'react-hot-toast';
+
+
+
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+
+import Loader from './components/contact/common/Loader';
+
+
+
+// Lazy Imports
+
+const Home = lazy(() => import('./pages/Home'));
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+
+const CreateStore = lazy(() => import('./pages/CreateStore'));
+
+const ProfileManagement = lazy(() => import('./pages/ProfileManagement'));
+
+const Plans = lazy(() => import('./pages/Plans'));
+
+const Cart = lazy(() => import('./pages/Cart'));
+
+const Admin = lazy(() => import('./pages/Admin'));
+
+const StoreFrontend = lazy(() => import('./components/store/StoreFrontend'));
+
+const ContactPage = lazy(() => import('./components/contact/ContactPage'));
+
+const DashboardAddProduct = lazy(() => import('./components/DashboardAddProduct'));
+
+const OrderCancelPage = lazy(() => import('./pages/OrderCancelPage'));
+
+const OrderConfirmationPage = lazy(() => import('./pages/OrderConfirmationPage'));
+
+const OwnerDashboard = lazy(() => import('./pages/OwnerDashboard'));
+
+const InventoryPage = lazy(() => import('./pages/InventoryPage'));
+
+const EnhancedOrdersDashboard = lazy(() => import('./components/dashboard/EnhancedOrdersDashboard'));
+
+const SubscriptionCheckout = lazy(() => import('./components/SubscriptionCheckout'));
+
+const CustomDomainPage = lazy(() => import('./components/CustomDomainPage'));
+
+const AddProduct = lazy(() => import('./components/AddProduct'));
+
+const RichTextEditor = lazy(() => import('./components/RichTextEditor'));
+
+const GoogleCallback = lazy(() => import('./components/GoogleCallback'));
+const AdsManagerPage = lazy(() => import('./pages/AdsManagerPage'));
+const MyAdsPage = lazy(() => import('./pages/MyAdsPage'));
+const CampaignDetailPage = lazy(() => import('./pages/CampaignDetailPage'));
+const OwnerAdRequests = lazy(() => import('./pages/OwnerAdRequests'));
+
+const Login = lazy(() => import('./components/auth/Login'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Register = lazy(() => import('./components/auth/Register'));
+
+
+
+// Legal Pages
+
+const Terms = lazy(() => import('./pages/legal/Terms'));
+
+const Privacy = lazy(() => import('./pages/legal/Privacy'));
+
+const RefundPolicy = lazy(() => import('./pages/legal/RefundPolicy'));
+
+const AccountDeletion = lazy(() => import('./pages/legal/AccountDeletion'));
+
+const Disclaimer = lazy(() => import('./pages/legal/Disclaimer'));
+
+
+
+// System subdomains that should NOT be treated as stores
+
+const SYSTEM_SUBDOMAINS = [
+
+  'www', 'cpanel', 'mail', 'webmail', 'ftp', 'whm',
+
+  'cnames', 'autodiscover', 'webdisk', 'ns1', 'ns2'
+
+];
+
+
+
+// Enhanced subdomain detection hook with production debugging
+
+const useStoreDetection = () => {
+
+  const [storeData, setStoreData] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+
+
+
+  useEffect(() => {
+
+    const detectStore = () => {
+
+      const hostname = window.location.hostname;
+
+
+
+
+
+
+
+      // Define main domain and system subdomains
+
+      const MAIN_DOMAIN = 'revonex.store';
+
+
+
+      let isSubdomain = false;
+
+      let storeSlug = null;
+
+
+
+      // Check for Production: *.revonex.store
+
+      if (hostname.endsWith(MAIN_DOMAIN) && hostname !== MAIN_DOMAIN) {
+
+        const subdomain = hostname.replace(`.${MAIN_DOMAIN}`, '');
+
+        if (!SYSTEM_SUBDOMAINS.includes(subdomain.toLowerCase())) {
+
+          isSubdomain = true;
+
+          storeSlug = subdomain;
+
+        }
+
+      }
+
+      // Check for Localhost: *.localhost
+
+      else if (hostname.endsWith('localhost') || hostname === 'localhost') {
+
+        const parts = hostname.split('.');
+
+        // e.g. storename.localhost
+
+        if (parts.length > 1 && parts[0] !== 'localhost' && parts[0] !== 'www') {
+
+          isSubdomain = true;
+
+          storeSlug = parts[0];
+
+        }
+
+      }
+
+
+
+      // Check for Render/Other: store-name.onrender.com logic if needed
+
+      // Currently assuming render is mainly for backend or main dev site
+
+      // If the user uses a custom domain, handling might differ.
+
+
+
+      if (isSubdomain && storeSlug) {
+
+
+
+        setStoreData({
+
+          isSubdomain: true,
+
+          storeSlug: storeSlug,
+
+          fullHostname: hostname
+
+        });
+
+      } else {
+
+
+
+        setStoreData({ isSubdomain: false, storeSlug: null });
+
+      }
+
+      setLoading(false);
+
+    };
+
+
+
+    detectStore();
+
+  }, []);
+
+
+
+  return storeData;
+
+};
+
+
+
+// Navigation Component - ONLY for main domain
+
+const Navigation = () => {
+
+  const { user, logout } = useAuth();
+
+  const navigate = useNavigate();
+
+  const storeData = useStoreDetection();
+
+
+
+  // Enhanced owner detection with production debugging
+
+  // Calculate BEFORE any conditional returns (Rules of Hooks compliance)
+
+  let isOwner = false;
+
+  if (user) {
+
+    isOwner = user.role === 'owner';
+
+    // Log for production debugging (will help identify production issues)
+
+
+
+  }
+
+
+
+  // Don't show navigation on store subdomains
+
+  if (storeData?.isSubdomain) {
+
+    return null;
+
+  }
+
+
+
+
+
+
+
+  return (
+
+    <nav className="bg-gray-900/50 backdrop-blur-lg border-b border-gray-800 z-50 fixed w-full top-0">
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div className="flex justify-between h-16">
+
+          <div className="flex items-center">
+
+            <Link to="/" className="flex items-center space-x-3">
+
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
+
+                <img src="/revonexLogo.jpg" alt="Revonex Logo" className="h-18 w-18" />
+
+              </div>
+
+              <span className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent truncate max-w-[120px] sm:max-w-none">
+
+                Revonex
+
+              </span>
+
+            </Link>
+
+          </div>
+
+
+
+          <div className="flex items-center space-x-4">
+
+            <Link to="/" className="text-gray-300 hover:text-white font-medium transition-colors">
+
+              Home
+
+            </Link>
+
+
+
+            {user ? (
+
+              <>
+
+                <Link to="/dashboard" className="text-gray-300 hover:text-white font-medium transition-colors">
+
+                  Dashboard
+
+                </Link>
+
+
+
+                <Link to="/create-store" className="text-gray-300 hover:text-white font-medium transition-colors">
+
+                  Create Store
+
+                </Link>
+
+
+
+                {isOwner && (
+
+                  <Link
+
+                    to="/owner"
+
+                    className="px-4 py-2 rounded-lg bg-gradient-to-r from-red-600 to-pink-600 text-white hover:from-red-700 hover:to-pink-700 font-medium transition-all shadow-lg"
+
+                  >
+
+                    👑 Owner Panel
+
+                  </Link>
+
+                )}
+
+
+
+                <div className="flex items-center space-x-2 sm:space-x-4 sm:ml-4 sm:pl-4 sm:border-l sm:border-gray-800">
+
+                  <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/profile')}>
+
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-sm shadow-lg shadow-purple-500/20">
+
+                      {user?.name?.charAt(0) || 'U'}
+
+                    </div>
+
+                    <span className="text-gray-300 hidden sm:block font-medium truncate max-w-[100px]">{user?.name}</span>
+
+                  </div>
+
+                  <button
+
+                    onClick={logout}
+
+                    className="hidden sm:block px-4 py-2 rounded-lg bg-gradient-to-r from-red-600 to-pink-600 text-white hover:opacity-90 transition-opacity whitespace-nowrap"
+
+                  >
+
+                    Logout
+
+                  </button>
+
+                </div>
+
+              </>
+
+            ) : (
+
+              <>
+
+                <Link to="/login" className="px-6 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:opacity-90 transition-opacity">
+
+                  Login
+
+                </Link>
+
+                <Link to="/register" className="px-6 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 hover:bg-gray-700 transition-colors">
+
+                  Sign Up
+
+                </Link>
+
+              </>
+
+            )}
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </nav>
+
+  );
+
+};
+
+
+
+// Store Context
+
+const StoreContext = React.createContext(null);
+
+
+
+// Store Provider
+
+const StoreProvider = ({ children }) => {
+
+  const storeData = useStoreDetection();
+
+  return (
+
+    <StoreContext.Provider value={storeData}>
+
+      {children}
+
+    </StoreContext.Provider>
+
+  );
+
+};
+
+
+
+// Hook to use store data
+
+export const useStore = () => React.useContext(StoreContext);
+
+
+
+// Protected Route Component
+
+const ProtectedRoute = ({ children, requireStoreOwner = false, requireAdmin = false, requireOwner = false }) => {
+
+  const { user, loading } = useAuth();
+
+  const storeData = useStoreDetection();
+
+
+
+  // Don't show protected routes on store subdomains
+
+  if (storeData?.isSubdomain) {
+
+    return <StoreFrontend />;
+
+  }
+
+
+
+  if (loading) {
+
+    return (
+
+      <div className="flex items-center justify-center min-h-screen">
+
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+
+      </div>
+
+    );
+
+  }
+
+
+
+  if (!user) {
+
+    window.location.href = "/login";
+
+    return null;
+
+  }
+
+
+
+  // Enhanced role checking with production debugging
+
+  if (requireOwner) {
+
+    const isOwner = user.role === 'owner';
+
+
+
+
+
+    if (!isOwner) {
+
+      console.warn('⚠️ Access denied: User does not have owner role');
+
+      window.location.href = "/";
+
+      return null;
+
+    }
+
+  }
+
+
+
+  if (requireAdmin && user.role !== 'admin' && user.role !== 'owner') {
+
+    window.location.href = "/";
+
+    return null;
+
+  }
+
+
+
+  if (requireStoreOwner && user.role !== 'store_owner' && user.role !== 'owner') {
+
+    window.location.href = "/store/create";
+
+    return null;
+
+  }
+
+
+
+  return children;
+
+};
+
+
+
+// Store Layout (for subdomains)
+
+const StoreLayout = ({ children }) => {
+
+  return (
+
+    <div className="min-h-screen">
+
+      {children}
+
+    </div>
+
+  );
+
+};
+
+
+
+// Main App Component
+
+const App = () => {
+
+  const storeData = useStoreDetection();
+
+  const isSubdomain = storeData?.isSubdomain || false;
+
+  const storeSlug = storeData?.storeSlug || null;
+
+
+
+  // Debug info
+
+  useEffect(() => {
+
+  }, [isSubdomain, storeSlug, storeData]);
+
+
+
+  return (
+
+    <SettingsProvider>
+
+      <AuthProvider>
+
+        <StoreProvider>
+
+          <Router>
+
+            <div className="min-h-screen bg-gray-50">
+
+              <Toaster position="top-right" />
+
+
+
+              {/* Routes */}
+
+              <Suspense fallback={<Loader />}>
+
+                <Routes>
+
+                  {/* ========================================= */}
+
+                  {/* 1. STORE SUBDOMAIN ROUTES (storename.revonex.store) */}
+
+                  {/* ========================================= */}
+
+                  {isSubdomain ? (
+
+                    <Route path="/*" element={
+
+                      <StoreLayout>
+
+                        <StoreFrontend storeSlug={storeSlug} />
+
+                      </StoreLayout>
+
+                    } />
+
+                  ) : (
+
+                    <>
+
+                      {/* ========================================= */}
+
+                      {/* 2. MAIN DOMAIN ROUTES (revonex.store) */}
+
+                      {/* ========================================= */}
+
+
+
+                      {/* Routes with Navigation */}
+
+                      <Route path="/" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <Home />
+
+                        </>
+
+                      } />
+
+
+
+                      <Route path="/plans" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <Plans />
+
+                        </>
+
+                      } />
+
+
+
+                      <Route path="/cart" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <Cart />
+
+                        </>
+
+                      } />
+
+
+
+                      <Route path="/contact" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <ContactPage />
+
+                        </>
+
+                      } />
+
+
+
+                      {/* Routes without Navigation */}
+
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
+                      <Route path="/reset-password" element={<ResetPassword />} />
+
+                      <Route path="/register" element={<Register />} />
+                      <Route path="/signup" element={<Register />} />
+
+                      <Route path="/subscription-checkout" element={<SubscriptionCheckout />} />
+
+                      <Route path="/auth/google/callback" element={<GoogleCallback />} />
+                      <Route path="/auth/callback" element={<GoogleCallback />} />
+
+
+
+                      {/* Legal Routes */}
+
+                      <Route path="/terms" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <Terms />
+
+                        </>
+
+                      } />
+
+                      <Route path="/privacy" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <Privacy />
+
+                        </>
+
+                      } />
+
+                      <Route path="/refunds-and-cancelletion" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <RefundPolicy />
+
+                        </>
+
+                      } />
+
+                      <Route path="/account-delete" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <AccountDeletion />
+
+                        </>
+
+                      } />
+
+                      <Route path="/disclaimer" element={
+
+                        <>
+
+                          <Navigation />
+
+                          <Disclaimer />
+
+                        </>
+
+                      } />
+
+
+
+                      {/* Order confirmation route */}
+
+                      <Route path="/order/cancel/:orderId" element={<OrderCancelPage />} />
+
+                      <Route path="/order/:orderId/delivery" element={<OrderConfirmationPage />} />
+
+
+
+                      {/* Store Preview Route for Builder */}
+                      <Route path="/preview/:slug" element={<StoreFrontend />} />
+                      <Route path="/store-preview/:storeId" element={<StoreFrontend isPreview={true} />} />
+
+                      {/* Protected Routes */}
+
+                      <Route path="/dashboard/*" element={
+
+                        <ProtectedRoute>
+
+                          <Dashboard />
+
+                        </ProtectedRoute>
+
+                      } />
+
+
+
+                      <Route path="/dashboard/store/domain-settings" element={
+
+                        <ProtectedRoute>
+
+                          <Dashboard>
+
+                            {({ selectedStore }) => <CustomDomainPage store={selectedStore} />}
+
+                          </Dashboard>
+
+                        </ProtectedRoute>
+
+                      } />
+
+
+
+                      <Route path="/create-store" element={
+
+                        <ProtectedRoute>
+
+                          <CreateStore />
+
+                        </ProtectedRoute>
+
+                      } />
+
+                      <Route path="/dashboard/ads/create" element={
+                        <ProtectedRoute>
+                          <Dashboard>
+                            <AdsManagerPage />
+                          </Dashboard>
+                        </ProtectedRoute>
+                      } />
+
+                      <Route path="/dashboard/ads" element={
+                        <ProtectedRoute>
+                          <Dashboard>
+                            <MyAdsPage />
+                          </Dashboard>
+                        </ProtectedRoute>
+                      } />
+
+                      <Route path="/dashboard/ads/:id" element={
+                        <ProtectedRoute>
+                          <Dashboard>
+                            <CampaignDetailPage />
+                          </Dashboard>
+                        </ProtectedRoute>
+                      } />
+
+                      <Route path="/owner/ads" element={
+                        <ProtectedRoute requireAdmin={true}>
+                          <OwnerAdRequests />
+                        </ProtectedRoute>
+                      } />
+
+
+
+                      <Route path="/add-product" element={
+
+                        <ProtectedRoute requireStoreOwner>
+
+                          <AddProduct />
+
+                        </ProtectedRoute>
+
+                      } />
+
+
+
+                      <Route path="/dashboard/products/inventory" element={
+
+                        <ProtectedRoute>
+
+                          <InventoryPage />
+
+                        </ProtectedRoute>
+
+                      } />
+
+
+
+                      <Route path="/rich-text-editor" element={
+
+                        <ProtectedRoute>
+
+                          <RichTextEditor />
+
+                        </ProtectedRoute>
+
+                      } />
+
+
+
+                      <Route path="/profile" element={
+
+                        <ProtectedRoute>
+
+                          <ProfileManagement />
+
+                        </ProtectedRoute>
+
+                      } />
+
+
+
+                      {/* Admin Routes */}
+
+                      <Route path="/admin" element={
+
+                        <ProtectedRoute requireAdmin={true}>
+
+                          <Admin />
+
+                        </ProtectedRoute>
+
+                      } />
+
+
+
+                      {/* Owner Dashboard */}
+
+                      <Route path="/owner" element={
+
+                        <ProtectedRoute requireOwner={true}>
+
+                          <OwnerDashboard />
+
+                        </ProtectedRoute>
+
+                      } />
+
+                    </>
+
+                  )}
+
+                </Routes>
+
+              </Suspense>
+
+
+
+              {/* Global Footer - Only on main domain, not on store subdomains */}
+
+              {!isSubdomain && window.location.pathname !== '/' && (
+
+                <footer className="bg-gray-800 text-white py-8">
+
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+                      <div>
+
+                        <h3 className="text-xl font-bold mb-4">Marketplace</h3>
+
+                        <p className="text-gray-300">
+
+                          Create your own online store without coding. Sell digital and physical products with multiple payment options.
+
+                        </p>
+
+                      </div>
+
+                      <div>
+
+                        <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
+
+                        <ul className="space-y-2">
+
+                          <li><Link to="/" className="text-gray-300 hover:text-white">Home</Link></li>
+
+                          <li><Link to="/plans" className="text-gray-300 hover:text-white">Pricing</Link></li>
+
+                          <li><Link to="/contact" className="text-gray-300 hover:text-white">Contact</Link></li>
+
+                        </ul>
+
+                      </div>
+
+                      <div>
+
+                        <h4 className="text-lg font-semibold mb-4">Legal</h4>
+
+                        <ul className="space-y-2 text-sm text-gray-400">
+
+                          <li><Link to="/terms" className="hover:text-white">Terms of Service</Link></li>
+
+                          <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+
+                          <li><Link to="/refunds-and-cancelletion" className="hover:text-white">Refund & Cancellation</Link></li>
+
+                          <li><Link to="/account-delete" className="hover:text-white">Account Deletion</Link></li>
+
+                          <li><Link to="/disclaimer" className="hover:text-white">Disclaimer</Link></li>
+
+                        </ul>
+
+                      </div>
+
+                      <div>
+
+                        <h4 className="text-lg font-semibold mb-4">Payment Methods</h4>
+
+                        <div className="flex flex-wrap gap-2">
+
+                          <span className="bg-gray-700 px-3 py-1 rounded text-sm">Razorpay</span>
+
+                          <span className="bg-gray-700 px-3 py-1 rounded text-sm">UPI</span>
+
+                          <span className="bg-gray-700 px-3 py-1 rounded text-sm">Crypto</span>
+
+                          <span className="bg-gray-700 px-3 py-1 rounded text-sm">Stripe</span>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                    <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+
+                      <p>© 2026 Revonex. All rights reserved.</p>
+
+                    </div>
+
+                  </div>
+
+                </footer>
+
+              )}
+
+            </div>
+
+          </Router>
+
+        </StoreProvider>
+
+      </AuthProvider>
+
+    </SettingsProvider>
+
+  );
+
+}
+
+
+
+export default App;

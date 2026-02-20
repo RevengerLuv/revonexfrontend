@@ -1,0 +1,323 @@
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Save, Eye, Monitor, Tablet, Smartphone, ArrowLeft, Loader } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import apiService from '../../services/api';
+import ElementsLibrary from './ElementsLibrary';
+import Canvas from './Canvas';
+import PropertiesPanel from './PropertiesPanel';
+import { themeStructure, getDefaultSettings } from '../../theme/themeStructure';
+
+const StoreBuilder = ({ user, store, onExit }) => {
+    const [design, setDesign] = useState({
+        isCustomLayout: false,
+        globalStyles: {},
+        overrides: {} // Now tracking only modified sections
+    });
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [selectedBlockId, setSelectedBlockId] = useState(null);
+    const [previewMode, setPreviewMode] = useState('desktop'); // desktop, tablet, mobile
+
+    const themePresetLayouts = {
+        modern: [
+            { id: 'h1', type: 'hero', settings: { title: 'Welcome to our Modern Store', subtitle: 'Experience the latest in tech and design' } },
+            { id: 'f1', type: 'features', settings: {} },
+            { id: 'p1', type: 'product-grid', settings: { title: 'New Arrivals' } },
+            { id: 'ft1', type: 'footer', settings: {} }
+        ],
+        elegant: [
+            { id: 'h1', type: 'hero', settings: { title: 'Timeless Elegance', subtitle: 'Curated for the refined taste' } },
+            { id: 'p1', type: 'product-grid', settings: { title: 'The Collection' } },
+            { id: 'ft1', type: 'footer', settings: {} }
+        ],
+        bold: [
+            { id: 'h1', type: 'hero', settings: { title: 'Bold. Strong. Unique.', subtitle: 'Make a statement' } },
+            { id: 'p1', type: 'product-grid', settings: { title: 'Trending Now' } },
+            { id: 'ft1', type: 'footer', settings: {} }
+        ],
+        dark: [
+            { id: 'h1', type: 'hero', settings: { title: 'Premium Dark Experience', subtitle: 'Sophistication in every detail' } },
+            { id: 'p1', type: 'product-grid', settings: { title: 'Elite Products' } },
+            { id: 'ft1', type: 'footer', settings: {} }
+        ],
+        gaming: [
+            { id: 'h1', type: 'hero', settings: { title: 'Level Up Your Game', subtitle: 'The ultimate gaming gear' } },
+            { id: 'p1', type: 'product-grid', settings: { title: 'Gear Up' } },
+            { id: 'ft1', type: 'footer', settings: {} }
+        ]
+    };
+
+    // Load initial design
+    useEffect(() => {
+        if (store) {
+            const designData = store.storeDesign || {};
+
+            // Note: designData might already have overrides if migrated or previously saved in new system
+            setDesign({
+                isCustomLayout: designData.isCustomLayout || false,
+                globalStyles: designData.globalStyles || {
+                    fontFamily: 'Inter',
+                    primaryColor: '#3B82F6'
+                },
+                overrides: designData.overrides || {}
+            });
+
+            setLoading(false);
+        }
+    }, [store]);
+
+    // Sync design changes to iframe
+    useEffect(() => {
+        const iframe = document.getElementById('store-preview-frame');
+        if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({
+                type: 'UPDATE_DESIGN',
+                payload: design
+            }, '*');
+        }
+    }, [design]);
+
+    // Listen for messages from iframe
+
+    useEffect(() => {
+
+        const handleMessage = (event) => {
+
+            const { type, payload } = event.data;
+
+            if (type === 'SELECT_SECTION') {
+                setSelectedBlockId(payload);
+
+            }
+
+            if (type === 'ADD_SECTION') {
+
+                handleAddSection(payload);
+
+            }
+
+            if (type === 'LAYOUT_UPDATED') {
+
+                setDesign(prev => ({ ...prev, overrides: payload }));
+
+            }
+
+        };
+
+
+
+        window.addEventListener('message', handleMessage);
+
+        return () => window.removeEventListener('message', handleMessage);
+
+    }, []);
+
+    const handleSave = async (publish = false) => {
+        setSaving(true);
+        try {
+            const endpoint = `/api/stores/${store._id}/design`;
+
+            const response = await apiService.put(endpoint, {
+                overrides: design.overrides,
+                globalStyles: design.globalStyles
+            });
+
+            if (response.data.success) {
+                toast.success(publish ? 'Store design published live! 🚀' : 'Design draft saved.');
+                if (publish) {
+                    setDesign(prev => ({ ...prev, isCustomLayout: true }));
+                }
+            }
+        } catch (error) {
+            console.error('Failed to save:', error);
+            toast.error(error.response?.data?.error || 'Failed to save changes');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleAddSection = (type) => {
+        // Since the current system is theme-based, "Adding" a section 
+        // would technically mean adding it to a custom sequence.
+        // For now, let's keep it simple: Adding a section that is NOT in the theme
+        // will be added to overrides.
+        const id = `${type}-${Date.now()}`;
+        setDesign(prev => ({
+            ...prev,
+            overrides: {
+                ...prev.overrides,
+                [id]: { type, settings: getDefaultSettings(type), isVisible: true }
+            }
+        }));
+    };
+
+    // Find the currently selected block, either from overrides or from the theme base
+    const getSelectedBlock = () => {
+        if (!selectedBlockId) return null;
+
+        // 1. Check if it's an existing override
+        if (design.overrides[selectedBlockId]) {
+            return { id: selectedBlockId, ...design.overrides[selectedBlockId] };
+        }
+
+        // 2. Check if it's a theme section that hasn't been overridden yet
+        const currentTheme = store.template || 'modern';
+        const structure = themeStructure[currentTheme] || themeStructure.modern;
+        const themeSection = structure.find(s => s.id === selectedBlockId);
+
+        if (themeSection) {
+            return {
+                id: themeSection.id,
+                type: themeSection.type,
+                settings: themeSection.defaultSettings || {}
+            };
+        }
+
+        return null;
+    };
+
+    const selectedBlock = getSelectedBlock();
+
+    if (loading) {
+        return (
+            <div className="h-screen flex items-center justify-center bg-gray-900 text-white">
+                <div className="text-center">
+                    <Loader className="w-8 h-8 animate-spin mx-auto mb-4 text-purple-500" />
+                    <p>Loading Builder...</p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 bg-gray-950 flex flex-col text-white">
+            {/* Top Bar */}
+            <div className="h-16 border-b border-gray-800 bg-gray-900 px-4 flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={onExit}
+                        className="p-2 hover:bg-gray-800 rounded-lg text-gray-400 hover:text-white transition-colors"
+                        title="Exit Builder"
+                    >
+                        <ArrowLeft className="w-5 h-5" />
+                    </button>
+                    <div>
+                        <h1 className="font-bold text-lg">Store Builder</h1>
+                        <p className="text-xs text-gray-400">Editing: {store.storeName}</p>
+                    </div>
+                </div>
+
+                {/* Device Preview Controls */}
+                <div className="flex items-center bg-gray-800 rounded-lg p-1">
+                    <button
+                        onClick={() => setPreviewMode('desktop')}
+                        className={`p-2 rounded-md transition-all ${previewMode === 'desktop' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                    >
+                        <Monitor className="w-4 h-4" />
+                    </button>
+                    <button
+                        onClick={() => setPreviewMode('tablet')}
+                        className={`p-2 rounded-md transition-all ${previewMode === 'tablet' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                    >
+                        <Tablet className="w-4 h-4" />
+                    </button>
+                    <button
+                        onClick={() => setPreviewMode('mobile')}
+                        className={`p-2 rounded-md transition-all ${previewMode === 'mobile' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                    >
+                        <Smartphone className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={() => window.open(`https://${store.storeSlug}.revonex.store`, '_blank')}
+                        className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-lg transition-colors flex items-center gap-2"
+                    >
+                        <Eye className="w-4 h-4" /> Live Preview
+                    </button>
+                    <button
+                        onClick={() => handleSave(false)}
+                        disabled={saving}
+                        className="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm font-medium transition-colors border border-gray-700"
+                    >
+                        Save Draft
+                    </button>
+                    <button
+                        onClick={() => handleSave(true)}
+                        disabled={saving}
+                        className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
+                    >
+                        {saving ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                        Publish
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Builder Area */}
+            <div className="flex-1 flex overflow-hidden">
+                {/* Left Sidebar - Library */}
+                <ElementsLibrary onAddSection={handleAddSection} />
+
+                {/* Center - Iframe Preview */}
+                <div className="flex-1 overflow-hidden bg-gray-950 flex justify-center py-8 relative">
+                    <motion.div
+                        layout
+                        className={`bg-white h-full transition-all duration-300 shadow-2xl overflow-hidden flex flex-col relative ${previewMode === 'mobile' ? 'w-[375px] rounded-[3rem] border-8 border-gray-800' :
+                            previewMode === 'tablet' ? 'w-[768px] rounded-2xl border-4 border-gray-800' :
+                                'w-full max-w-[1400px]'
+                            }`}
+                    >
+                        {loading && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-gray-100 z-10">
+                                <Loader className="animate-spin text-gray-500" />
+                            </div>
+                        )}
+                        <iframe
+                            id="store-preview-frame"
+                            src={`/store-preview/${store._id}?builder=true`}
+                            title="Store Preview"
+                            className="w-full h-full border-0 bg-white"
+                            onLoad={() => {
+                                // Send initial design when loaded
+                                const iframe = document.getElementById('store-preview-frame');
+                                iframe?.contentWindow?.postMessage({
+                                    type: 'UPDATE_DESIGN',
+                                    payload: design
+                                }, '*');
+                                setLoading(false);
+                            }}
+                        />
+                    </motion.div>
+                </div>
+
+                {/* Right Sidebar - Properties */}
+                <PropertiesPanel
+                    selectedBlock={selectedBlock}
+                    onUpdate={(id, updates) => {
+                        setDesign(prev => ({
+                            ...prev,
+                            overrides: {
+                                ...prev.overrides,
+                                [id]: {
+                                    type: selectedBlock?.type, // CRITICAL: Always preserve the type
+                                    ...prev.overrides[id],
+                                    ...updates,
+                                    settings: {
+                                        ...(prev.overrides[id]?.settings || selectedBlock?.settings || {}),
+                                        ...(updates.settings || {})
+                                    }
+                                }
+                            }
+                        }));
+                    }}
+                    onClose={() => setSelectedBlockId(null)}
+                />
+            </div>
+        </div>
+    );
+};
+
+export default StoreBuilder;

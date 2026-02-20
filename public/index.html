@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="description"
+    content="Build your online digital empire with Revonex. One-click website and store builder for entrepreneurs.">
+  <meta name="keywords" content="website builder, store builder, ecommerce, digital products, revonex, online store">
+  <meta property="og:title" content="Revonex - Digital Empire Builder">
+  <meta property="og:description"
+    content="Build your online digital empire with Revonex. One-click website and store builder for entrepreneurs.">
+  <meta property="og:url" content="http://localhost:3000">
+  <meta property="og:image" content="%PUBLIC_URL%/revonexLogo.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Revonex - Digital Empire Builder">
+  <meta name="twitter:description"
+    content="Build your online digital empire with Revonex. One-click website and store builder for entrepreneurs.">
+  <meta name="twitter:image" content="%PUBLIC_URL%/revonexLogo.jpg">
+  <link rel="icon" href="%PUBLIC_URL%/revonexLogo.jpg" type="image/jpeg" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="google-site-verification" content="4AWk9vvxvAFR7NfDlifVoCNwnamwoewj4lx6-cLesps" />
+  <title>Revonex - Digital Empire Builder</title>
+
+
+</head>
+
+<body>
+  <noscript>You need to enable JavaScript to run this app.</noscript>
+  <div id="root"></div>
+
+
+
+  <!-- Store Detection Script -->
+  <script>
+    (function () {
+      const hostname = window.location.hostname;
+      if (hostname.endsWith(".revonex.store") &&
+        hostname !== "revonex.store" &&
+        !hostname.startsWith("www.")) {
+        const slug = hostname.split(".")[0];
+        if (["webdisk", "mail", "webmail", "cpanel", "ftp", "whm"].includes(slug)) return;
+
+        window.__REVONEX_STORE_DATA = {
+          slug: slug,
+          isSubdomain: true,
+          apiUrl: `http://localhost:5000/api/public/stores/${slug}`,
+          timestamp: Date.now(),
+          pageTitle: `${slug.charAt(0).toUpperCase() + slug.slice(1)} Store - Revonex`
+        };
+        document.title = window.__REVONEX_STORE_DATA.pageTitle;
+      } else {
+        document.title = "Revonex - Digital Empire Builder";
+      }
+    })();
+  </script>
+</body>
+
+</html>

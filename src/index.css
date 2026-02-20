@@ -1,0 +1,277 @@
+/* src/index.css */
+
+@tailwind base;
+
+@tailwind components;
+
+@tailwind utilities;
+
+
+
+body {
+
+  margin: 0;
+
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+
+    sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+
+  -moz-osx-font-smoothing: grayscale;
+
+}
+/* Add these styles to your global CSS or Tailwind config */
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Better focus styles */
+*:focus {
+  outline: 2px solid rgba(168, 85, 247, 0.4);
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, #8b5cf6, #ec4899);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #7c3aed, #db2777);
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.float-animation {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Glass morphism effect */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Gradient borders */
+.gradient-border {
+  border: 2px solid transparent;
+  background: linear-gradient(white, white) padding-box,
+              linear-gradient(45deg, #8b5cf6, #ec4899) border-box;
+}
+/* Add to your global styles */
+
+.z-999 {
+
+  z-index: 999;
+
+}
+
+/* Mobile performance optimizations */
+
+@media (max-width: 768px) {
+
+    .performance-optimize {
+
+        /* Reduce animations */
+
+        animation-duration: 0.5s !important;
+
+        transition-duration: 0.2s !important;
+
+    }
+
+    
+
+    /* Reduce blur effects */
+
+    .backdrop-blur-sm {
+
+        backdrop-filter: blur(2px);
+
+    }
+
+    
+
+    .backdrop-blur-md {
+
+        backdrop-filter: blur(4px);
+
+    }
+
+    
+
+    /* Simplify shadows */
+
+    .shadow-xl {
+
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+
+    }
+
+}
+
+
+
+/* Disable heavy animations on low-power devices */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+
+    *::before,
+
+    *::after {
+
+        animation-duration: 0.01ms !important;
+
+        animation-iteration-count: 1 !important;
+
+        transition-duration: 0.01ms !important;
+
+    }
+
+}
+
+* {
+
+  box-sizing: border-box;
+
+}
+
+@keyframes float {
+
+  0%, 100% { transform: translateY(0); }
+
+  50% { transform: translateY(-10px); }
+
+}
+
+
+
+.animate-float {
+
+  animation: float 3s ease-in-out infinite;
+
+}
+
+
+
+.line-clamp-2 {
+
+  overflow: hidden;
+
+  display: -webkit-box;
+
+  -webkit-line-clamp: 2;
+
+  -webkit-box-orient: vertical;
+
+}
+
+
+
+.gradient-text {
+
+  background: linear-gradient(45deg, #8B5CF6, #EC4899);
+
+  -webkit-background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+
+}
+
+:root {
+
+  --primary-color: #3B82F6;
+
+  --secondary-color: #1E40AF;
+
+  --accent-color: #8B5CF6;
+
+}
+
+
+
+/* Use these variables in your StoreFrontend component */
+
+.theme-primary {
+
+  background-color: var(--primary-color);
+
+}
+
+
+
+.theme-secondary {
+
+  background-color: var(--secondary-color);
+
+}
+
+
+
+.theme-accent {
+
+  background-color: var(--accent-color);
+
+}
+
+
+
+/* Custom Scrollbar */
+
+.custom-scrollbar::-webkit-scrollbar {
+
+  width: 4px;
+
+}
+
+
+
+.custom-scrollbar::-webkit-scrollbar-track {
+
+  background: transparent;
+
+}
+
+
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+
+  background: linear-gradient(to bottom, #8b5cf6, #ec4899);
+
+  border-radius: 2px;
+
+}
+
+
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+
+  background: linear-gradient(to bottom, #7c3aed, #db2777);
+
+}
