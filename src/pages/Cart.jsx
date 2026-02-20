@@ -305,7 +305,7 @@ export default function Cart() {
 
       // Create order first
 
-      const orderResponse = await axios.post('http://localhost:5000/api/orders/create', {
+      const orderResponse = await axios.post('https://revonex-backend.onrender.com/api/orders/create', {
 
         type: 'subscription',
 
@@ -341,7 +341,7 @@ export default function Cart() {
 
 
 
-      const response = await axios.post('http://localhost:5000/api/payments/crypto/create', {
+      const response = await axios.post('https://revonex-backend.onrender.com/api/payments/crypto/create', {
 
         orderId: order.orderId,
 
@@ -387,7 +387,7 @@ export default function Cart() {
 
       try {
 
-        const response = await axios.post('http://localhost:5000/api/payments/crypto/verify', { orderId });
+        const response = await axios.post('https://revonex-backend.onrender.com/api/payments/crypto/verify', { orderId });
 
         if (response.data.success) {
 
