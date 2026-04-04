@@ -18,7 +18,7 @@ import {
   ChevronDown, ChevronUp, Wifi, ShieldCheck, Loader
 } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'http://localhost:5000';
+const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'https://revonex-backend.onrender.com';
 
 // ─── Copy Button Component ────────────────────────────────────────
 const CopyButton = ({ value, label }) => {
@@ -390,7 +390,7 @@ const ConnectDomainPage = ({ store }) => {
             <div>
               <h3 className="text-white font-semibold text-sm">How it works</h3>
               <p className="text-gray-400 text-xs mt-1 leading-relaxed">
-                Enter the domain you already own. We'll give you DNS records to add at your registrar 
+                Enter the domain you already own. We'll give you DNS records to add at your registrar
                 (GoDaddy, Namecheap, Cloudflare, etc.). Once DNS propagates, click Verify and your domain goes live.
               </p>
             </div>
@@ -554,7 +554,7 @@ const ConnectDomainPage = ({ store }) => {
                 <div className="flex items-start gap-2 text-xs text-amber-300/80 bg-amber-500/5 border border-amber-500/10 rounded-lg p-3">
                   <Clock className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                   <span>
-                    DNS changes can take <strong>up to 48 hours</strong> to propagate globally. 
+                    DNS changes can take <strong>up to 48 hours</strong> to propagate globally.
                     You can click "Verify Now" as many times as you'd like while waiting (max 5 per hour).
                   </span>
                 </div>
@@ -598,21 +598,19 @@ const ConnectDomainPage = ({ store }) => {
                       <div className="flex gap-1 bg-gray-800/40 p-1 rounded-lg w-fit">
                         <button
                           onClick={() => setActiveInstructionTab('cname')}
-                          className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${
-                            activeInstructionTab === 'cname'
+                          className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${activeInstructionTab === 'cname'
                               ? 'bg-purple-600/30 text-purple-300 border border-purple-500/30'
                               : 'text-gray-400 hover:text-gray-300'
-                          }`}
+                            }`}
                         >
                           CNAME Record (Recommended)
                         </button>
                         <button
                           onClick={() => setActiveInstructionTab('a')}
-                          className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${
-                            activeInstructionTab === 'a'
+                          className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${activeInstructionTab === 'a'
                               ? 'bg-purple-600/30 text-purple-300 border border-purple-500/30'
                               : 'text-gray-400 hover:text-gray-300'
-                          }`}
+                            }`}
                         >
                           A Record (Root Domain)
                         </button>
@@ -634,8 +632,8 @@ const ConnectDomainPage = ({ store }) => {
                           <div className="flex items-start gap-2 text-xs text-blue-300/70 bg-blue-500/5 border border-blue-500/10 rounded-lg p-3">
                             <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                             <span>
-                              CNAME records only work for subdomains (e.g., www.{domainData.domain}). 
-                              To make the root domain ({domainData.domain}) work too, add an A record as well, 
+                              CNAME records only work for subdomains (e.g., www.{domainData.domain}).
+                              To make the root domain ({domainData.domain}) work too, add an A record as well,
                               or set up a redirect at your registrar from the root to www.
                             </span>
                           </div>
@@ -658,8 +656,8 @@ const ConnectDomainPage = ({ store }) => {
                           <div className="flex items-start gap-2 text-xs text-amber-300/70 bg-amber-500/5 border border-amber-500/10 rounded-lg p-3">
                             <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                             <span>
-                              For the best setup, configure <strong>both</strong> the A record (for {domainData.domain}) 
-                              and the CNAME record (for www.{domainData.domain}). This ensures your site works 
+                              For the best setup, configure <strong>both</strong> the A record (for {domainData.domain})
+                              and the CNAME record (for www.{domainData.domain}). This ensures your site works
                               with or without "www".
                             </span>
                           </div>

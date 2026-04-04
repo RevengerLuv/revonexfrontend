@@ -1179,7 +1179,7 @@ const StorefrontTemplate = ({
 
           description: `Order #${orderId}`,
 
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'http://localhost:3000/logo.png',
+          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex.store/logo.png',
 
           order_id: rpOrder.id,
 
@@ -1339,7 +1339,7 @@ const StorefrontTemplate = ({
 
           description: `Order #${orderId}`,
 
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'http://localhost:3000/logo.png',
+          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex.store/logo.png',
 
           order_id: rpOrder.id,
 

@@ -149,7 +149,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}${imagePath}`;
 
 };
 
@@ -3997,7 +3997,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `http://localhost:3000/dashboard`;
+        window.location.href = `https://revonex.store/dashboard`;
 
         return null;
 
@@ -5346,82 +5346,82 @@ const Dashboard = ({ children }) => {
   return (
 
     <PluginProvider>
-    <div className="flex min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
+      <div className="flex min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
 
-      <Sidebar
+        <Sidebar
 
-        activeTab={activeTab}
+          activeTab={activeTab}
 
-        setActiveTab={setActiveTab}
+          setActiveTab={setActiveTab}
 
-        stores={stores}
-
-        selectedStore={selectedStore}
-
-        setSelectedStore={setSelectedStore}
-
-        sidebarOpen={sidebarOpen}
-
-        setSidebarOpen={setSidebarOpen}
-
-        stats={stats}
-        staffInvitations={staffInvitations}
-
-      />
-
-
-
-      <div className={`flex-1 transition-all duration-500 overflow-hidden ${sidebarOpen ? 'lg:ml-72' : 'lg:ml-24'}`}>
-
-        <DashboardHeader
-
-          user={user}
+          stores={stores}
 
           selectedStore={selectedStore}
 
-          activeTab={activeTab}
+          setSelectedStore={setSelectedStore}
 
           sidebarOpen={sidebarOpen}
 
           setSidebarOpen={setSidebarOpen}
 
-          onRefresh={handleRefresh}
-
-          onExport={handleExportData}
-
-          onTimeRangeChange={(range) => setTimeRange(range)}
+          stats={stats}
+          staffInvitations={staffInvitations}
 
         />
 
 
 
-        <main className="p-4 h-full overflow-y-auto">
+        <div className={`flex-1 transition-all duration-500 overflow-hidden ${sidebarOpen ? 'lg:ml-72' : 'lg:ml-24'}`}>
 
-          {refreshing && (
+          <DashboardHeader
 
-            <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-blue-900/20 to-cyan-900/10 border border-blue-800/30">
+            user={user}
 
-              <div className="flex items-center gap-3">
+            selectedStore={selectedStore}
 
-                <Loader className="w-5 h-5 text-blue-400 animate-spin" />
+            activeTab={activeTab}
 
-                <span className="text-blue-400">Refreshing data...</span>
+            sidebarOpen={sidebarOpen}
+
+            setSidebarOpen={setSidebarOpen}
+
+            onRefresh={handleRefresh}
+
+            onExport={handleExportData}
+
+            onTimeRangeChange={(range) => setTimeRange(range)}
+
+          />
+
+
+
+          <main className="p-4 h-full overflow-y-auto">
+
+            {refreshing && (
+
+              <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-blue-900/20 to-cyan-900/10 border border-blue-800/30">
+
+                <div className="flex items-center gap-3">
+
+                  <Loader className="w-5 h-5 text-blue-400 animate-spin" />
+
+                  <span className="text-blue-400">Refreshing data...</span>
+
+                </div>
 
               </div>
 
-            </div>
-
-          )}
+            )}
 
 
 
-          {children ? renderChildren() : renderContent()}
+            {children ? renderChildren() : renderContent()}
 
-        </main>
+          </main>
+
+        </div>
 
       </div>
-
-    </div>
     </PluginProvider>
 
   );

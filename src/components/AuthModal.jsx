@@ -87,7 +87,7 @@ const themes = {
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 const getGoogleAuthUrl = () => {
-  const base = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+  const base = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
   return `${base}/api/auth/google`;
 };
 

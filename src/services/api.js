@@ -20,9 +20,9 @@ const getBaseURL = () => {
 
   const hosts = [
 
-    'http://localhost:5000/',
+    'https://revonex-backend.onrender.com/',
 
-    'http://localhost:5000',
+    'https://revonex-backend.onrender.com',
 
     'https://127.0.0.1:5000'
 
@@ -34,7 +34,7 @@ const getBaseURL = () => {
 
   // You can add logic to test which one works
   // return hosts[0]; // Default to revonex-backend.onrender.com
-  return 'http://localhost:5000'; // Default to localhost for development
+  return 'https://revonex-backend.onrender.com'; // Default to localhost for development
 
 };
 
