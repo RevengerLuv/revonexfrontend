@@ -96,7 +96,7 @@ const InventoryManagement = ({ store }) => {
 
       const response = await axios.get(
 
-        `https://revonex-backend.onrender.com/api/products/store/${store._id}`,
+        `http://localhost:5000/api/products/store/${store._id}`,
 
         { headers: { Authorization: `Bearer ${token}` } }
 
@@ -194,7 +194,7 @@ const InventoryManagement = ({ store }) => {
 
       const response = await axios.get(
 
-        `https://revonex-backend.onrender.com/api/products/${productId}/inventory`,
+        `http://localhost:5000/api/products/${productId}/inventory`,
 
         { headers: { Authorization: `Bearer ${token}` } }
 
@@ -284,7 +284,7 @@ const InventoryManagement = ({ store }) => {
 
         const response = await axios.post(
 
-          `https://revonex-backend.onrender.com/api/products/${selectedProduct._id}/inventory`,
+          `http://localhost:5000/api/products/${selectedProduct._id}/inventory`,
 
           { items },
 
@@ -336,7 +336,7 @@ const InventoryManagement = ({ store }) => {
 
         const response = await axios.post(
 
-          `https://revonex-backend.onrender.com/api/products/${selectedProduct._id}/inventory`,
+          `http://localhost:5000/api/products/${selectedProduct._id}/inventory`,
 
           { items: [singleItem] },
 
@@ -396,7 +396,7 @@ const InventoryManagement = ({ store }) => {
 
       const response = await axios.post(
 
-        `https://revonex-backend.onrender.com/api/products/${selectedProduct._id}/inventory/upload`,
+        `http://localhost:5000/api/products/${selectedProduct._id}/inventory/upload`,
 
         formData,
 
@@ -416,7 +416,7 @@ const InventoryManagement = ({ store }) => {
 
       if (response.data.success) {
 
-        const fullUrl = `https://revonex-backend.onrender.com${response.data.fileUrl}`;
+        const fullUrl = `http://localhost:5000${response.data.fileUrl}`;
 
         setSingleItem(prev => ({
 
@@ -664,7 +664,7 @@ const InventoryManagement = ({ store }) => {
 
       const response = await axios.delete(
 
-        `https://revonex-backend.onrender.com/api/products/${selectedProduct._id}/inventory/${itemId}`,
+        `http://localhost:5000/api/products/${selectedProduct._id}/inventory/${itemId}`,
 
         { headers: { Authorization: `Bearer ${token}` } }
 
@@ -1225,7 +1225,7 @@ const InventoryManagement = ({ store }) => {
 
                                     <a
 
-                                      href={item.photoUrl.startsWith('http') ? item.photoUrl : `https://revonex-backend.onrender.com${item.photoUrl}`}
+                                      href={item.photoUrl.startsWith('http') ? item.photoUrl : `http://localhost:5000${item.photoUrl}`}
 
                                       target="_blank"
 
@@ -1237,7 +1237,7 @@ const InventoryManagement = ({ store }) => {
 
                                       <img
 
-                                        src={item.photoUrl.startsWith('http') ? item.photoUrl : `https://revonex-backend.onrender.com${item.photoUrl}`}
+                                        src={item.photoUrl.startsWith('http') ? item.photoUrl : `http://localhost:5000${item.photoUrl}`}
 
                                         alt="Thumbnail"
 
@@ -1259,7 +1259,7 @@ const InventoryManagement = ({ store }) => {
 
                                     <a
 
-                                      href={item.fileUrl.startsWith('http') ? item.fileUrl : `https://revonex-backend.onrender.com${item.fileUrl}`}
+                                      href={item.fileUrl.startsWith('http') ? item.fileUrl : `http://localhost:5000${item.fileUrl}`}
 
                                       target="_blank"
 
@@ -1750,7 +1750,7 @@ const InventoryManagement = ({ store }) => {
 
                         <img
 
-                          src={singleItem.photoUrl.startsWith('http') ? singleItem.photoUrl : `https://revonex-backend.onrender.com${singleItem.photoUrl}`}
+                          src={singleItem.photoUrl.startsWith('http') ? singleItem.photoUrl : `http://localhost:5000${singleItem.photoUrl}`}
 
                           alt="Preview"
 

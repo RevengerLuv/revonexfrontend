@@ -1,5 +1,6 @@
 // TemplateWrapper.jsx
 import React from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import ModernTemplate from './ModernTemplate';
 import ElegantTemplate from './ElegantTemplate';
 import BoldTemplate from './BoldTemplate';
@@ -71,6 +72,20 @@ const TemplateWrapper = ({
   isBuilder = false,
   globalStyles = {}
 }) => {
+  const navigate = useNavigate();
+  const { slug } = useParams();
+
+  const handleCartOpen = (newState) => {
+    if (newState === true) {
+      if (slug) {
+        navigate(`/${slug}/cart`);
+      } else {
+        navigate('/cart');
+      }
+    } else {
+      setCartOpen(newState);
+    }
+  };
 
   // Initialize Revonex Master Pixel
   React.useEffect(() => {
@@ -180,7 +195,7 @@ const TemplateWrapper = ({
       wishlist={wishlist}
       setWishlist={setWishlist}
       cartOpen={cartOpen}
-      setCartOpen={setCartOpen}
+      setCartOpen={handleCartOpen}
       quickViewOpen={quickViewOpen}
       setQuickViewOpen={setQuickViewOpen}
       selectedProduct={selectedProduct}

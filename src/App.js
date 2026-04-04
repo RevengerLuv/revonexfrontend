@@ -11,6 +11,7 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 import Loader from './components/contact/common/Loader';
+import { CartProvider } from './contexts/CartContext';
 
 
 
@@ -59,6 +60,9 @@ const AdsManagerPage = lazy(() => import('./pages/AdsManagerPage'));
 const MyAdsPage = lazy(() => import('./pages/MyAdsPage'));
 const CampaignDetailPage = lazy(() => import('./pages/CampaignDetailPage'));
 const OwnerAdRequests = lazy(() => import('./pages/OwnerAdRequests'));
+const StoreCustomPage = lazy(() => import('./components/store/StoreCustomPage'));
+const StoreCart = lazy(() => import('./components/store/StoreCart'));
+const MyOrders = lazy(() => import('./pages/MyOrders'));
 
 const Login = lazy(() => import('./components/auth/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -592,17 +596,29 @@ const App = () => {
                   {/* ========================================= */}
 
                   {isSubdomain ? (
-
-                    <Route path="/*" element={
-
-                      <StoreLayout>
-
-                        <StoreFrontend storeSlug={storeSlug} />
-
-                      </StoreLayout>
-
-                    } />
-
+                    <>
+                      <Route path="/pages/:pageSlug" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreCustomPage storeSlug={storeSlug} />
+                          </StoreLayout>
+                        </CartProvider>
+                      } />
+                      <Route path="/cart" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreCart storeSlug={storeSlug} />
+                          </StoreLayout>
+                        </CartProvider>
+                      } />
+                      <Route path="/*" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreFrontend storeSlug={storeSlug} />
+                          </StoreLayout>
+                        </CartProvider>
+                      } />
+                    </>
                   ) : (
 
                     <>
@@ -681,6 +697,10 @@ const App = () => {
 
                       <Route path="/register" element={<Register />} />
                       <Route path="/signup" element={<Register />} />
+
+                      {/* My Orders - Customer order tracking */}
+                      <Route path="/orders" element={<MyOrders />} />
+                      <Route path="/orders/:storeSlug" element={<MyOrders />} />
 
                       <Route path="/subscription-checkout" element={<SubscriptionCheckout />} />
 
@@ -909,6 +929,32 @@ const App = () => {
 
                         </ProtectedRoute>
 
+                      } />
+
+
+
+                      {/* Catch-all dynamic path for store frontend (e.g. revonex.store/storename) */}
+
+                      <Route path="/:slug/pages/:pageSlug" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreCustomPage />
+                          </StoreLayout>
+                        </CartProvider>
+                      } />
+                      <Route path="/:slug/cart" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreCart />
+                          </StoreLayout>
+                        </CartProvider>
+                      } />
+                      <Route path="/:slug/*" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreFrontend />
+                          </StoreLayout>
+                        </CartProvider>
                       } />
 
                     </>

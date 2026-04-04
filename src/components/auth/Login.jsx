@@ -24,7 +24,7 @@ const Login = () => {
 
   const handleGoogleLogin = () => {
     // Simple redirect to server-side Google OAuth
-    window.location.href = 'https://revonex-backend.onrender.com/api/auth/google';
+    window.location.href = 'http://localhost:5000/api/auth/google';
   };
 
   const onSubmit = async (data) => {

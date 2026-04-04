@@ -242,7 +242,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
         const previewImages = productToEdit.images.map(img =>
 
-          img.startsWith('http') ? img : `https://revonex-backend.onrender.com/uploads/${img}`
+          img.startsWith('http') ? img : `http://localhost:5000/uploads/${img}`
 
         );
 
@@ -310,7 +310,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
         const token = localStorage.getItem('token');
 
-        const response = await fetch('https://revonex-backend.onrender.com/api/products/limits', {
+        const response = await fetch('http://localhost:5000/api/products/limits', {
 
           headers: {
 
@@ -899,9 +899,9 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
       const url = productToEdit
 
-        ? `https://revonex-backend.onrender.com/api/products/${productToEdit._id}?storeId=${store._id}`
+        ? `http://localhost:5000/api/products/${productToEdit._id}?storeId=${store._id}`
 
-        : `https://revonex-backend.onrender.com/api/products/`;
+        : `http://localhost:5000/api/products/`;
 
 
 
@@ -945,7 +945,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
             const token = localStorage.getItem('token');
 
-            const limitsResponse = await fetch('https://revonex-backend.onrender.com/api/products/limits', {
+            const limitsResponse = await fetch('http://localhost:5000/api/products/limits', {
 
               headers: {
 
@@ -1011,7 +1011,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
           const token = localStorage.getItem('token');
 
-          const limitsResponse = await fetch('https://revonex-backend.onrender.com/api/products/limits', {
+          const limitsResponse = await fetch('http://localhost:5000/api/products/limits', {
 
             headers: {
 

@@ -1053,24 +1053,34 @@ const PortfolioTemplate = ({
   };
 
   // Add this new function after handleLogin:
-  const handleLoginSuccess = (userData) => {
-    setUser({
-      name: userData.username,
+  const handleLoginSuccess = (userData, token) => {
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
       email: userData.email,
-      avatar: userData.avatar,
-      role: 'Member',
-      joinDate: new Date().getFullYear().toString()
-    });
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      joinDate: new Date().getFullYear().toString(),
+      plan: userData.subscription?.planName || 'Basic'
+    };
+    setUser(userToSave);
     setIsAuthenticated(true);
-
-    toast.success(`Welcome to ${store?.name || 'Revonex'}, ${userData.username}!`, {
-      style: {
-        background: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
-        color: 'white',
-        borderRadius: '12px'
-      }
-    });
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
   };
+
+  const handleLogout = () => {
+    setUser(null);
+    setIsAuthenticated(false);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('isAuthenticated');
+    toast.success('Logged out successfully');
+  };
+
 
   // Loading state
   if (isLoading) {

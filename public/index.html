@@ -9,7 +9,7 @@
   <meta property="og:title" content="Revonex - Digital Empire Builder">
   <meta property="og:description"
     content="Build your online digital empire with Revonex. One-click website and store builder for entrepreneurs.">
-  <meta property="og:url" content="https://revonex.store">
+  <meta property="og:url" content="http://localhost:3000">
   <meta property="og:image" content="%PUBLIC_URL%/revonexLogo.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -21,8 +21,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="google-site-verification" content="4AWk9vvxvAFR7NfDlifVoCNwnamwoewj4lx6-cLesps" />
   <title>Revonex - Digital Empire Builder</title>
-
-
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 
 <body>
@@ -44,7 +43,7 @@
         window.__REVONEX_STORE_DATA = {
           slug: slug,
           isSubdomain: true,
-          apiUrl: `https://revonex-backend.onrender.com/api/public/stores/${slug}`,
+          apiUrl: `http://localhost:5000/api/public/stores/${slug}`,
           timestamp: Date.now(),
           pageTitle: `${slug.charAt(0).toUpperCase() + slug.slice(1)} Store - Revonex`
         };

@@ -1,0 +1,29 @@
+﻿node.exe : (node:19152) 
+[DEP0176] 
+DeprecationWarning: 
+fs.F_OK is deprecated, 
+use fs.constants.F_OK 
+instead
+At line:1 char:1
++ & "C:\Users\luv kumar\
+Downloads/node.exe" 
+"C:\Users\luv 
+kumar\Downloa ...
++ ~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo      
+        : NotSpecified: 
+((no    de:19152) 
+[D...ts.F_OK     
+instead:String) [], R   
+ emoteException
+    + 
+FullyQualifiedErrorI    
+d : NativeCommandError
+ 
+(Use `node 
+--trace-deprecation 
+...` to show where the 
+warning was created)
+Creating an optimized production build...

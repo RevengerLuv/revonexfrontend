@@ -82,7 +82,7 @@ const CouponsManagement = ({ store }) => {
 
       const response = await axios.get(
 
-        `https://revonex-backend.onrender.com/api/coupons/stores/${store._id}/coupons`,
+        `http://localhost:5000/api/coupons/stores/${store._id}/coupons`,
 
         {
 
@@ -129,7 +129,7 @@ const CouponsManagement = ({ store }) => {
 
       const response = await axios.post(
 
-        'https://revonex-backend.onrender.com/api/coupons',
+        'http://localhost:5000/api/coupons',
 
         {
 
@@ -201,7 +201,7 @@ const CouponsManagement = ({ store }) => {
 
       const response = await axios.delete(
 
-        `https://revonex-backend.onrender.com/api/coupons/${couponId}`,
+        `http://localhost:5000/api/coupons/${couponId}`,
 
         { headers: { Authorization: `Bearer ${token}` } }
 

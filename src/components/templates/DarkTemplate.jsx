@@ -1194,63 +1194,30 @@ const DarkTheme = ({
       toast.error(error.message || 'Checkout failed');
 
       setCheckoutStep(1);
-
     }
-
   };
-
   // Auth functions
-
   const checkAuth = () => {
-
     const user = localStorage.getItem('user');
-
     const authStatus = localStorage.getItem('isAuthenticated');
-
     if (user && authStatus === 'true') {
-
       setUser(JSON.parse(user));
-
       setIsAuthenticated(true);
-
       return true;
-
     }
-
     return false;
-
   };
-
-
-
-
-
-
-
-
-
-
 
   const requireAuth = (actionName) => {
-
     if (!isAuthenticated) {
-
       toast.error(`Please sign in to ${actionName}`);
-
       setShowAuthModal(true);
-
       return false;
-
     }
-
     return true;
-
   };
-
   // Cart functions
-
   const addToCart = (product) => {
-
     if (!requireAuth('add items to cart')) return;
 
     setCart(prev => {
@@ -1681,38 +1648,34 @@ const DarkTheme = ({
 
 
 
-  const handleAuthSuccess = (userData) => {
-
-    setUser(userData);
-
+  const handleAuthSuccess = (userData, token) => {
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
+      email: userData.email,
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      plan: userData.subscription?.planName || 'Basic'
+    };
+    setUser(userToSave);
     setShowAuthModal(false);
-
     setIsAuthenticated(true);
-
-    localStorage.setItem('user', JSON.stringify(userData));
-
-    toast.success(`Welcome back, ${userData.name}!`);
-
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
   };
 
-
-
   const handleLogout = () => {
-
     setUser(null);
-
     setPurchasedItems([]);
-
-    setCart([]); // Clear cart on logout
-
+    setCart([]);
     setIsAuthenticated(false);
-
+    localStorage.removeItem('token');
     localStorage.removeItem('user');
-
     localStorage.removeItem('isAuthenticated');
-
     toast.success('Logged out successfully');
-
   };
 
 

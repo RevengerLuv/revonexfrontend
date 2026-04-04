@@ -18,32 +18,43 @@ import StaffInvitations from '../components/dashboard/staff/StaffInvitations';
 import StaffRoom from '../components/dashboard/staff/StaffRoom';
 
 import CustomDomainPage from '../components/CustomDomainPage';
+import ConnectDomainPage from '../components/dashboard/ConnectDomainPage';
 import WithdrawMoney from './WithdrawMoney';
 import PendingWithdrawals from './PendingWithdrawls';
 import WithdrawalHistory from './WithdrawlHistory';
 import FundsManager from '../components/dashboard/FundsManager';
 import NotificationsTab from '../components/dashboard/NotificationsTab';
+import RevenueManager from '../components/dashboard/RevenueManager';
 import StoreBuilder from '../components/builder/StoreBuilder';
 import DdosProtection from '../components/dashboard/DdosProtection';
 import ApplyStaff from '../components/dashboard/marketplace/ApplyStaff';
+import EcommerceSettings from '../components/dashboard/EcommerceSettings';
+import SellerOrders from '../components/dashboard/SellerOrders';
 import HireStaff from '../components/dashboard/marketplace/HireStaff';
 import MyRequests from '../components/dashboard/marketplace/MyRequests';
 import { useAuth } from '../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import api from '../services/api';
+import PluginContext, { PluginProvider } from '../contexts/PluginContext';
+import pluginRegistry from '../plugins/pluginRegistry';
+import PluginStore from '../components/dashboard/plugins/PluginStore';
 import DashboardAddProduct from '../components/DashboardAddProduct';
 import EnhancedOrdersDashboard from '../components/dashboard/EnhancedOrdersDashboard';
 import OrderAnalytics from '../components/dashboard/OrderAnalytics';
 import DashboardAnalytics from '../components/dashboard/DashboardAnalytics';
 import StoreSettings from '../components/dashboard/StoreSettings';
+import PageManager from '../components/dashboard/PageManager';
+import FriendsPage from '../components/dashboard/FriendsPage';
+import ComparisonDashboard from '../components/dashboard/ComparisonDashboard';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, BarChart3, Settings,
   Plus, Store, Grid, Tag, PackageCheck, ShoppingBasket, RefreshCw,
   DollarSign, Globe, CreditCard, Sparkles, ChevronDown, ChevronRight,
   LogOut, HelpCircle, CheckCircle, Clock, AlertCircle, TrendingUp, Trash2,
   Eye, Download, Wallet, Activity, TrendingDown, AlertTriangle, Star,
-  History, Edit, Loader, Copy, ExternalLink, ChevronLeft, Menu, User, Bell, Layout, Shield, Coffee, Briefcase
+  History, Edit, Loader, Copy, ExternalLink, ChevronLeft, Menu, User, Bell, Layout, Shield, Coffee, Briefcase,
+  UserCheck, Link2
 } from 'lucide-react';
 
 
@@ -138,7 +149,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${imagePath}`;
 
 };
 
@@ -160,6 +171,8 @@ const Sidebar = ({
 }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const pluginCtx = React.useContext(PluginContext);
+  const isPluginInstalled = pluginCtx ? pluginCtx.isInstalled : () => true;
 
   // Deduplicate stores by _id
   const uniqueStores = React.useMemo(() => {
@@ -251,6 +264,13 @@ const Sidebar = ({
       icon: Layout,
       path: '/dashboard/builder',
       onClick: () => handleNavigation({ id: 'store-customization', path: '/dashboard/builder' })
+    },
+    {
+      id: 'pages',
+      label: 'Custom Pages',
+      icon: Globe,
+      path: '/dashboard/pages',
+      onClick: () => handleNavigation({ id: 'pages', path: '/dashboard/pages' })
     },
     {
       id: 'ddos-protection',
@@ -357,17 +377,25 @@ const Sidebar = ({
     }] : []),
 
     {
-
-      id: 'DELETE_ME_DOMAIN',
-
-      label: 'Domain Settings',
-
+      id: 'domains',
+      label: 'Domains',
       icon: Globe,
-
-      path: '/dashboard/store/domain-settings',
-
-      onClick: () => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })
-
+      subItems: [
+        {
+          id: 'domain-settings',
+          label: 'Buy Domain',
+          icon: ShoppingCart,
+          path: '/dashboard/store/domain-settings',
+          onClick: () => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })
+        },
+        {
+          id: 'connect-domain',
+          label: 'Connect Domain',
+          icon: Link2,
+          path: '/dashboard/store/connect-domain',
+          onClick: () => handleSubNavigation({ id: 'connect-domain', path: '/dashboard/store/connect-domain' })
+        }
+      ]
     },
 
     {
@@ -579,11 +607,32 @@ const Sidebar = ({
     },
 
     {
+      id: 'plugin-store',
+      label: 'Plugin Store',
+      icon: Sparkles,
+      path: '/dashboard/plugin-store',
+      onClick: () => handleNavigation({ id: 'plugin-store', path: '/dashboard/plugin-store' })
+    },
+    {
       id: 'store-settings',
       label: 'Global Settings',
       icon: Settings,
       path: '/dashboard/settings',
       onClick: () => handleNavigation({ id: 'store-settings', path: '/dashboard/settings' })
+    },
+    {
+      id: 'ecommerce-config',
+      label: 'Ecommerce Settings',
+      icon: ShoppingCart,
+      path: '/dashboard/ecommerce',
+      onClick: () => handleNavigation({ id: 'ecommerce-config', path: '/dashboard/ecommerce' })
+    },
+    {
+      id: 'friends',
+      label: 'Friends',
+      icon: UserCheck,
+      path: '/dashboard/friends',
+      onClick: () => handleNavigation({ id: 'friends', path: '/dashboard/friends' })
     },
 
     {
@@ -597,6 +646,20 @@ const Sidebar = ({
       path: '/dashboard/funds',
 
       onClick: () => handleNavigation({ id: 'store-funds', path: '/dashboard/funds' })
+
+    },
+
+    {
+
+      id: 'revenue-manager',
+
+      label: 'Revenue Manager',
+
+      icon: TrendingUp,
+
+      path: '/dashboard/revenue',
+
+      onClick: () => handleNavigation({ id: 'revenue-manager', path: '/dashboard/revenue' })
 
     }
 
@@ -625,7 +688,23 @@ const Sidebar = ({
 
       return false;
     })
-    : baseNavigationItems).filter(item => !['DELETE_ME_DOMAIN'].includes(item.id));
+    : baseNavigationItems).filter(item => !['DELETE_ME_DOMAIN'].includes(item.id)).filter(item => {
+      // Hide sidebar entries for plugins that are not installed
+      const pluginSidebarMap = {
+        'vip-cards': 'vip-cards',
+        'staff': 'staff-management',
+        'staff-room': 'staff-management',
+        'apply-staff': 'staff-management',
+        'hire-staff': 'hire-staff',
+        'my-requests': 'hire-staff',
+        'ads-manager': 'ads-manager',
+        'store-funds': 'account-funds',
+        'revenue-manager': 'revenue-manager'
+      };
+      const pluginId = pluginSidebarMap[item.id];
+      if (pluginId) return isPluginInstalled(pluginId);
+      return true;
+    });
 
   // Function to refresh stores list
   const refreshStores = async () => {
@@ -2811,6 +2890,7 @@ const Dashboard = ({ children }) => {
 
 
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [compareFriend, setCompareFriend] = useState(null); // { userId, name } for ComparisonDashboard
 
   const [loading, setLoading] = useState(true);
 
@@ -2959,9 +3039,17 @@ const Dashboard = ({ children }) => {
 
       setActiveTab('all-products');
 
+    } else if (path.includes('/dashboard/plugin-store')) {
+
+      setActiveTab('plugin-store');
+
     } else if (path.includes('/dashboard/vip-cards')) {
 
       setActiveTab('vip-cards');
+
+    } else if (path.includes('/dashboard/revenue')) {
+
+      setActiveTab('revenue-manager');
 
     } else if (path.includes('/dashboard/orders/analytics')) {
 
@@ -2999,6 +3087,10 @@ const Dashboard = ({ children }) => {
       setActiveTab('store-settings');
     } else if (path.includes('/dashboard/store/domain-settings')) {
       setActiveTab('domain-settings');
+    } else if (path.includes('/dashboard/store/connect-domain')) {
+      setActiveTab('connect-domain');
+    } else if (path.includes('/dashboard/friends')) {
+      setActiveTab('friends');
     } else if (path.includes('/dashboard/store')) {
       setActiveTab('store');
     }
@@ -3905,7 +3997,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `https://revonex.store/dashboard`;
+        window.location.href = `http://localhost:3000/dashboard`;
 
         return null;
 
@@ -4759,7 +4851,8 @@ const Dashboard = ({ children }) => {
 
         return <ProductManager storeId={selectedStore?._id || selectedStore?.id} onUpdate={handleRefresh} />;
 
-
+      case 'pages':
+        return <PageManager store={selectedStore} />;
 
       case 'coupons':
 
@@ -4889,23 +4982,21 @@ const Dashboard = ({ children }) => {
 
 
       case 'domain-settings':
-
         return (
-
           <div className="p-4">
-
             <CustomDomainPage
-
               store={selectedStore}
-
               user={user}
-
               onRefresh={handleRefresh}
-
             />
-
           </div>
+        );
 
+      case 'connect-domain':
+        return (
+          <div className="p-4">
+            <ConnectDomainPage store={selectedStore} />
+          </div>
         );
 
 
@@ -4922,6 +5013,13 @@ const Dashboard = ({ children }) => {
 
 
 
+      case 'plugin-store':
+        return (
+          <div className="p-4">
+            <PluginStore />
+          </div>
+        );
+
       case 'vip-cards':
 
         return (
@@ -4933,6 +5031,9 @@ const Dashboard = ({ children }) => {
           </div>
 
         );
+
+      case 'revenue-manager':
+        return <RevenueManager selectedStore={selectedStore} />;
 
 
 
@@ -4966,6 +5067,28 @@ const Dashboard = ({ children }) => {
           />
         );
 
+      case 'ecommerce-config':
+        return (
+          <div className="p-5">
+            <div className="mb-6">
+              <h2 className="text-2xl font-black text-white mb-1">Ecommerce Settings</h2>
+              <p className="text-gray-400 text-sm">Configure delivery, payments, shipping fees, and trust content for your store's checkout experience.</p>
+            </div>
+            <EcommerceSettings storeId={selectedStore?._id || selectedStore?.id} />
+          </div>
+        );
+
+      case 'all-orders':
+        return (
+          <div className="p-5">
+            <div className="mb-6">
+              <h2 className="text-2xl font-black text-white mb-1">Order Management</h2>
+              <p className="text-gray-400 text-sm">View, manage, and advance the status of all orders placed in your store.</p>
+            </div>
+            <SellerOrders storeId={selectedStore?._id || selectedStore?.id} />
+          </div>
+        );
+
       case 'apply-staff':
         return <ApplyStaff />;
       case 'hire-staff':
@@ -4984,6 +5107,28 @@ const Dashboard = ({ children }) => {
           invitations={staffInvitations}
           onActionComplete={fetchStaffInvitations}
         />;
+
+      case 'friends':
+        return (
+          <FriendsPage
+            onCompare={(userId, name) => {
+              setCompareFriend({ userId, name });
+              setActiveTab('friends-compare');
+            }}
+          />
+        );
+
+      case 'friends-compare':
+        return (
+          <ComparisonDashboard
+            friendUserId={compareFriend?.userId}
+            friendName={compareFriend?.name}
+            onBack={() => {
+              setCompareFriend(null);
+              setActiveTab('friends');
+            }}
+          />
+        );
 
 
       default:
@@ -5200,6 +5345,7 @@ const Dashboard = ({ children }) => {
 
   return (
 
+    <PluginProvider>
     <div className="flex min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
 
       <Sidebar
@@ -5276,6 +5422,7 @@ const Dashboard = ({ children }) => {
       </div>
 
     </div>
+    </PluginProvider>
 
   );
 

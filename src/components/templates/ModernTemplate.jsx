@@ -958,48 +958,26 @@ const ModernTheme = ({
 
   // Add this new function after handleLogin:
 
-  const handleLoginSuccess = (userData) => {
+  const handleLoginSuccess = (userData, token) => {
+    // Save JWT token for API requests
+    if (token) {
+      localStorage.setItem('token', token);
+    }
 
     const userToSave = {
-
-      name: userData.username || userData.name,
-
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
       email: userData.email,
-
-      avatar: userData.avatar,
-
-      role: 'Member',
-
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
       joinDate: new Date().getFullYear().toString(),
-
-      plan: 'Basic'
-
+      plan: userData.subscription?.planName || 'Basic'
     };
 
     setUser(userToSave);
-
     setIsAuthenticated(true);
-
     localStorage.setItem('user', JSON.stringify(userToSave));
-
     localStorage.setItem('isAuthenticated', 'true');
-
-
-
-    toast.success(`Welcome, ${userData.username || userData.name}!`, {
-
-      icon: 'ðŸ‘‹',
-
-      style: {
-
-        background: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',
-
-        color: 'white'
-
-      }
-
-    });
-
   };
 
   const handleLogout = () => {

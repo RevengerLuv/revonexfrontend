@@ -143,7 +143,7 @@ const CustomDomainPage = ({ store, user: userProp }) => {
 
   });
 
-  const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'https://revonex-backend.onrender.com';
+  const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'http://localhost:5000';
 
   // Check user subscription status
 

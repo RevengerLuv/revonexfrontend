@@ -32,6 +32,7 @@ import apiService from '../../services/api';
 import VIPCardPayment from '../checkout/VIPCardPayment';
 import DeliveryModal from '../DeliveryModal';
 import OrdersModal from '../OrdersModal';
+import AuthModal from '../AuthModal';
 
 const StorefrontTemplate = ({
   store: initialStore,
@@ -124,6 +125,10 @@ const StorefrontTemplate = ({
   });
 
   const [showDownloads, setShowDownloads] = useState(false);
+
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const [showLoginModal, setShowLoginModal] = useState(false);
 
@@ -261,12 +266,17 @@ const StorefrontTemplate = ({
 
     // Load user from localStorage if available
 
-    const savedUser = localStorage.getItem('storefront_user');
+    const savedUser = localStorage.getItem('storefront_user') || localStorage.getItem('user');
+    const savedAuth = localStorage.getItem('isAuthenticated');
 
-    if (savedUser) {
-
-      setUser(JSON.parse(savedUser));
-
+    if (savedUser && savedAuth === 'true') {
+      try {
+        const parsedUser = JSON.parse(savedUser);
+        setUser(parsedUser);
+        setIsAuthenticated(true);
+      } catch (e) {
+        // ignore parse errors
+      }
     }
 
 
@@ -927,14 +937,9 @@ const StorefrontTemplate = ({
 
 
   const clearCart = () => {
-
     setCart([]);
 
   };
-
-
-
-
 
   // ========== CHECKOUT FUNCTION ==========
 
@@ -1174,7 +1179,7 @@ const StorefrontTemplate = ({
 
           description: `Order #${orderId}`,
 
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex.store/logo.png',
+          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'http://localhost:3000/logo.png',
 
           order_id: rpOrder.id,
 
@@ -1334,7 +1339,7 @@ const StorefrontTemplate = ({
 
           description: `Order #${orderId}`,
 
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex.store/logo.png',
+          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'http://localhost:3000/logo.png',
 
           order_id: rpOrder.id,
 
@@ -1467,42 +1472,40 @@ const StorefrontTemplate = ({
   // ========== USER FUNCTIONS ==========
 
   const handleLogin = () => {
-
-    // Show authentication modal instead of auto-login
-
-    setShowLoginModal(true);
-
+    setShowAuthModal(true);
   };
-
-
-
-  const handleLoginSuccess = (userData) => {
-
-    setUser(userData);
-
-    setShowLoginModal(false);
-
-    localStorage.setItem('storefront_user', JSON.stringify(userData));
-
-    toast.success(`Welcome back, ${userData.name}!`);
-
-  };
-
-
 
   const handleLogout = () => {
-
     setUser(null);
-
+    setIsAuthenticated(false);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     localStorage.removeItem('storefront_user');
-
+    localStorage.removeItem('isAuthenticated');
     toast.success('Logged out successfully');
-
   };
 
-
+  const handleAuthSuccess = (userData, token) => {
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
+      email: userData.email,
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      plan: userData.subscription?.planName || 'Basic'
+    };
+    setUser(userToSave);
+    setIsAuthenticated(true);
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('storefront_user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
+  };
 
   // ========== PRODUCT FILTERING ==========
+
 
   useEffect(() => {
 
@@ -4146,9 +4149,13 @@ const StorefrontTemplate = ({
 
 
 
-      {/* Footer copyright */}
-
-      < div className="hidden" ></div >
+      {/* Auth Modal */}
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onLoginSuccess={handleAuthSuccess}
+        theme="light"
+      />
 
     </div >
 

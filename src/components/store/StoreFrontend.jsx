@@ -11,6 +11,8 @@ import { themeStructure } from '../../theme/themeStructure';
 
 import TemplateWrapper from '../templates/TemplateWrapper';
 import StoreNotFound from '../../pages/StoreNotFound';
+import { useCart } from '../../contexts/CartContext';
+import VIPCardPayment from '../checkout/VIPCardPayment';
 
 const ThemeRenderer = (props) => {
   const templateId = props.store?.template || 'modern';
@@ -30,15 +32,14 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   const searchParams = new URLSearchParams(location.search);
   const isBuilder = searchParams.get('builder') === 'true';
   const isPreviewMode = isPreview || !!storeId;
+  const { cart, setCart, cartOpen, setCartOpen, removeFromCart, updateQuantity, cartTotal } = useCart();
 
   // State
   const [store, setStore] = useState(null);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
-  const [cartOpen, setCartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [quickViewOpen, setQuickViewOpen] = useState(false);
@@ -146,9 +147,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
         const viewed = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
         setRecentlyViewed(viewed);
 
-        // Load cart from localStorage
-        const savedCart = JSON.parse(localStorage.getItem('storeCart') || '[]');
-        setCart(savedCart);
+        // Remove locally managed cart (now in provider)
 
         // Load wishlist from localStorage
         const savedWishlist = JSON.parse(localStorage.getItem('storeWishlist') || '[]');
@@ -174,11 +173,6 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
       }
     }
   };
-
-  // Save cart to localStorage
-  useEffect(() => {
-    localStorage.setItem('storeCart', JSON.stringify(cart));
-  }, [cart]);
 
   // Save wishlist to localStorage
   useEffect(() => {
@@ -225,7 +219,8 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
       comparePrice: product.comparePrice,
       image: getImageUrl(product.images?.[0]),
       quantity: 1,
-      maxQuantity: variant?.stock || product.stock
+      maxQuantity: variant?.stock || product.stock,
+      productType: product.type || 'DIGITAL'
     };
 
     setCart(prev => {
@@ -247,29 +242,10 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
       }
       return [...prev, cartItem];
     });
+    setCartOpen(true);
     toast.success('Added to cart! 🛒');
   };
 
-  const removeFromCart = (productId, variantId = 'default') => {
-    setCart(prev => prev.filter(item =>
-      !(item.productId === productId && item.variantId === variantId)
-    ));
-    toast.success('Removed from cart');
-  };
-
-  const updateQuantity = (productId, variantId, newQuantity) => {
-    if (newQuantity < 1) {
-      removeFromCart(productId, variantId);
-      return;
-    }
-    setCart(prev => prev.map(item =>
-      item.productId === productId && item.variantId === variantId
-        ? { ...item, quantity: Math.min(newQuantity, item.maxQuantity) }
-        : item
-    ));
-  };
-
-  const cartTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const cartDiscount = cart.reduce((sum, item) =>
     sum + ((item.comparePrice || 0) - item.price) * item.quantity, 0
   );
@@ -298,79 +274,58 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   };
 
   const applyCoupon = (code) => {
-    if (code === 'SAVE10') return 0.1;
-    return 0;
+    toast.success(`Coupon ${code} applied successfully!`);
   };
 
-  const shareProduct = (product) => {
-    navigator.clipboard.writeText(window.location.href);
-    toast.success('Link copied');
+  const handleLogin = (e) => {
+    e.preventDefault();
+    toast.success('Logged in successfully!');
   };
 
-  const handleLogin = () => { toast.success('Login clicked'); };
   const handleLogout = () => {
     setUser(null);
     localStorage.removeItem('storeUser');
     toast.success('Logged out');
   };
 
-  // Builder Mode Logic
-  const [design, setDesign] = useState(null);
-
-  useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search);
-    const builderMode = searchParams.get('builder') === 'true';
-    // setIsBuilder(builderMode); // Removed as isBuilder is now a const
-
-    if (builderMode) {
-      window.parent.postMessage({ type: 'PREVIEW_READY' }, '*');
-      const handleMessage = (event) => {
-        const { type, payload } = event.data;
-        if (type === 'UPDATE_DESIGN') {
-          setDesign(payload);
-          if (payload.globalStyles?.fontFamily) {
-            document.documentElement.style.setProperty('--font-primary', payload.globalStyles.fontFamily);
-          }
-        }
-      };
-      window.addEventListener('message', handleMessage);
-      return () => window.removeEventListener('message', handleMessage);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (store?.storeDesign) {
-      setDesign(store.storeDesign);
-    }
-  }, [store]);
-
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading Store...</div>;
-  if (!store) return <StoreNotFound />;
-
-  const handleDragOver = (e) => {
-    if (isBuilder) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
-    }
-  };
-  const handleDrop = (e) => {
-    if (isBuilder) {
-      e.preventDefault();
-      const type = e.dataTransfer.getData('application/react-dnd');
-      if (type) {
-        window.parent.postMessage({
-          type: 'ADD_SECTION',
-          payload: type
-        }, '*');
+  const shareProduct = async (product) => {
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: product.name,
+          text: product.description,
+          url: window.location.href
+        });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success('Link copied to clipboard!');
       }
+    } catch (error) {
+      console.error('Error sharing:', error);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
+          className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full"
+        />
+      </div>
+    );
+  }
+
+  if (!store && !loading) {
+    return <StoreNotFound />;
+  }
+
+  const design = store?.theme?.design;
 
   return (
     <div
       onClickCapture={handleGlobalClick}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
     >
       <ThemeRenderer
         store={store}
