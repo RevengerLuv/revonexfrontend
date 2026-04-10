@@ -16,26 +16,12 @@ const getBaseURL = () => {
 
 
 
-  // Try different localhost variations
+  // Default fallbacks
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return 'https://revonex-backend.onrender.com';
+  }
 
-  const hosts = [
-
-    'https://revonex.store/',
-
-    'https://revonex.store',
-
-    'https://127.0.0.1:5000'
-
-  ];
-
-
-
-  // You can add logic to test which one works
-
-  // You can add logic to test which one works
-  // return hosts[0]; // Default to revonex-backend.onrender.com
-  return 'https://revonex.store'; // Default to localhost for development
-
+  return 'https://revonex.store';
 };
 
 

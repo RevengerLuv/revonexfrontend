@@ -170,11 +170,9 @@ const Register = () => {
 
 
   const handleGoogleLogin = () => {
-
-    // Simple redirect to server-side Google OAuth
-
-    window.location.href = 'https://revonex.store/api/auth/google';
-
+    // Determine backend URL dynamically
+    const backendUrl = process.env.REACT_APP_API_URL || 'https://revonex.store';
+    window.location.href = `${backendUrl.replace(/\/+$/, '')}/api/auth/google`;
   };
 
 
