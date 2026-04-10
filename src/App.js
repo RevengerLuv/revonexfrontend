@@ -2,7 +2,7 @@ import React, { useEffect, useState, Suspense, lazy } from 'react';
 
 import { SettingsProvider } from './contexts/SettingsContext';
 
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, Navigate, useSearchParams } from 'react-router-dom';
 import apiService from './services/api';
 
 import { Toaster } from 'react-hot-toast';
@@ -277,10 +277,8 @@ const Navigation = () => {
                 <img src="/revonexLogo.jpg" alt="Revonex Logo" className="h-full w-auto object-contain" />
               </div>
 
-              <span className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent truncate max-w-[120px] sm:max-w-none">
-
+              <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent whitespace-nowrap">
                 Revonex
-
               </span>
 
             </Link>
@@ -584,22 +582,29 @@ const StoreLayout = ({ children }) => {
 
 
 
-// Main App Component
-
-const App = () => {
-
-  const storeData = useStoreDetection();
-
-  const isSubdomain = storeData?.isSubdomain || false;
-
-  const storeSlug = storeData?.storeSlug || null;
-
-
-
-  // Debug info
+const OAuthHandler = () => {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   useEffect(() => {
+    const token = searchParams.get('token');
+    if (token) {
+      console.log('✅ Google OAuth token detected at root');
+      localStorage.setItem('token', token);
+      navigate(`/auth/callback?token=${token}`, { replace: true });
+    }
+  }, [searchParams, navigate]);
 
+  return null;
+};
+
+// Main App Component
+const App = () => {
+  const storeData = useStoreDetection();
+  const isSubdomain = storeData?.isSubdomain || false;
+  const storeSlug = storeData?.storeSlug || null;
+
+  useEffect(() => {
   }, [isSubdomain, storeSlug, storeData]);
 
 
@@ -613,7 +618,7 @@ const App = () => {
         <StoreProvider>
 
           <Router>
-
+            <OAuthHandler />
             <div className="min-h-screen bg-gray-50">
 
               <Toaster position="top-right" />
