@@ -2414,13 +2414,7 @@ const ElegantTheme = ({
 
       {(() => {
 
-        const { settings, isVisible } = getSectionData('hero', 'hero', {
-
-          title: 'Premium Digital Ecosystem',
-
-          subtitle: 'Experience Unparalleled Quality'
-
-        });
+        const { settings, isVisible } = getSectionData('hero', 'hero', {});
 
         if (!isVisible && !isBuilder) return null;
 

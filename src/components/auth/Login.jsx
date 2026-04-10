@@ -22,9 +22,31 @@ const Login = () => {
   const location = useLocation();
   const { login } = useAuth();
 
-  const handleGoogleLogin = () => {
-    // Determine backend URL dynamically
+  const handleGoogleLogin = async () => {
+    setLoading(true);
     const backendUrl = process.env.REACT_APP_API_URL || 'https://revonex.store';
+    
+    try {
+      // Ping backend to wake it up and bypass Render interstitial page
+      for (let i = 0; i < 5; i++) {
+        try {
+          const res = await fetch(`${backendUrl.replace(/\/+$/, '')}/api/auth/debug`);
+          if (res.ok) {
+            const text = await res.text();
+            try {
+              JSON.parse(text);
+              break; // Server is awake and returning JSON
+            } catch (e) {
+              // Not JSON means it's still Render's HTML interstitial
+            }
+          }
+        } catch (e) { }
+        await new Promise(r => setTimeout(r, 2000)); // wait 2s before retry
+      }
+    } catch (error) {
+      console.log('Backend wake up error:', error);
+    }
+    
     window.location.href = `${backendUrl.replace(/\/+$/, '')}/api/auth/google`;
   };
 

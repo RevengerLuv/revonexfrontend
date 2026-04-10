@@ -1,34 +1,10 @@
 // Detect environment and set API URL dynamically
 
 const getApiUrl = () => {
-
-    // If we're in a browser environment
-
-    if (typeof window !== 'undefined') {
-
-        const hostname = window.location.hostname;
-
-
-
-        // If local development (localhost or 127.0.0.1)
-
-        if (hostname === 'localhost' || hostname === '127.0.0.1') {
-            return 'https://revonex.store';
-
-        }
-
-
-
-        // If connecting to production backend (revonex-backend.onrender.com)
-
-        // OR if we are on the main domain/subdomain
-
-        return 'https://revonex.store';
-
+    if (process.env.REACT_APP_API_URL) {
+        return process.env.REACT_APP_API_URL;
     }
-
-    return 'https://revonex.store';
-
+    return 'https://revonex-backend.onrender.com';
 };
 
 

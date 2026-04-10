@@ -1367,15 +1367,22 @@ const CreateStore = () => {
                   </div>
 
                   <div className="p-3 bg-gray-800/50 rounded-lg">
-
                     <div className="text-sm text-gray-400">Contact Email</div>
-
                     <div className="font-medium text-blue-400">{previewData.contactEmail}</div>
-
                   </div>
-
+                  <div className="p-3 bg-gray-800/50 rounded-lg">
+                    <div className="text-sm text-gray-400">Phone</div>
+                    <div className="font-medium text-green-400">{previewData.phone}</div>
+                  </div>
+                  <div className="p-3 bg-gray-800/50 rounded-lg">
+                    <div className="text-sm text-gray-400">Address</div>
+                    <div className="font-medium text-white truncate" title={previewData.address}>{previewData.address}</div>
+                  </div>
+                  <div className="p-3 bg-gray-800/50 rounded-lg">
+                    <div className="text-sm text-gray-400">Delivery Time</div>
+                    <div className="font-medium text-purple-400">{previewData.deliveryTime}</div>
+                  </div>
                 </div>
-
               </div>
 
             </div>

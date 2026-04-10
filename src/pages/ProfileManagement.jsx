@@ -357,9 +357,7 @@ const SubscriptionStatus = ({ subscription, timeRemaining }) => {
         </div>
 
         <span className={`px-4 py-2 text-sm font-semibold rounded-full ${subscription?.status === 'active' ? 'bg-green-900/30 text-green-300' :
-
           subscription?.status === 'expired' ? 'bg-red-900/30 text-red-300' :
-
             'bg-yellow-900/30 text-yellow-300'
 
           }`}>
