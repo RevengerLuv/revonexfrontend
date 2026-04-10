@@ -2,7 +2,8 @@ import React, { useEffect, useState, Suspense, lazy } from 'react';
 
 import { SettingsProvider } from './contexts/SettingsContext';
 
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import apiService from './services/api';
 
 import { Toaster } from 'react-hot-toast';
 
@@ -63,6 +64,7 @@ const OwnerAdRequests = lazy(() => import('./pages/OwnerAdRequests'));
 const StoreCustomPage = lazy(() => import('./components/store/StoreCustomPage'));
 const StoreCart = lazy(() => import('./components/store/StoreCart'));
 const MyOrders = lazy(() => import('./pages/MyOrders'));
+const Downloads = lazy(() => import('./pages/Downloads'));
 
 const Login = lazy(() => import('./components/auth/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -271,10 +273,8 @@ const Navigation = () => {
 
             <Link to="/" className="flex items-center space-x-3">
 
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
-
-                <img src="/revonexLogo.jpg" alt="Revonex Logo" className="h-18 w-18" />
-
+              <div className="h-8 flex items-center justify-center overflow-hidden">
+                <img src="/revonexLogo.jpg" alt="Revonex Logo" className="h-full w-auto object-contain" />
               </div>
 
               <span className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent truncate max-w-[120px] sm:max-w-none">
@@ -529,8 +529,45 @@ const ProtectedRoute = ({ children, requireStoreOwner = false, requireAdmin = fa
 
 
 
-// Store Layout (for subdomains)
+const StoreTypeGuard = ({ children, allowedType, redirectPath }) => {
+  const storeData = useStore();
+  const [storeType, setStoreType] = useState(null);
+  const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    if (!storeData?.storeSlug) return;
+    
+    apiService.get(`/api/public/stores/${storeData.storeSlug}`)
+      .then(res => {
+        setStoreType(res.data.data?.store?.storeType || 'physical');
+      })
+      .catch(err => {
+        console.error('Error fetching store type:', err);
+        setStoreType('physical');
+      })
+      .finally(() => setLoading(false));
+  }, [storeData]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+  
+  if (storeType !== allowedType) {
+    let target = redirectPath || (allowedType === 'digital' ? '/orders' : '/downloads');
+    if (!storeData?.isSubdomain) {
+      target = target === '/' ? `/${storeData?.storeSlug}` : `/${storeData?.storeSlug}${target}`;
+    }
+    return <Navigate to={target} replace />;
+  }
+  
+  return children;
+};
+
+// Store Layout (for subdomains)
 const StoreLayout = ({ children }) => {
 
   return (
@@ -607,9 +644,22 @@ const App = () => {
                       <Route path="/cart" element={
                         <CartProvider>
                           <StoreLayout>
-                            <StoreCart storeSlug={storeSlug} />
+                            <StoreTypeGuard allowedType="physical" redirectPath="/">
+                              <StoreCart storeSlug={storeSlug} />
+                            </StoreTypeGuard>
                           </StoreLayout>
                         </CartProvider>
+                      } />
+                      {/* Route guards to isolate physical vs digital user areas */}
+                      <Route path="/orders" element={
+                        <StoreTypeGuard allowedType="physical">
+                          <MyOrders />
+                        </StoreTypeGuard>
+                      } />
+                      <Route path="/downloads" element={
+                        <StoreTypeGuard allowedType="digital">
+                          <Downloads />
+                        </StoreTypeGuard>
                       } />
                       <Route path="/*" element={
                         <CartProvider>
@@ -782,8 +832,20 @@ const App = () => {
 
 
                       {/* Store Preview Route for Builder */}
-                      <Route path="/preview/:slug" element={<StoreFrontend />} />
-                      <Route path="/store-preview/:storeId" element={<StoreFrontend isPreview={true} />} />
+                      <Route path="/preview/:slug" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreFrontend />
+                          </StoreLayout>
+                        </CartProvider>
+                      } />
+                      <Route path="/store-preview/:storeId" element={
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreFrontend isPreview={true} />
+                          </StoreLayout>
+                        </CartProvider>
+                      } />
 
                       {/* Protected Routes */}
 
@@ -894,17 +956,10 @@ const App = () => {
 
 
                       <Route path="/profile" element={
-
                         <ProtectedRoute>
-
                           <ProfileManagement />
-
                         </ProtectedRoute>
-
                       } />
-
-
-
                       {/* Admin Routes */}
 
                       <Route path="/admin" element={
@@ -945,9 +1000,22 @@ const App = () => {
                       <Route path="/:slug/cart" element={
                         <CartProvider>
                           <StoreLayout>
-                            <StoreCart />
+                            <StoreTypeGuard allowedType="physical" redirectPath="/">
+                              <StoreCart />
+                            </StoreTypeGuard>
                           </StoreLayout>
                         </CartProvider>
+                      } />
+                      {/* /:slug/orders — must be BEFORE /:slug/* catch-all */}
+                      <Route path="/:slug/orders" element={
+                        <StoreTypeGuard allowedType="physical">
+                          <MyOrders />
+                        </StoreTypeGuard>
+                      } />
+                      <Route path="/:slug/downloads" element={
+                        <StoreTypeGuard allowedType="digital">
+                          <Downloads />
+                        </StoreTypeGuard>
                       } />
                       <Route path="/:slug/*" element={
                         <CartProvider>

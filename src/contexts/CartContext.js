@@ -1,11 +1,78 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 
 const CartContext = createContext(null);
 
+/**
+ * Derive the store slug from the current URL path.
+ * Handles: /:slug/*, /:slug/cart, subdomain stores (no slug in path).
+ * Falls back to getCurrentStoreSlug() for subdomain/custom domain support.
+ */
+function getStoreSlugFromUrl() {
+    if (typeof window === 'undefined') return null;
+
+    // 1. Try extracting from URL path (format: /storeSlug/... )
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    if (pathParts.length > 0) {
+        const firstSegment = pathParts[0];
+        // Exclude known platform routes that are NOT store slugs
+        const platformRoutes = [
+            'login', 'register', 'signup', 'dashboard', 'admin', 'owner',
+            'create-store', 'add-product', 'profile', 'plans', 'cart',
+            'contact', 'terms', 'privacy', 'disclaimer', 'refunds-and-cancelletion',
+            'account-delete', 'auth', 'order', 'orders', 'downloads',
+            'preview', 'store-preview', 'subscription-checkout',
+            'rich-text-editor', 'forgot-password', 'reset-password',
+            'pages', 'api'
+        ];
+        if (!platformRoutes.includes(firstSegment)) {
+            return firstSegment;
+        }
+    }
+
+    // 2. Fallback: subdomain / custom domain detection
+    try {
+        const { getCurrentStoreSlug } = require('../utils/subdomain');
+        const subdomainSlug = getCurrentStoreSlug();
+        if (subdomainSlug) return subdomainSlug;
+    } catch (e) {
+        // subdomain util not available
+    }
+
+    return null;
+}
+
 export const CartProvider = ({ children }) => {
+    // Derive slug once on mount, and update on navigation
+    const [storeSlug, setStoreSlug] = useState(() => getStoreSlugFromUrl());
+    const slugRef = useRef(storeSlug);
+
+    // Keep slugRef in sync
+    useEffect(() => {
+        slugRef.current = storeSlug;
+    }, [storeSlug]);
+
+    // Listen for navigation events to re-derive slug
+    useEffect(() => {
+        const handleNavigation = () => {
+            const newSlug = getStoreSlugFromUrl();
+            if (newSlug !== slugRef.current) {
+                setStoreSlug(newSlug);
+            }
+        };
+
+        window.addEventListener('popstate', handleNavigation);
+        return () => window.removeEventListener('popstate', handleNavigation);
+    }, []);
+
+    // Build the scoped localStorage key
+    const getCartKey = useCallback(() => {
+        return storeSlug ? `cart_${storeSlug}` : 'cart_global';
+    }, [storeSlug]);
+
     const [cart, setCart] = useState(() => {
         try {
-            const savedCart = localStorage.getItem('store_cart');
+            const key = storeSlug ? `cart_${storeSlug}` : 'cart_global';
+            const savedCart = localStorage.getItem(key);
             return savedCart ? JSON.parse(savedCart) : [];
         } catch (e) {
             return [];
@@ -14,10 +81,22 @@ export const CartProvider = ({ children }) => {
 
     const [cartOpen, setCartOpen] = useState(false);
 
-    // Auto-save cart to localStorage
+    // When storeSlug changes (navigating between stores), reload cart for that store
     useEffect(() => {
-        localStorage.setItem('store_cart', JSON.stringify(cart));
-    }, [cart]);
+        try {
+            const key = getCartKey();
+            const savedCart = localStorage.getItem(key);
+            setCart(savedCart ? JSON.parse(savedCart) : []);
+        } catch (e) {
+            setCart([]);
+        }
+    }, [storeSlug, getCartKey]);
+
+    // Auto-save cart to scoped localStorage
+    useEffect(() => {
+        const key = getCartKey();
+        localStorage.setItem(key, JSON.stringify(cart));
+    }, [cart, getCartKey]);
 
     const addToCart = (product, quantity = 1, options = null) => {
         setCart(prev => {
@@ -80,7 +159,8 @@ export const CartProvider = ({ children }) => {
             updateQuantity,
             clearCart,
             cartTotal,
-            cartItemCount
+            cartItemCount,
+            storeSlug
         }}>
             {children}
         </CartContext.Provider>

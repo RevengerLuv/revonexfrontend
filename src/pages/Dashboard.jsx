@@ -149,7 +149,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'https://revonex.store'}${imagePath}`;
 
 };
 
@@ -272,14 +272,14 @@ const Sidebar = ({
       path: '/dashboard/pages',
       onClick: () => handleNavigation({ id: 'pages', path: '/dashboard/pages' })
     },
-    {
-      id: 'ddos-protection',
-      label: 'DDoS Protection',
-      icon: Shield,
-      path: '/dashboard/ddos',
-      path: '/dashboard/ddos',
-      onClick: () => handleNavigation({ id: 'ddos-protection', path: '/dashboard/ddos' })
-    },
+    // {
+    //   id: 'ddos-protection',
+    //   label: 'DDoS Protection',
+    //   icon: Shield,
+    //   path: '/dashboard/ddos',
+    //   path: '/dashboard/ddos',
+    //   onClick: () => handleNavigation({ id: 'ddos-protection', path: '/dashboard/ddos' })
+    // },
     {
       id: 'staff',
       label: 'Staff Management',
@@ -287,13 +287,13 @@ const Sidebar = ({
       path: '/dashboard/staff',
       onClick: () => handleNavigation({ id: 'staff', path: '/dashboard/staff' })
     },
-    {
-      id: 'ads-manager',
-      label: 'Ads Manager',
-      icon: ExternalLink, // Or simpler icon like Target
-      path: '/dashboard/ads',
-      onClick: () => handleNavigation({ id: 'ads-manager', path: '/dashboard/ads' })
-    },
+    // {
+    //   id: 'ads-manager',
+    //   label: 'Ads Manager',
+    //   icon: ExternalLink, // Or simpler icon like Target
+    //   path: '/dashboard/ads',
+    //   onClick: () => handleNavigation({ id: 'ads-manager', path: '/dashboard/ads' })
+    // },
     // Requests: "it will appear to only those who are actively staff"
     // Update: Allowing 'owner' to see it too for verification/management purposes.
     // Fallback: Check if user is owner directly (selectedStore.owner === user._id) 
@@ -376,27 +376,27 @@ const Sidebar = ({
       onClick: () => handleNavigation({ id: 'staff-invitations', path: '/dashboard/staff/invitations' })
     }] : []),
 
-    {
-      id: 'domains',
-      label: 'Domains',
-      icon: Globe,
-      subItems: [
-        {
-          id: 'domain-settings',
-          label: 'Buy Domain',
-          icon: ShoppingCart,
-          path: '/dashboard/store/domain-settings',
-          onClick: () => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })
-        },
-        {
-          id: 'connect-domain',
-          label: 'Connect Domain',
-          icon: Link2,
-          path: '/dashboard/store/connect-domain',
-          onClick: () => handleSubNavigation({ id: 'connect-domain', path: '/dashboard/store/connect-domain' })
-        }
-      ]
-    },
+    // {
+    //   id: 'domains',
+    //   label: 'Domains',
+    //   icon: Globe,
+    //   subItems: [
+    //     {
+    //       id: 'domain-settings',
+    //       label: 'Buy Domain',
+    //       icon: ShoppingCart,
+    //       path: '/dashboard/store/domain-settings',
+    //       onClick: () => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })
+    //     },
+    //     {
+    //       id: 'connect-domain',
+    //       label: 'Connect Domain',
+    //       icon: Link2,
+    //       path: '/dashboard/store/connect-domain',
+    //       onClick: () => handleSubNavigation({ id: 'connect-domain', path: '/dashboard/store/connect-domain' })
+    //     }
+    //   ]
+    // },
 
     {
 
@@ -613,13 +613,13 @@ const Sidebar = ({
       path: '/dashboard/plugin-store',
       onClick: () => handleNavigation({ id: 'plugin-store', path: '/dashboard/plugin-store' })
     },
-    {
-      id: 'store-settings',
-      label: 'Global Settings',
-      icon: Settings,
-      path: '/dashboard/settings',
-      onClick: () => handleNavigation({ id: 'store-settings', path: '/dashboard/settings' })
-    },
+    // {
+    //   id: 'store-settings',
+    //   label: 'Global Settings',
+    //   icon: Settings,
+    //   path: '/dashboard/settings',
+    //   onClick: () => handleNavigation({ id: 'store-settings', path: '/dashboard/settings' })
+    // },
     {
       id: 'ecommerce-config',
       label: 'Ecommerce Settings',
@@ -1816,7 +1816,7 @@ const Sidebar = ({
                   <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Visit Store</span>
                 </motion.button>
 
-                <motion.button
+                {/* <motion.button
                   whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.05)' }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })}
@@ -1826,7 +1826,7 @@ const Sidebar = ({
                     <Globe className="w-4 h-4 text-emerald-400" />
                   </div>
                   <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Domain Settings</span>
-                </motion.button>
+                </motion.button> */}
 
                 <motion.button
                   whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.05)' }}
@@ -1840,7 +1840,7 @@ const Sidebar = ({
                   <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Store Funds</span>
                 </motion.button>
 
-                <motion.button
+                {/* <motion.button
                   whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.05)' }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => handleNavigation({ id: 'store-settings', path: '/dashboard/store/settings' })}
@@ -1849,8 +1849,8 @@ const Sidebar = ({
                   <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center border border-blue-500/20 group-hover/btn:bg-blue-500/20 transition-all">
                     <Settings className="w-4 h-4 text-blue-400" />
                   </div>
-                  <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Store Settings</span>
-                </motion.button>
+                <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Store Settings</span>
+                </motion.button> */}
               </div>
 
             </div>
@@ -3997,7 +3997,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `https://revonex.store/dashboard`;
+        window.location.href = `https://revonex-backend.onrender.com/dashboard`;
 
         return null;
 
@@ -5074,7 +5074,10 @@ const Dashboard = ({ children }) => {
               <h2 className="text-2xl font-black text-white mb-1">Ecommerce Settings</h2>
               <p className="text-gray-400 text-sm">Configure delivery, payments, shipping fees, and trust content for your store's checkout experience.</p>
             </div>
-            <EcommerceSettings storeId={selectedStore?._id || selectedStore?.id} />
+            <EcommerceSettings
+              storeId={selectedStore?._id || selectedStore?.id}
+              storeType={selectedStore?.storeType || 'physical'}
+            />
           </div>
         );
 
@@ -5085,7 +5088,7 @@ const Dashboard = ({ children }) => {
               <h2 className="text-2xl font-black text-white mb-1">Order Management</h2>
               <p className="text-gray-400 text-sm">View, manage, and advance the status of all orders placed in your store.</p>
             </div>
-            <SellerOrders storeId={selectedStore?._id || selectedStore?.id} />
+            <EnhancedOrdersDashboard store={selectedStore} />
           </div>
         );
 

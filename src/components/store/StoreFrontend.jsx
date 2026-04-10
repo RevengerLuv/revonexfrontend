@@ -87,30 +87,32 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
     setThemeMode(prev => prev === 'light' ? 'dark' : 'light');
   };
 
-  // Load store data when subdomain is detected
+  // Load store data when slug or preview mode changes
   useEffect(() => {
     fetchStoreData();
-  }, []);
+  }, [propSlug, pathSlug, storeId, isPreviewMode]);
 
   const fetchStoreData = async () => {
+    const storeSlug = propSlug || pathSlug || getCurrentStoreSlug();
+    console.log(`🔍 [StoreFrontend] Fetching data for slug: ${storeSlug || 'none'}`, { propSlug, pathSlug, isPreviewMode, storeId });
+
     try {
       setLoading(true);
-      // 1. Check prop slug
-      // 2. Check path slug (:slug in route)
-      // 3. Check subdomain
-      const storeSlug = propSlug || pathSlug || getCurrentStoreSlug();
-
+      
       let storeResponse;
       let productsResponse;
 
       if (isPreviewMode && storeId) {
+        console.log(`🛠️ [StoreFrontend] Loading PREVIEW for storeId: ${storeId}`);
         const response = await apiService.get(`/api/stores/${storeId}/preview`);
         storeResponse = response.data.data.store;
         productsResponse = response.data.data.products;
       } else if (storeSlug) {
+        console.log(`📦 [StoreFrontend] Loading public/auth data for slug: ${storeSlug}`);
         storeResponse = await getStoreBySlug(storeSlug);
         productsResponse = await getStoreProducts(storeSlug);
       } else {
+        console.warn('⚠️ [StoreFrontend] No slug or storeId found');
         setLoading(false);
         return;
       }
@@ -120,6 +122,8 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
       const safeProductsData = Array.isArray(productsData) ? productsData : [];
 
       if (storeInfo) {
+        console.log('✅ [StoreFrontend] Store data loaded successfully:', storeInfo.storeName);
+        console.log('🔍 STORETYPE CHECK:', storeInfo?.storeType, '| isDigital:', storeInfo?.storeType === 'digital');
         setStore(storeInfo);
         if (storeInfo.settings?.currency) {
           setCurrency(storeInfo.settings.currency);
@@ -137,24 +141,51 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
         });
         setProductReviews(reviews);
 
-        // Check for user session
-        const userData = localStorage.getItem('storeUser');
+        // Check for user session (use store-scoped keys)
+        const tokenKey = `customer_token_${storeInfo.storeSlug}`;
+        const userKey = `customer_user_${storeInfo.storeSlug}`;
+        
+        let token = localStorage.getItem(tokenKey);
+        let userData = localStorage.getItem(userKey);
+
+        // Check for OAuth params in URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlToken = urlParams.get('customer_token');
+        const urlName = urlParams.get('customer_name');
+        
+        if (urlToken && urlName) {
+            token = urlToken;
+            userData = JSON.stringify({ name: urlName, isGoogleAuth: true });
+            localStorage.setItem(tokenKey, token);
+            localStorage.setItem(userKey, userData);
+            
+            // Clean URL
+            const url = new URL(window.location.href);
+            url.searchParams.delete('customer_token');
+            url.searchParams.delete('customer_name');
+            window.history.replaceState({}, document.title, url.toString());
+            toast.success(`Welcome, ${urlName}! 👋`);
+        }
+
         if (userData) {
-          setUser(JSON.parse(userData));
+          try {
+            setUser(JSON.parse(userData));
+          } catch(e) {}
         }
 
         // Load recently viewed
         const viewed = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
         setRecentlyViewed(viewed);
 
-        // Remove locally managed cart (now in provider)
-
         // Load wishlist from localStorage
         const savedWishlist = JSON.parse(localStorage.getItem('storeWishlist') || '[]');
         setWishlist(savedWishlist);
+      } else {
+        console.error('❌ [StoreFrontend] Fetch returned no store info');
+        toast.error('Store details not found');
       }
     } catch (error) {
-      console.error('❌ Failed to fetch store data:', error);
+      console.error('❌ [StoreFrontend] Failed to fetch store data:', error);
       toast.error('Store not found');
     } finally {
       setLoading(false);
@@ -284,7 +315,11 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
 
   const handleLogout = () => {
     setUser(null);
-    localStorage.removeItem('storeUser');
+    if (store?.storeSlug) {
+      localStorage.removeItem(`customer_token_${store?.storeSlug}`);
+      localStorage.removeItem(`customer_user_${store?.storeSlug}`);
+    }
+    localStorage.removeItem('storeUser'); // Fallback cleanup
     toast.success('Logged out');
   };
 

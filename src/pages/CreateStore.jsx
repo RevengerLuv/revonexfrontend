@@ -679,9 +679,6 @@ const CreateStore = () => {
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
 
     defaultValues: {
-
-      storeType: 'digital',
-
       phone: '',
 
       address: '',
@@ -689,21 +686,13 @@ const CreateStore = () => {
       deliveryTime: 'Instant Download',
 
       shortDescription: '',
-
       socialLinks: {
-
         facebook: '',
-
         instagram: '',
-
         twitter: '',
-
         linkedin: ''
-
       }
-
     }
-
   });
 
 
@@ -1145,43 +1134,30 @@ const CreateStore = () => {
 
 
   const steps = [
-
     {
-
       number: 1,
-
-      title: 'Store Basics',
-
+      title: 'Store Type',
       icon: <Store className="w-5 h-5" />,
-
-      description: 'Basic information & branding'
-
+      description: 'Choose your store type'
     },
-
     {
-
       number: 2,
-
-      title: 'Design & Style',
-
-      icon: <PaletteIcon className="w-5 h-5" />,
-
-      description: 'Template & appearance'
-
+      title: 'Store Basics',
+      icon: <Store className="w-5 h-5" />,
+      description: 'Basic information & branding'
     },
-
     {
-
       number: 3,
-
+      title: 'Design & Style',
+      icon: <PaletteIcon className="w-5 h-5" />,
+      description: 'Template & appearance'
+    },
+    {
+      number: 4,
       title: 'Launch Store',
-
       icon: <Rocket className="w-5 h-5" />,
-
       description: 'Review & go live'
-
     }
-
   ];
 
 
@@ -1490,7 +1466,7 @@ const CreateStore = () => {
 
       formData.append('deliveryTime', data.deliveryTime || 'Instant Download');
 
-      formData.append('storeType', 'digital');
+      formData.append('storeType', data.storeType);
 
       formData.append('template', selectedTemplate);
 
@@ -1790,9 +1766,106 @@ const CreateStore = () => {
 
           <form onSubmit={handleSubmit(onSubmit)}>
 
-            {/* Step 1: Store Basics */}
-
+            {/* Step 1: Store Type Selection */}
             {step === 1 && (
+              <div className="space-y-10 animate-fadeIn">
+                <div className="text-center mb-10">
+                  <div className="inline-block p-3 rounded-2xl bg-gradient-to-r from-blue-600/20 to-purple-600/20 mb-4">
+                    <Store className="w-8 h-8 text-blue-400" />
+                  </div>
+                  <h2 className="text-4xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                    Choose Store Type
+                  </h2>
+                  <p className="text-gray-400 mt-3 max-w-2xl mx-auto">
+                    Select the type of store you want to create. This cannot be changed later.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                  {/* Physical Store Option */}
+                  <label className={`relative flex flex-col p-8 cursor-pointer rounded-3xl border-2 transition-all duration-300 ${watch('storeType') === 'physical' ? 'border-blue-500 bg-blue-500/10 shadow-[0_0_30px_rgba(59,130,246,0.2)]' : 'border-gray-800 bg-gray-900/40 hover:bg-gray-800/60 hover:border-gray-700'}`}>
+                    <input
+                      type="radio"
+                      value="physical"
+                      {...register('storeType', { required: 'Please select a store type' })}
+                      className="peer sr-only"
+                    />
+                    <div className="mb-6 flex items-center justify-between">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-lg">
+                        <Package className="w-8 h-8 text-white" />
+                      </div>
+                      {watch('storeType') === 'physical' && (
+                        <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center shadow-lg">
+                          <Check className="w-5 h-5 text-white" />
+                        </div>
+                      )}
+                    </div>
+                    <h3 className="text-2xl font-bold text-white mb-3">Physical Store</h3>
+                    <p className="text-gray-400 leading-relaxed mb-6">
+                      For selling physical goods that require shipping. Includes dedicated cart page, order tracking, and shipping management.
+                    </p>
+                    <ul className="space-y-3 mt-auto">
+                      <li className="flex items-center gap-3 text-gray-300">
+                        <Truck className="w-5 h-5 text-blue-400" /> Ships physical products
+                      </li>
+                      <li className="flex items-center gap-3 text-gray-300">
+                        <ShoppingCart className="w-5 h-5 text-blue-400" /> Dedicated cart page
+                      </li>
+                      <li className="flex items-center gap-3 text-gray-300">
+                        <MapPin className="w-5 h-5 text-blue-400" /> Delivery & tracking
+                      </li>
+                    </ul>
+                  </label>
+
+                  {/* Digital Store Option */}
+                  <label className={`relative flex flex-col p-8 cursor-pointer rounded-3xl border-2 transition-all duration-300 ${watch('storeType') === 'digital' ? 'border-purple-500 bg-purple-500/10 shadow-[0_0_30px_rgba(168,85,247,0.2)]' : 'border-gray-800 bg-gray-900/40 hover:bg-gray-800/60 hover:border-gray-700'}`}>
+                    <input
+                      type="radio"
+                      value="digital"
+                      {...register('storeType', { required: 'Please select a store type' })}
+                      className="peer sr-only"
+                    />
+                    <div className="mb-6 flex items-center justify-between">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg">
+                        <UploadCloud className="w-8 h-8 text-white" />
+                      </div>
+                      {watch('storeType') === 'digital' && (
+                        <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center shadow-lg">
+                          <Check className="w-5 h-5 text-white" />
+                        </div>
+                      )}
+                    </div>
+                    <h3 className="text-2xl font-bold text-white mb-3">Online Products Store</h3>
+                    <p className="text-gray-400 leading-relaxed mb-6">
+                      For selling digital goods and services. Includes instant delivery, inline cart drawers, and secure downloads.
+                    </p>
+                    <ul className="space-y-3 mt-auto">
+                      <li className="flex items-center gap-3 text-gray-300">
+                        <Zap className="w-5 h-5 text-purple-400" /> Instant digital delivery
+                      </li>
+                      <li className="flex items-center gap-3 text-gray-300">
+                        <PanelRight className="w-5 h-5 text-purple-400" /> Quick inline cart
+                      </li>
+                      <li className="flex items-center gap-3 text-gray-300">
+                        <Shield className="w-5 h-5 text-purple-400" /> Secure file downloads
+                      </li>
+                    </ul>
+                  </label>
+                </div>
+                {errors.storeType && (
+                  <div className="flex justify-center mt-4">
+                    <div className="flex items-center gap-2 text-red-400 bg-red-900/20 px-4 py-3 rounded-xl border border-red-900/50">
+                      <AlertTriangle className="w-5 h-5" />
+                      <p className="font-medium">{errors.storeType.message}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Step 2: Store Basics */}
+
+            {step === 2 && (
 
               <div className="space-y-10 animate-fadeIn">
 
@@ -2558,9 +2631,9 @@ const CreateStore = () => {
 
 
 
-            {/* Step 2: Choose Template */}
+            {/* Step 3: Choose Template */}
 
-            {step === 2 && (
+            {step === 3 && (
 
               <div className="space-y-10 animate-fadeIn">
 
@@ -2912,9 +2985,9 @@ const CreateStore = () => {
 
 
 
-            {/* Step 3: Launch Store */}
+            {/* Step 4: Launch Store */}
 
-            {step === 3 && (
+            {step === 4 && (
 
               <div className="space-y-10 animate-fadeIn">
 
@@ -3504,24 +3577,21 @@ const CreateStore = () => {
 
 
 
-              {step < 3 ? (
-
+              {step < 4 ? (
                 <button
-
                   type="button"
-
-                  onClick={() => setStep(step + 1)}
-
-                  className="px-10 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:opacity-90 transition-all flex items-center gap-3 shadow-xl text-lg font-bold transform hover:scale-105 active:scale-95"
-
+                  onClick={() => {
+                    if (step === 1 && !formData.storeType) {
+                      toast.error('Please select a store type');
+                      return;
+                    }
+                    setStep(step + 1);
+                  }}
+                  className="px-10 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:opacity-90 transition-all flex items-center gap-3 shadow-xl text-lg font-bold transform hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-
                   Continue
-
                   <ArrowRight className="w-5 h-5" />
-
                 </button>
-
               ) : (
 
                 <div></div>

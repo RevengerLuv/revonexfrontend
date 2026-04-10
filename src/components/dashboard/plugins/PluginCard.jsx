@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Eye, Plus, CheckCircle } from 'lucide-react';
 import { usePlugins } from '../../../contexts/PluginContext';
 import PreviewModal from './PreviewModal';
+import toast from 'react-hot-toast';
 
 const PluginCard = ({ plugin, index }) => {
   const { isInstalled, installPlugin, uninstallPlugin } = usePlugins();
@@ -15,6 +16,18 @@ const PluginCard = ({ plugin, index }) => {
   const IconComponent = plugin.icon;
 
   const handleToggleInstall = () => {
+    if (plugin.id === 'ads-manager' && !installed) {
+      toast('Coming soon, this plugin is under development. For now', {
+        icon: '⏳',
+        style: {
+          borderRadius: '10px',
+          background: '#1f2937',
+          color: '#fff',
+          border: '1px solid rgba(255,255,255,0.1)',
+        },
+      });
+      return;
+    }
     if (installed) {
       uninstallPlugin(plugin.id);
     } else {
@@ -96,7 +109,7 @@ const PluginCard = ({ plugin, index }) => {
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  Add Plugin
+                  {plugin.id === 'ads-manager' ? 'Coming Soon' : 'Add Plugin'}
                 </>
               )}
             </motion.button>

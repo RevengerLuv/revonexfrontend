@@ -14,12 +14,6 @@ import OrderAnalytics from './OrderAnalytics';
 
 import {
 
-  Package, Truck, CheckCircle, XCircle, Clock,
-
-  Search, Filter, Download, Eye, DollarSign,
-
-  User, Mail, Phone, Calendar, MapPin,
-
   CreditCard, AlertCircle, ChevronRight,
 
   ChevronLeft, RefreshCw, BarChart3,
@@ -28,7 +22,7 @@ import {
 
   Copy, Printer, MessageSquare, Mail as MailIcon,
 
-  Shield, ShieldAlert, MoreVertical, Trash2
+  Shield, ShieldAlert, MoreVertical, Trash2, PackageCheck
 
 } from 'lucide-react';
 
@@ -91,6 +85,10 @@ const EnhancedOrdersDashboard = ({ store }) => {
   const [showOrderDetails, setShowOrderDetails] = useState(false);
 
   const [showExportMenu, setShowExportMenu] = useState(false);
+
+  const [showStatusModal, setShowStatusModal] = useState(false);
+
+  const [statusUpdateOrder, setStatusUpdateOrder] = useState(null);
 
   const [bulkActions, setBulkActions] = useState([]);
 
@@ -1236,7 +1234,7 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
                           <div className="text-xs text-blue-400 flex items-center gap-1">
 
-                            <Truck className="w-3 h-3" />
+                            {store?.storeType === 'digital' ? <PackageCheck className="w-3 h-3" /> : <Truck className="w-3 h-3" />}
 
                             Delivered
 
@@ -1345,6 +1343,30 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                                 <MailIcon className="w-4 h-4 inline mr-2" />
 
                                 Send Update
+
+                              </button>
+
+                              <button
+
+                                onClick={() => {
+
+                                  setStatusUpdateOrder(order);
+
+                                  setShowStatusModal(true);
+
+                                  // Close actions dropdown
+
+                                  setBulkActions(bulkActions.filter(id => id !== order._id));
+
+                                }}
+
+                                className="w-full px-4 py-3 text-left hover:bg-gray-700/50 border-b border-gray-700 text-blue-400 font-medium"
+
+                              >
+
+                                {store?.storeType === 'digital' ? <PackageCheck className="w-4 h-4 inline mr-2" /> : <Truck className="w-4 h-4 inline mr-2" />}
+
+                                Update Status
 
                               </button>
 
@@ -1897,75 +1919,117 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                       onClick={() => {
 
                         handleStatusUpdate(selectedOrder.orderId, 'completed');
-
                         setShowOrderDetails(false);
-
                       }}
-
                       className="px-4 py-2 bg-green-500/10 hover:bg-green-500/20 border border-green-500/30 rounded-xl flex items-center gap-2"
-
                     >
-
                       <CheckCircle className="w-4 h-4" />
-
                       Mark as Completed
-
                     </button>
-
                   )}
-
-
-
                   {selectedOrder.status !== 'cancelled' && (
-
                     <button
-
                       onClick={() => {
-
                         handleStatusUpdate(selectedOrder.orderId, 'cancelled');
-
                         setShowOrderDetails(false);
-
                       }}
-
                       className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 rounded-xl flex items-center gap-2"
-
                     >
-
                       <XCircle className="w-4 h-4" />
-
                       Cancel Order
-
                     </button>
-
                   )}
-
                 </div>
-
               </div>
-
             </motion.div>
-
           </>
-
         )}
 
       </AnimatePresence>
 
+      {/* Status Update Modal */}
+      <AnimatePresence>
+        {showStatusModal && statusUpdateOrder && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowStatusModal(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-gray-900 border border-gray-800 rounded-2xl p-6 z-50"
+            >
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-white">Update Status</h3>
+                <button
+                  onClick={() => setShowStatusModal(false)}
+                  className="p-2 bg-gray-800 hover:bg-gray-700 rounded-xl transition-colors"
+                >
+                  <XCircle className="w-5 h-5 text-gray-400" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <p className="text-gray-400 text-sm">
+                  Select a new status for order <span className="text-white font-medium">#{statusUpdateOrder.orderId}</span>
+                </p>
+
+                <div className="grid grid-cols-1 gap-3">
+                  {[
+                    { val: 'pending', label: 'Pending', icon: Clock, color: 'text-orange-400', bg: 'bg-orange-500/10' },
+                    { val: 'confirmed', label: 'Confirmed', icon: CheckCircle, color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
+                    { val: 'processing', label: 'Processing', icon: RefreshCw, color: 'text-blue-400', bg: 'bg-blue-500/10' },
+                    ...(store?.storeType !== 'digital' ? [
+                      { val: 'shipped', label: 'Shipped', icon: Truck, color: 'text-purple-400', bg: 'bg-purple-500/10' },
+                      { val: 'out_for_delivery', label: 'Out for Delivery', icon: AlertCircle, color: 'text-amber-400', bg: 'bg-amber-500/10' },
+                    ] : []),
+                    { val: 'delivered', label: store?.storeType === 'digital' ? 'Delivered (Digital)' : 'Delivered', icon: store?.storeType === 'digital' ? PackageCheck : MapPin, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+                    { val: 'completed', label: 'Completed', icon: CheckCircle, color: 'text-green-400', bg: 'bg-green-500/10' },
+                    { val: 'cancelled', label: 'Cancelled', icon: XCircle, color: 'text-red-400', bg: 'bg-red-500/10' },
+                  ].map((status) => (
+                    <button
+                      key={status.val}
+                      onClick={() => {
+                        handleStatusUpdate(statusUpdateOrder.orderId, status.val);
+                        setShowStatusModal(false);
+                      }}
+                      className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${
+                        statusUpdateOrder.status === status.val
+                          ? 'border-purple-500 bg-purple-500/10'
+                          : 'border-gray-800 bg-gray-800/30 hover:bg-gray-800'
+                      }`}
+                    >
+                      <div className={`p-2 rounded-lg ${status.bg}`}>
+                        <status.icon className={`w-5 h-5 ${status.color}`} />
+                      </div>
+                      <div className="flex-1 text-left">
+                        <span className="font-semibold text-white block">
+                          {status.label}
+                        </span>
+                        {statusUpdateOrder.status === status.val && (
+                          <span className="text-xs text-purple-400 uppercase tracking-wider font-bold">Current Status</span>
+                        )}
+                      </div>
+                      {statusUpdateOrder.status === status.val && (
+                        <CheckCircle className="w-5 h-5 text-purple-500" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
       <div className="mt-8">
-
         <OrderAnalytics store={store} />
-
       </div>
-
-
-
     </div >
-
   );
-
 };
-
-
-
 export default EnhancedOrdersDashboard;

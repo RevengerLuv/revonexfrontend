@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -16,6 +16,12 @@ import DeliveryModal from '../DeliveryModal';
 
 import OrdersModal from '../OrdersModal';
 import BuilderSection from '../builder/BuilderSection';
+import { buildOrdersUrl } from '../../utils/orderWindowUtils';
+import OrdersNavbarItem from '../store/OrdersNavbarItem';
+import CartNavbarItem from '../store/CartNavbarItem';
+import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
+import OrderActionButtons from '../store/OrderActionButtons';
+import MaintenancePage from '../../pages/MaintenancePage';
 
 import {
 
@@ -85,8 +91,7 @@ import {
 
   Move as MoveIcon, Repeat as RepeatIcon, Shuffle as ShuffleIcon,
 
-  Bitcoin, ExternalLink, Wallet, ShieldAlert, Truck, RefreshCw
-
+  Bitcoin, ExternalLink, Wallet, ShieldAlert, Truck, RefreshCw, Layout
 } from 'lucide-react';
 
 // Add these components right after the imports but before the main component
@@ -216,13 +221,14 @@ const PortfolioTemplate = ({
   setCartOpen: propSetCartOpen,
 
   addToCart: propAddToCart,
-  user: propUser,
   currency = 'INR',
   viewMode,
   setViewMode,
   isBuilder = false,
   overrides = {},
   globalStyles = {},
+  user: initialUser,
+  storeSlug,
   ...props
 }) => {
   // Helper for builder
@@ -247,20 +253,22 @@ const PortfolioTemplate = ({
   };
 
   // Enhanced state management
-  const [cart, setCart] = useState(propCart || []);
+  const cart = propCart || [];
+  const setCart = propSetCart || (() => {});
   const [cartTotal, setCartTotal] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [cartOpen, setCartOpen] = useState(false);
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [store, setStore] = useState({});
+  const [products, setProducts] = useState(propProducts || []);
+  const [categories, setCategories] = useState(propCategories || []);
+  const [store, setStore] = useState(propStore || {});
+  const isDigital = store?.storeType === 'digital';
   const [storeStats, setStoreStats] = useState({});
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(initialUser || props.user || propUser || null);
   const [sortBy, setSortBy] = useState('featured');
   const [checkoutStep, setCheckoutStep] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -424,7 +432,7 @@ const PortfolioTemplate = ({
     try {
       const response = await apiService.post('/api/coupons/validate', {
         storeId: getStoreId(),
-        code: couponCode,
+        code: couponCode.trim().toUpperCase(),
         cartTotal: cartTotal
       });
 
@@ -676,7 +684,7 @@ const PortfolioTemplate = ({
 
       if (paymentMethod === 'crypto') {
         setCart([]);
-        localStorage.removeItem('storeCart');
+        clearCart();
         setCryptoPaymentDetails(orderResult.data);
         setCheckoutStep(3);
         return;
@@ -753,15 +761,12 @@ const PortfolioTemplate = ({
         }
 
         setTimeout(() => {
-          fetchDeliveryDetails(orderId);
-        }, 1500);
-
-        setTimeout(() => {
           clearCart();
           setCartOpen(false);
           setCheckoutStep(1);
-          setShowDownloads(true);
-        }, 3000);
+          // After successful payment, redirect to order history/downloads
+          window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+        }, 1000);
       } else {
         toast.error('Payment verification failed');
         setCheckoutStep(1);
@@ -862,139 +867,17 @@ const PortfolioTemplate = ({
     }, 2000);
   };
 
-  // Initialize data with real backend integration
+  // Initialize data from props and sync with localStorage
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
-      try {
-
-
-        // Get store slug from URL or localStorage
-        const pathSegments = window.location.pathname.split('/');
-        let storeSlug = 'bold-store';
-
-        if (pathSegments.length > 2 && pathSegments[1] === 'store') {
-          storeSlug = pathSegments[2];
-
-        }
-
-        const savedSlug = localStorage.getItem('currentStoreSlug');
-        if (savedSlug) {
-          storeSlug = savedSlug;
-
-        }
-
-        try {
-          // Fetch store data
-          const storeResponse = await apiService.get(`/api/stores/${storeSlug}`);
-          const storeResult = storeResponse.data;
-
-          if (storeResult.success && storeResult.data) {
-            const storeData = storeResult.data.store || storeResult.data;
-            if (storeData) {
-              setStore(storeData);
-
-              // Fetch products for this store
-              try {
-                const productsResponse = await apiService.get(`/api/products/store/${storeData._id}`);
-                const productsResult = productsResponse.data;
-
-                if (productsResult.success && productsResult.data) {
-                  const realProducts = productsResult.data.map(product => ({
-                    _id: product._id,
-                    name: product.name || 'Premium Digital Asset',
-                    price: product.price || 0,
-                    comparePrice: product.comparePrice || product.price * 1.5,
-                    shortDescription: product.shortDescription || product.description?.substring(0, 100) || 'Professional digital product',
-                    description: product.description || 'Premium quality digital asset with lifetime updates.',
-                    images: getProductImages(product.images),
-                    category: product.category || 'UI/UX Kits',
-                    rating: product.rating || 4.5 + Math.random() * 0.5,
-                    reviews: product.reviews || Math.floor(Math.random() * 100) + 10,
-                    stock: product.stock || Infinity,
-                    featured: product.featured || false,
-                    trending: product.trending || false,
-                    onSale: product.onSale || false,
-                    isDigital: product.isDigital !== undefined ? product.isDigital : true,
-                    hasInventory: product.inventory?.type !== 'none',
-                    inventoryType: product.inventory?.type || 'none',
-                    inventoryCount: product.inventory?.available || Infinity,
-                    downloadUrl: product.downloadUrl || `https://example.com/download/${product._id}`,
-                    previewUrl: product.previewUrl || `https://example.com/preview/${product._id}`,
-                    tags: product.tags || ['premium', 'professional'],
-                    fileSize: product.fileSize || `${(Math.random() * 500 + 50).toFixed(1)} MB`,
-                    fileType: product.fileType || ['Figma', 'After Effects', 'Blender'][Math.floor(Math.random() * 3)],
-                    downloads: product.downloads || Math.floor(Math.random() * 1000) + 100,
-                    updatedAt: product.updatedAt || new Date()
-                  }));
-
-                  setProducts(realProducts);
-                  setFilteredProducts(realProducts);
-
-
-                  // Mock reviews
-                  const mockReviews = {};
-                  realProducts.forEach(p => {
-                    mockReviews[p._id] = Array.from({ length: Math.floor(Math.random() * 5) + 2 }, (_, i) => ({
-                      id: i,
-                      user: ['Alex Chen', 'Sarah Miller', 'Mike Wilson'][i % 3],
-                      rating: 4 + Math.random(),
-                      comment: 'Excellent quality!',
-                      date: new Date()
-                    }));
-                  });
-                  setReviews(mockReviews);
-                }
-              } catch (error) {
-                console.error('Products fetch error:', error);
-              }
-            }
-          }
-        } catch (error) {
-          console.error('Store fetch error:', error);
-        }
-      } catch (error) {
-        console.error('Error in loadData:', error);
-      } finally {
-        // Load categories and stats
-        try {
-          // Fetch categories from your API
-          const categoriesResponse = await apiService.get('/api/categories');
-          const categoriesResult = categoriesResponse.data;
-          if (categoriesResult.success) {
-            setCategories(categoriesResult.data || []);
-          }
-
-          // Fetch store stats from your API  
-          const statsResponse = await apiService.get(`/api/stores/${store?._id || getStoreId()}/stats`);
-          const statsResult = statsResponse.data;
-          if (statsResult.success) {
-            setStoreStats(statsResult.data || {});
-          }
-        } catch (apiError) {
-          console.error('Error fetching categories/stats:', apiError);
-          // Fallback to mock data if API fails
-          setCategories([
-            { name: 'All', icon: <Sparkles className="w-6 h-6" />, count: 245, color: 'from-rose-500 via-fuchsia-500 to-violet-500' },
-            { name: 'UI/UX Kits', icon: <Figma className="w-6 h-6" />, count: 42, color: 'from-emerald-500 to-teal-500' },
-            { name: 'Motion Design', icon: <Film className="w-6 h-6" />, count: 56, color: 'from-pink-500 to-rose-500' },
-            { name: 'Fonts & Type', icon: <Type className="w-6 h-6" />, count: 89, color: 'from-indigo-500 to-purple-500' },
-            { name: 'Stock Media', icon: <Camera className="w-6 h-6" />, count: 127, color: 'from-blue-500 to-cyan-500' },
-          ]);
-          setStoreStats({
-            totalProducts: 245,
-            premiumUsers: '25K+',
-            instantDownloads: '150K+',
-            rating: 4.9,
-            countries: 89
-          });
-        }
-
-        setIsLoading(false);
-      }
-    };
-
-    loadData();
+    // Sync products and categories from props to local state if they exist
+    if (propProducts && propProducts.length > 0) {
+      setProducts(propProducts);
+      setFilteredProducts(propProducts);
+    }
+    
+    if (propStore) {
+      setStore(propStore);
+    }
 
     // Load purchased items from localStorage
     const savedDownloads = JSON.parse(localStorage.getItem('portfolio_downloads') || '[]');
@@ -1008,6 +891,24 @@ const PortfolioTemplate = ({
 
     setPurchasedItems(downloadsWithDates);
   }, []);
+
+  // Sync and normalize categories from props
+  useEffect(() => {
+    if (propCategories && propCategories.length > 0) {
+      const normalized = propCategories.map(cat => {
+        if (typeof cat === 'string') {
+          return {
+            name: cat,
+            icon: <Layout className="w-6 h-6" />,
+            count: products.filter(p => p.category === cat).length,
+            color: 'from-rose-500 via-fuchsia-500 to-violet-500'
+          };
+        }
+        return cat;
+      });
+      setCategories(normalized);
+    }
+  }, [propCategories, products]);
 
   // Filter products
   useEffect(() => {
@@ -1155,18 +1056,42 @@ const PortfolioTemplate = ({
               </div>
             </motion.div>
 
-            {/* Navigation */}
             <nav className="hidden lg:flex items-center gap-8">
-              {['Home', 'Collection', 'Premium', 'New', 'Trending', 'Support'].map((item) => (
+
+              {(isDigital 
+                ? ['Home', 'Collection', 'Premium', 'New', 'Trending', 'Support', 'Orders']
+                : ['Home', 'Collection', 'Trending', 'Support', 'Orders']
+              ).map((item) => (
+
                 <motion.button
+
                   key={item}
+
                   whileHover={{ y: -2 }}
+
+                  onClick={(e) => {
+                    if (item === 'Orders') {
+                      if (user) {
+                        const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                        window.location.href = ordersUrl;
+                      } else {
+                        toast.error('Please login to view your orders');
+                      }
+                    }
+                  }}
+
                   className="text-sm font-medium text-gray-300 hover:text-white relative group"
+
                 >
+
                   {item}
+
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-rose-500 to-violet-500 group-hover:w-full transition-all duration-300"></span>
+
                 </motion.button>
+
               ))}
+
             </nav>
 
             {/* Actions */}
@@ -1192,17 +1117,19 @@ const PortfolioTemplate = ({
                       <p className="text-sm text-gray-400">{user.role}</p>
                     </div>
                     <div className="p-2">
-                      <button onClick={() => {
-                        if (!isAuthenticated) {
-                          toast.error('Please sign in to view downloads');
-                          setShowAuthModal(true);
-                        } else {
-                          setShowDownloads(true);
-                        }
-                      }} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 text-gray-300">
-                        <Download className="w-4 h-4" />
-                        <span>My Downloads</span>
-                      </button>
+                    {!isDigital && (
+                      <CartNavbarItem 
+                        storeSlug={store?.storeSlug || storeSlug} 
+                        storeType={store?.storeType}
+                        variant="portfolio" 
+                      />
+                    )}
+                    <OrdersNavbarItem 
+                      user={user} 
+                      storeSlug={store?.storeSlug || storeSlug} 
+                      storeType={store?.storeType}
+                      variant="portfolio" 
+                    />
                       <button onClick={() => setUser(null)} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-red-500/10 text-red-400">
                         <LogOut className="w-4 h-4" />
                         <span>Logout</span>
@@ -1221,19 +1148,21 @@ const PortfolioTemplate = ({
                 </motion.button>
               )}
 
-              {/* Cart */}
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                onClick={() => setCartOpen(true)}
-                className="relative p-3 rounded-xl bg-gradient-to-r from-rose-500 to-violet-500 hover:shadow-lg transition-all"
-              >
-                <ShoppingCart className="w-5 h-5 text-white" />
-                {cart.length > 0 && (
-                  <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-black text-xs rounded-full flex items-center justify-center font-bold border-2 border-black">
-                    {cart.length}
-                  </span>
-                )}
-              </motion.button>
+              {/* Cart - Only for Digital Stores (Drawer Flow) */}
+              {isDigital && (
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  onClick={() => setCartOpen(true)}
+                  className="relative p-3 rounded-xl bg-gradient-to-r from-rose-500 to-violet-500 hover:shadow-lg transition-all"
+                >
+                  <ShoppingCart className="w-5 h-5 text-white" />
+                  {cart.length > 0 && (
+                    <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-black text-xs rounded-full flex items-center justify-center font-bold border-2 border-black">
+                      {cart.length}
+                    </span>
+                  )}
+                </motion.button>
+              )}
             </div>
           </div>
         </div>
@@ -2276,41 +2205,46 @@ const PortfolioTemplate = ({
 
       {/* Floating Cart Button */}
 
-      <motion.button
+      {isDigital && (
 
-        initial={{ scale: 0 }}
+        <motion.button
 
-        animate={{ scale: 1 }}
+          initial={{ scale: 0 }}
 
-        whileHover={{ scale: 1.1 }}
+          animate={{ scale: 1 }}
 
-        whileTap={{ scale: 0.9 }}
+          whileHover={{ scale: 1.1 }}
 
-        onClick={() => setCartOpen(true)}
+          whileTap={{ scale: 0.9 }}
 
-        className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-br from-rose-500 to-violet-500 text-white rounded-2xl shadow-2xl z-40 flex items-center justify-center"
+          onClick={() => setCartOpen(true)}
 
-      >
+          className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-br from-rose-500 to-violet-500 text-white rounded-2xl shadow-2xl z-40 flex items-center justify-center"
 
-        <ShoppingCart className="w-6 h-6" />
+        >
 
-        {cart.length > 0 && (
+          <ShoppingCart className="w-6 h-6" />
 
-          <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-black text-xs rounded-full flex items-center justify-center font-bold">
+          {cart.length > 0 && (
 
-            {cart.length}
+            <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-black text-xs rounded-full flex items-center justify-center font-bold">
 
-          </span>
+              {cart.length}
 
-        )}
+            </span>
 
-      </motion.button>
+          )}
+
+        </motion.button>
+
+      )}
 
 
 
-      {/* Cart Modal */}
+      {/* Cart Modal — Digital stores only */}
 
-      <AnimatePresence>
+      {isDigital && (
+        <AnimatePresence>
 
         {cartOpen && (
 
@@ -2864,7 +2798,8 @@ const PortfolioTemplate = ({
 
 
 
-      </AnimatePresence>
+        </AnimatePresence>
+      )}
 
       {/* Downloads Modal */}
 
@@ -3611,15 +3546,11 @@ const PortfolioTemplate = ({
 
 
       <AuthModal
-
         isOpen={showAuthModal}
-
         onClose={() => setShowAuthModal(false)}
-
         onLoginSuccess={handleLoginSuccess}
-
         theme="bold"
-
+        storeSlug={store?.storeSlug || storeSlug}
       />
 
 

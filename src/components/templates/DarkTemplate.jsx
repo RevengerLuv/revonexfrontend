@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -13,9 +13,15 @@ import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
 import apiService from '../../services/api';
 
 import VIPCardPayment from '../checkout/VIPCardPayment';
-
 import OrdersModal from '../OrdersModal';
 import BuilderSection from '../builder/BuilderSection';
+
+import { buildOrdersUrl } from '../../utils/orderWindowUtils';
+import OrdersNavbarItem from '../store/OrdersNavbarItem';
+import CartNavbarItem from '../store/CartNavbarItem';
+import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
+import OrderActionButtons from '../store/OrderActionButtons';
+import MaintenancePage from '../../pages/MaintenancePage';
 
 // Premium Icons
 
@@ -51,8 +57,7 @@ import {
 
   Lock, Unlock, ShoppingBag, Package, Truck, Box,
 
-  ExternalLink, HelpCircle, ShieldAlert, RefreshCw
-
+  ExternalLink, HelpCircle, ShieldAlert, RefreshCw, Layout
 } from 'lucide-react';
 
 
@@ -192,17 +197,19 @@ const DarkTheme = ({
   isBuilder = false,
   overrides = {},
   globalStyles = {},
+  user: initialUser,
+  storeSlug,
   ...props
-
 }) => {
-
   // State Management
 
   const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const [cart, setCart] = useState(propCart || []);
+  const cart = propCart || [];
+
+  const setCart = propSetCart || (() => {});
 
   const [cartOpen, setCartOpen] = useState(propCartOpen || false);
 
@@ -211,6 +218,7 @@ const DarkTheme = ({
   const [categories, setCategories] = useState([]);
 
   const [store, setStore] = useState({});
+  const isDigital = store?.storeType === 'digital';
 
   const [filteredProducts, setFilteredProducts] = useState([]);
 
@@ -220,7 +228,7 @@ const DarkTheme = ({
 
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const [user, setUser] = useState(props.user || null);
+  const [user, setUser] = useState(initialUser || props.user || null);
 
   const [sortBy, setSortBy] = useState('featured');
 
@@ -530,31 +538,16 @@ const DarkTheme = ({
 
 
         setTimeout(() => {
-
-          fetchDeliveryDetails(orderId);
-
-        }, 1500);
-
-
-
-        setTimeout(() => {
-
           clearCart();
-
           setCartOpen(false);
-
           setCheckoutStep(1);
-
-          setShowDownloads(true);
-
-        }, 3000);
+          // After successful payment, redirect to order history/downloads
+          window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+        }, 1000);
 
       } else {
-
         toast.error('Payment verification failed');
-
         setCheckoutStep(1);
-
       }
 
 
@@ -679,7 +672,7 @@ const DarkTheme = ({
 
         storeId: store._id,
 
-        code: couponCode,
+        code: couponCode.trim().toUpperCase(),
 
         cartTotal: cartTotal
 
@@ -1081,7 +1074,7 @@ const DarkTheme = ({
 
         setCart([]);
 
-        localStorage.removeItem('storeCart');
+        // Cart is cleared by clearCart() below
 
         setCryptoPaymentDetails(orderResult.data);
 
@@ -1216,7 +1209,9 @@ const DarkTheme = ({
     }
     return true;
   };
-  // Cart functions
+
+  // Cart functions - delegate to CartContext via props
+
   const addToCart = (product) => {
     if (!requireAuth('add items to cart')) return;
 
@@ -1246,7 +1241,7 @@ const DarkTheme = ({
 
     toast.success(`${product.name} added to cart!`, {
 
-      icon: 'ðŸ›’',
+      icon: '🛒',
 
       style: {
 
@@ -1303,8 +1298,6 @@ const DarkTheme = ({
     setCart([]);
 
   };
-
-
 
 
 
@@ -1494,7 +1487,33 @@ const DarkTheme = ({
 
     if (propCategories && propCategories.length > 0) {
 
-      setCategories(propCategories);
+      // Normalize categories (StoreFrontend passes strings, template expects objects)
+
+      const normalized = propCategories.map(cat => {
+
+        if (typeof cat === 'string') {
+
+          const standard = categoriesData.find(c => c.name === cat);
+
+          return standard || {
+
+            name: cat,
+
+            icon: <Layout className="w-5 h-5" />,
+
+            count: 0,
+
+            color: 'from-blue-500 to-indigo-500'
+
+          };
+
+        }
+
+        return cat;
+
+      });
+
+      setCategories(normalized);
 
     } else {
 
@@ -1854,7 +1873,10 @@ const DarkTheme = ({
 
             <nav className="hidden lg:flex items-center gap-8">
 
-              {['Home', 'Products', 'Premium', 'Collections', 'Creators', 'Support', 'Orders'].map((item) => (
+              {(isDigital
+                ? ['Home', 'Products', 'Premium', 'Collections', 'Creators', 'Support', 'Orders']
+                : ['Home', 'Products', 'Collections', 'Support', 'Orders']
+              ).map((item) => (
 
                 <motion.button
 
@@ -1866,18 +1888,14 @@ const DarkTheme = ({
 
                     e.preventDefault();
 
-                    if (item === 'Downloads') {
+                    if (item === 'Orders') {
 
                       if (user) {
-
-                        setShowDownloads(true);
-
+                        const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                        window.location.href = ordersUrl;
                       } else {
-
-                        toast.error('Please login to view Orders');
-
+                        toast.error('Please login to view your orders');
                         setShowAuthModal(true);
-
                       }
 
                     } else {
@@ -2018,19 +2036,19 @@ const DarkTheme = ({
 
                     <div className="p-2">
 
-                      <button onClick={() => {
-
-                        if (!requireAuth('access downloads')) return;
-
-                        setShowDownloads(true);
-
-                      }} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 text-gray-300">
-
-                        <Download className="w-4 h-4" />
-
-                        My Orders
-
-                      </button>
+                    {!isDigital && (
+                      <CartNavbarItem
+                        storeSlug={store?.storeSlug || storeSlug}
+                        storeType={store?.storeType}
+                        variant="dark"
+                      />
+                    )}
+                    <OrdersNavbarItem
+                      user={user}
+                      storeSlug={store?.storeSlug || storeSlug}
+                      storeType={store?.storeType}
+                      variant="dark"
+                    />
 
                       <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-red-500/10 text-red-400">
 
@@ -2068,31 +2086,21 @@ const DarkTheme = ({
 
 
 
-              {/* Cart */}
-
-              <motion.button
-
-                whileHover={{ scale: 1.05 }}
-
-                onClick={() => setCartOpen(true)}
-
-                className="relative p-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:shadow-lg transition-all"
-
-              >
-
-                <ShoppingCart className="w-5 h-5 text-white" />
-
-                {cart.length > 0 && (
-
-                  <span className="absolute -top-2 -right-2 w-5 h-5 bg-white text-gray-900 text-xs rounded-full flex items-center justify-center font-bold border-2 border-gray-900">
-
-                    {cart.length}
-
-                  </span>
-
-                )}
-
-              </motion.button>
+              {/* Cart - Only for Digital Stores (Drawer Flow) */}
+              {isDigital && (
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  onClick={() => setCartOpen(true)}
+                  className="relative p-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:shadow-lg transition-all"
+                >
+                  <ShoppingCart className="w-5 h-5 text-white" />
+                  {cart.length > 0 && (
+                    <span className="absolute -top-2 -right-2 w-5 h-5 bg-white text-gray-900 text-xs rounded-full flex items-center justify-center font-bold border-2 border-gray-900">
+                      {cart.length}
+                    </span>
+                  )}
+                </motion.button>
+              )}
 
 
 
@@ -2205,7 +2213,7 @@ const DarkTheme = ({
                       </h1>
 
                       <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-                        {settings.subtitle || store?.shortDescription || heroSlides[activeHeroSlide]?.description || 'Curated digital assets for the modern creator'}
+                        {settings.subtitle || store?.shortDescription || store?.description || heroSlides[activeHeroSlide]?.description || 'Curated digital assets for the modern creator'}
                       </p>
 
                       {/* CTA Buttons */}
@@ -3273,7 +3281,10 @@ const DarkTheme = ({
 
             <div className="px-4 py-3 space-y-2">
 
-              {['Home', 'Products', 'Premium', 'Collections', 'Creators', 'Support', 'Downloads'].map((item) => (
+              {(isDigital
+                ? ['Home', 'Products', 'Premium', 'Collections', 'Creators', 'Support', 'Orders']
+                : ['Home', 'Products', 'Collections', 'Support', 'Orders']
+              ).map((item) => (
 
                 <button
 
@@ -3283,11 +3294,19 @@ const DarkTheme = ({
 
                     setMobileMenuOpen(false);
 
-                    if (item === 'Downloads') {
+                    if (item === 'Orders') {
 
-                      if (!requireAuth('access downloads')) return;
+                      if (user) {
+                        const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                        window.location.href = ordersUrl;
+                      } else {
+                        toast.error('Please login to view your orders');
+                        setShowAuthModal(true);
+                      }
 
-                      setShowDownloads(true);
+                    } else {
+
+                      scrollToSection(item);
 
                     }
 
@@ -3313,43 +3332,45 @@ const DarkTheme = ({
 
 
 
-      {/* Floating Cart Button */}
+      {/* Floating Cart Button — Digital stores only */}
 
-      <motion.button
+      {isDigital && (
+        <motion.button
 
-        initial={{ scale: 0 }}
+          initial={{ scale: 0 }}
 
-        animate={{ scale: 1 }}
+          animate={{ scale: 1 }}
 
-        whileHover={{ scale: 1.1 }}
+          whileHover={{ scale: 1.1 }}
 
-        whileTap={{ scale: 0.9 }}
+          whileTap={{ scale: 0.9 }}
 
-        onClick={() => setCartOpen(true)}
+          onClick={() => setCartOpen(true)}
 
-        className="fixed bottom-8 right-8 w-14 h-14 bg-gradient-to-br from-purple-600 to-pink-600 text-white rounded-2xl shadow-2xl z-40 flex items-center justify-center"
+          className="fixed bottom-8 right-8 w-14 h-14 bg-gradient-to-br from-purple-600 to-pink-600 text-white rounded-2xl shadow-2xl z-40 flex items-center justify-center"
 
-      >
+        >
 
-        <ShoppingCart className="w-6 h-6" />
+          <ShoppingCart className="w-6 h-6" />
 
-        {cart.length > 0 && (
+          {cart.length > 0 && (
 
-          <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-gray-900 text-xs rounded-full flex items-center justify-center font-bold">
+            <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-gray-900 text-xs rounded-full flex items-center justify-center font-bold">
 
-            {cart.length}
+              {cart.length}
 
-          </span>
+            </span>
 
-        )}
+          )}
 
-      </motion.button>
+        </motion.button>
+      )}
 
 
 
-      {/* Cart Modal */}
+      {/* Cart Drawer — Digital stores only */}
 
-      <AnimatePresence>
+      {isDigital && <AnimatePresence>
 
         {cartOpen && (
 
@@ -3913,7 +3934,7 @@ const DarkTheme = ({
 
         )}
 
-      </AnimatePresence>
+      </AnimatePresence>}
 
 
 
@@ -4458,17 +4479,12 @@ const DarkTheme = ({
       {/* Crypto status removed */}
 
       {/* Auth Modal */}
-
       <AuthModal
-
         isOpen={showAuthModal}
-
         onClose={() => setShowAuthModal(false)}
-
         onLoginSuccess={handleAuthSuccess}
-
         theme="dark"
-
+        storeSlug={store?.storeSlug || storeSlug}
       />
 
     </div>

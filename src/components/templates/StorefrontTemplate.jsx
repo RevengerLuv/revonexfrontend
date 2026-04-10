@@ -22,8 +22,7 @@ import {
 
   ShoppingCart, Linkedin,
 
-  DownloadCloud, CalendarDays, ShieldAlert
-
+  DownloadCloud, CalendarDays, ShieldAlert, Layout
 } from 'lucide-react';
 
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
@@ -33,6 +32,9 @@ import VIPCardPayment from '../checkout/VIPCardPayment';
 import DeliveryModal from '../DeliveryModal';
 import OrdersModal from '../OrdersModal';
 import AuthModal from '../AuthModal';
+import { buildOrdersUrl } from '../../utils/orderWindowUtils';
+import OrdersNavbarItem from '../store/OrdersNavbarItem';
+import CartNavbarItem from '../store/CartNavbarItem';
 
 const StorefrontTemplate = ({
   store: initialStore,
@@ -51,6 +53,7 @@ const StorefrontTemplate = ({
 }) => {
   // Use storeData as fallback for store (needed for CreateStore preview)
   const store = initialStore || storeData || {};
+  const isDigital = store?.storeType === 'digital';
 
   // Helpers
   const getCurrencySymbol = (code) => {
@@ -148,7 +151,13 @@ const StorefrontTemplate = ({
 
   // ========== UI & PRODUCT STATES ==========
 
-  const [navItems] = useState(['HOME', 'SHOP', 'CATEGORIES', 'NEW', 'SALE', 'ABOUT', 'DOWNLOADS']);
+  const navItems = React.useMemo(() => {
+
+    const base = ['HOME', 'SHOP', 'CATEGORIES', 'NEW', 'SALE', 'ABOUT', 'ORDERS'];
+
+    return base;
+
+  }, []);
 
 
 
@@ -233,16 +242,24 @@ const StorefrontTemplate = ({
     // Initialize products and categories
 
     if (initialProducts.length > 0) {
-
       setProducts(initialProducts);
-
       setFilteredProducts(initialProducts);
-
     }
 
-
-
-    if (initialCategories.length === 0) {
+    // Sync and normalize categories from props
+    if (initialCategories && initialCategories.length > 0) {
+      const normalized = initialCategories.map(cat => {
+        if (typeof cat === 'string') {
+          return {
+            name: cat,
+            icon: <ShoppingBag className="w-5 h-5" />,
+            count: initialProducts.filter(p => p.category === cat).length
+          };
+        }
+        return cat;
+      });
+      setCategories(normalized);
+    } else if (initialCategories.length === 0) {
 
       setCategories([
 
@@ -293,26 +310,12 @@ const StorefrontTemplate = ({
 
 
 
-    // Load cart from localStorage
-    const savedCart = localStorage.getItem('storefront_cart');
-    if (savedCart && setCart && !props.isPreview) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.error('Error parsing cart:', e);
-      }
-    }
+    // Cart is now managed by CartContext with store-scoped localStorage
   }, [initialProducts, initialCategories, setCart, props.isPreview]);
 
 
 
-  // Save cart to localStorage
-
-  useEffect(() => {
-    if (setCart && !props.isPreview) {
-      localStorage.setItem('storefront_cart', JSON.stringify(cart));
-    }
-  }, [cart, setCart, props.isPreview]);
+  // Cart persistence is now handled by CartContext with store-scoped localStorage
 
 
 
@@ -1179,7 +1182,7 @@ const StorefrontTemplate = ({
 
           description: `Order #${orderId}`,
 
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex.store/logo.png',
+          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex-backend.onrender.com/logo.png',
 
           order_id: rpOrder.id,
 
@@ -1339,7 +1342,7 @@ const StorefrontTemplate = ({
 
           description: `Order #${orderId}`,
 
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex.store/logo.png',
+          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'https://revonex-backend.onrender.com/logo.png',
 
           order_id: rpOrder.id,
 
@@ -1819,15 +1822,19 @@ const StorefrontTemplate = ({
 
                     e.preventDefault();
 
-                    if (item === 'DOWNLOADS') {
+                    if (item === 'ORDERS') {
 
                       if (user) {
-
-                        setShowDownloads(true);
+                        if (isDigital) {
+                          setShowDownloads(true);
+                        } else {
+                          const ordersUrl = buildOrdersUrl(store?.storeSlug || initialStore?.storeSlug, store?.storeType || 'physical');
+                          window.location.href = ordersUrl;
+                        }
 
                       } else {
 
-                        toast.error('Please login to view downloads');
+                        toast.error('Please login to view orders');
 
                         handleLogin();
 
@@ -1930,26 +1937,30 @@ const StorefrontTemplate = ({
 
 
                 <button
-
                   onClick={() => {
-
                     setSearchOpen(!searchOpen);
-
                     if (!searchOpen && searchInputRef.current) {
-
                       setTimeout(() => searchInputRef.current?.focus(), 100);
-
                     }
-
                   }}
-
                   className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-
                 >
-
                   <Search className="w-5 h-5 text-gray-900" />
-
                 </button>
+
+                {isDigital && (
+                  <button
+                    onClick={() => setCartOpen(true)}
+                    className="p-2 hover:bg-red-50 rounded-lg transition-colors relative group"
+                  >
+                    <ShoppingCart className="w-6 h-6 text-gray-900 group-hover:text-red-600 transition-colors" />
+                    {cart.length > 0 && (
+                      <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white animate-bounce">
+                        {cart.length}
+                      </span>
+                    )}
+                  </button>
+                )}
 
               </div>
 
@@ -1977,32 +1988,31 @@ const StorefrontTemplate = ({
 
                     </div>
 
-                    <button
+                    <div className="p-2">
 
-                      onClick={() => setShowDownloads(true)}
+                      {!isDigital && (
+                        <CartNavbarItem
+                          storeSlug={store?.storeSlug || initialStore?.storeSlug}
+                          storeType={store?.storeType}
+                          variant="storefront"
+                        />
+                      )}
+                      <OrdersNavbarItem
+                        user={user}
+                        storeSlug={store?.storeSlug || initialStore?.storeSlug}
+                        storeType={store?.storeType}
+                        variant="storefront"
+                      />
 
-                      className="w-full p-3 text-left hover:bg-red-50 flex items-center gap-2 font-medium transition-colors"
+                      <button
+                        onClick={handleLogout}
+                        className="w-full p-3 text-left hover:bg-red-50 flex items-center gap-2 text-red-600 font-medium transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" /> Logout
+                      </button>
 
-                    >
-
-                      <Download className="w-4 h-4" /> Downloads & Credentials
-
-                    </button>
-
-                    <button
-
-                      onClick={handleLogout}
-
-                      className="w-full p-3 text-left hover:bg-red-50 flex items-center gap-2 text-red-600 font-medium transition-colors"
-
-                    >
-
-                      <LogOut className="w-4 h-4" /> Logout
-
-                    </button>
-
+                    </div>
                   </div>
-
                 </div>
 
               ) : (
@@ -2089,15 +2099,19 @@ const StorefrontTemplate = ({
 
                     setMobileMenuOpen(false);
 
-                    if (item === 'DOWNLOADS') {
+                    if (item === 'ORDERS') {
 
                       if (user) {
-
-                        setShowDownloads(true);
+                        if (isDigital) {
+                          setShowDownloads(true);
+                        } else {
+                          const ordersUrl = buildOrdersUrl(store?.storeSlug || initialStore?.storeSlug, store?.storeType || 'physical');
+                          window.location.href = ordersUrl;
+                        }
 
                       } else {
 
-                        toast.error('Please login to view downloads');
+                        toast.error('Please login to view orders');
 
                         handleLogin();
 
@@ -2207,7 +2221,7 @@ const StorefrontTemplate = ({
 
                 >
 
-                  {store?.shortDescription || 'Discover premium products with excellent service and secure delivery.'}
+                  {store?.shortDescription || store?.description || 'Discover premium products with excellent service and secure delivery.'}
 
                 </motion.p>
 
@@ -3853,7 +3867,7 @@ const StorefrontTemplate = ({
 
       {/* Floating Cart Button */}
 
-      {cart.length > 0 && !cartOpen && (
+      {isDigital && cart.length > 0 && !cartOpen && (
 
         <motion.button
 
@@ -4155,6 +4169,7 @@ const StorefrontTemplate = ({
         onClose={() => setShowAuthModal(false)}
         onLoginSuccess={handleAuthSuccess}
         theme="light"
+        storeSlug={store?.storeSlug || initialStore?.storeSlug}
       />
 
     </div >

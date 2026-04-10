@@ -16,7 +16,7 @@ import {
 
   FileCode, Bell, Shield, Zap, BarChart, TrendingUp, Download,
 
-  CheckCircle, AlertCircle
+  CheckCircle, AlertCircle, Truck
 
 } from 'lucide-react';
 
@@ -242,7 +242,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
         const previewImages = productToEdit.images.map(img =>
 
-          img.startsWith('http') ? img : `https://revonex-backend.onrender.com/uploads/${img}`
+          img.startsWith('http') ? img : `https://revonex.store/uploads/${img}`
 
         );
 
@@ -310,7 +310,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
         const token = localStorage.getItem('token');
 
-        const response = await fetch('https://revonex-backend.onrender.com/api/products/limits', {
+        const response = await fetch('https://revonex.store/api/products/limits', {
 
           headers: {
 
@@ -352,6 +352,10 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
 
+  const isPhysicalStore = store?.storeType === 'physical';
+
+
+
   const tabs = [
 
     { id: 'basic', label: 'Basic Info', icon: <FileText className="w-4 h-4" /> },
@@ -362,6 +366,8 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
     { id: 'inventory', label: 'Inventory', icon: <Box className="w-4 h-4" /> },
 
+    ...(isPhysicalStore ? [{ id: 'shipping', label: 'Shipping', icon: <Truck className="w-4 h-4" /> }] : []),
+
     { id: 'seo', label: 'SEO', icon: <Globe className="w-4 h-4" /> },
 
   ];
@@ -369,6 +375,8 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
   const productTypes = [
+
+    ...(isPhysicalStore ? [{ id: 'physical', label: 'Physical', icon: <Package className="w-4 h-4" />, description: 'Physical items that require shipping' }] : []),
 
     { id: 'digital', label: 'Digital', icon: <FileCode className="w-4 h-4" />, description: 'Downloadable files, software, etc.' },
 
@@ -883,6 +891,16 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
 
+      // Add dimensions if physical product
+
+      if (productType === 'physical') {
+
+        formDataToSend.append('dimensions', JSON.stringify(dimensions));
+
+      }
+
+
+
       // Add images
 
       files.forEach((file, index) => {
@@ -899,9 +917,9 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
       const url = productToEdit
 
-        ? `https://revonex-backend.onrender.com/api/products/${productToEdit._id}?storeId=${store._id}`
+        ? `https://revonex.store/api/products/${productToEdit._id}?storeId=${store._id}`
 
-        : `https://revonex-backend.onrender.com/api/products/`;
+        : `https://revonex.store/api/products/`;
 
 
 
@@ -945,7 +963,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
             const token = localStorage.getItem('token');
 
-            const limitsResponse = await fetch('https://revonex-backend.onrender.com/api/products/limits', {
+            const limitsResponse = await fetch('https://revonex.store/api/products/limits', {
 
               headers: {
 
@@ -1011,7 +1029,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
           const token = localStorage.getItem('token');
 
-          const limitsResponse = await fetch('https://revonex-backend.onrender.com/api/products/limits', {
+          const limitsResponse = await fetch('https://revonex.store/api/products/limits', {
 
             headers: {
 
@@ -2718,6 +2736,142 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
                       placeholder="keyword1, keyword2, keyword3"
 
                     />
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            )}
+
+
+
+            {activeTab === 'shipping' && (
+
+              <div className="space-y-6">
+
+                <div className="p-4 bg-blue-900/10 border border-blue-800/30 rounded-xl flex items-start gap-3 mb-6">
+
+                  <Truck className="w-5 h-5 text-blue-400 mt-0.5" />
+
+                  <div>
+
+                    <h4 className="text-sm font-medium text-blue-400">Shipping Information</h4>
+
+                    <p className="text-xs text-gray-400 mt-1">
+
+                      Provide weight and dimensions for physical products to calculate shipping costs accurately.
+
+                    </p>
+
+                  </div>
+
+                </div>
+
+
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                  <div>
+
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Weight (grams)</label>
+
+                    <div className="relative">
+
+                      <input
+
+                        type="number"
+
+                        name="weight"
+
+                        value={formData.weight}
+
+                        onChange={handleInputChange}
+
+                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+
+                        placeholder="0"
+
+                        min="0"
+
+                      />
+
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 text-xs">g</span>
+
+                    </div>
+
+                  </div>
+
+
+
+                  <div className="md:col-span-2">
+
+                    <label className="block text-sm font-medium text-gray-300 mb-4">Dimensions (cm)</label>
+
+                    <div className="grid grid-cols-3 gap-4">
+
+                      <div>
+
+                        <label className="block text-xs text-gray-500 mb-1">Length</label>
+
+                        <input
+
+                          type="number"
+
+                          value={dimensions.length}
+
+                          onChange={(e) => setDimensions(prev => ({ ...prev, length: e.target.value }))}
+
+                          className="w-full px-4 py-3 bg-gray-900/50 border border-gray-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+
+                          placeholder="L"
+
+                        />
+
+                      </div>
+
+                      <div>
+
+                        <label className="block text-xs text-gray-500 mb-1">Width</label>
+
+                        <input
+
+                          type="number"
+
+                          value={dimensions.width}
+
+                          onChange={(e) => setDimensions(prev => ({ ...prev, width: e.target.value }))}
+
+                          className="w-full px-4 py-3 bg-gray-900/50 border border-gray-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+
+                          placeholder="W"
+
+                        />
+
+                      </div>
+
+                      <div>
+
+                        <label className="block text-xs text-gray-500 mb-1">Height</label>
+
+                        <input
+
+                          type="number"
+
+                          value={dimensions.height}
+
+                          onChange={(e) => setDimensions(prev => ({ ...prev, height: e.target.value }))}
+
+                          className="w-full px-4 py-3 bg-gray-900/50 border border-gray-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+
+                          placeholder="H"
+
+                        />
+
+                      </div>
+
+                    </div>
 
                   </div>
 

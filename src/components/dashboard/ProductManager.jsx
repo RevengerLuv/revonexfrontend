@@ -120,7 +120,7 @@ const ProductManager = ({ storeId, onUpdate }) => {
 
       const token = localStorage.getItem('token');
 
-      const response = await fetch('https://revonex-backend.onrender.com/api/products/limits', {
+      const response = await fetch('https://revonex.store/api/products/limits', {
 
         headers: { 'Authorization': `Bearer ${token}` }
 

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -16,6 +16,11 @@ import OrdersModal from '../OrdersModal';
 
 import BuilderSection from '../builder/BuilderSection';
 import MaintenancePage from '../../pages/MaintenancePage';
+import { buildOrdersUrl } from '../../utils/orderWindowUtils';
+import OrdersNavbarItem from '../store/OrdersNavbarItem';
+import CartNavbarItem from '../store/CartNavbarItem';
+import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
+import OrderActionButtons from '../store/OrderActionButtons';
 
 import {
 
@@ -51,9 +56,7 @@ import {
 
   BatteryCharging, Wifi, Server, Database,
 
-  PieChart, LineChart, Activity, ShoppingBasket,
-
-  Package, Truck, Phone, Mail, MapPin, Navigation,
+  PieChart, LineChart, Activity, ShoppingBasket, Truck, Package, Phone, Mail, MapPin, Navigation,
 
   Compass, Home, Building, StoreIcon, Rocket,
 
@@ -398,7 +401,8 @@ const ElegantTheme = ({
   addToCart: propAddToCart,
 
   currency = 'INR',
-
+  user: initialUser,
+  storeSlug,
   viewMode,
 
   setViewMode,
@@ -412,9 +416,7 @@ const ElegantTheme = ({
   globalStyles = {},
 
   ...props
-
 }) => {
-
   // Maintenance Mode Check
   if (propStore?.settings?.maintenanceMode && !isBuilder) {
     return <MaintenancePage storeName={propStore.storeName} />;
@@ -439,9 +441,23 @@ const ElegantTheme = ({
 
   const products = propProducts || [];
 
-  const categories = propCategories || [];
+  const categories = useMemo(() => {
+    if (!propCategories || propCategories.length === 0) return [];
+    return propCategories.map(cat => {
+      if (typeof cat === 'string') {
+        return {
+          name: cat,
+          icon: <Layout className="w-6 h-6" />,
+          count: products.filter(p => p.category === cat).length,
+          gradient: 'from-cyan-500 via-blue-500 to-purple-500'
+        };
+      }
+      return cat;
+    });
+  }, [propCategories, products]);
 
   const store = propStore || {};
+  const isDigital = store?.storeType === 'digital';
 
 
 
@@ -453,7 +469,8 @@ const ElegantTheme = ({
 
   const [showAllProducts, setShowAllProducts] = useState(false);
 
-  const [cart, setCart] = useState(propCart || []);
+  const cart = propCart || [];
+  const setCart = propSetCart || (() => {});
 
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -467,7 +484,7 @@ const ElegantTheme = ({
 
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(initialUser || props.user || null);
 
   const [sortBy, setSortBy] = useState('featured');
 
@@ -941,16 +958,12 @@ const ElegantTheme = ({
         fetchDeliveryDetails(orderId);
 
         setTimeout(() => {
-
           clearCart();
-
           setCartOpen(false);
-
           setCheckoutStep(1);
-
-          setShowDownloads(true);
-
-        }, 2000);
+          // After successful payment, redirect to order history/downloads
+          window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+        }, 1000);
 
       } else {
 
@@ -1350,7 +1363,7 @@ const ElegantTheme = ({
 
     propSetCart([]);
 
-    localStorage.removeItem('neonglow_cart');
+    clearCart();
 
     localStorage.removeItem('neonglow_coupon');
 
@@ -1672,7 +1685,7 @@ const ElegantTheme = ({
 
         storeId: store._id,
 
-        code: couponCode,
+        code: couponCode.trim().toUpperCase(),
 
         cartTotal: cartTotal
 
@@ -2042,11 +2055,12 @@ const ElegantTheme = ({
 
 
 
-            {/* Navigation */}
-
             <nav className="hidden lg:flex items-center gap-8">
 
-              {['Home', 'Products', 'Premium', 'Trending', 'Collections', 'Support'].map((item) => (
+              {(isDigital 
+                ? ['Home', 'Products', 'Premium', 'Trending', 'Collections', 'Support', 'Orders']
+                : ['Home', 'Products', 'Trending', 'Collections', 'Support', 'Orders']
+              ).map((item) => (
 
                 <motion.a
 
@@ -2058,7 +2072,17 @@ const ElegantTheme = ({
 
                     e.preventDefault();
 
-                    scrollToSection(item);
+                    if (item === 'Orders') {
+                      if (user) {
+                        const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                        window.location.href = ordersUrl;
+                      } else {
+                        toast.error('Please login to view your orders');
+                        // No auth modal here typically defined, assuming standard logic or just returning
+                      }
+                    } else {
+                      scrollToSection(item);
+                    }
 
                   }}
 
@@ -2162,13 +2186,19 @@ const ElegantTheme = ({
 
                     <div className="p-2">
 
-                      <button onClick={() => setShowDownloads(true)} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-white/5">
-
-                        <Download className="w-4 h-4" />
-
-                        <span>My Downloads</span>
-
-                      </button>
+                    {!isDigital && (
+                      <CartNavbarItem 
+                        storeSlug={store?.storeSlug || storeSlug} 
+                        storeType={store?.storeType}
+                        variant="elegant" 
+                      />
+                    )}
+                    <OrdersNavbarItem 
+                      user={user} 
+                      storeSlug={store?.storeSlug || storeSlug} 
+                      storeType={store?.storeType}
+                      variant="elegant" 
+                    />
 
                       <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-red-500/10 text-red-400">
 
@@ -2204,39 +2234,25 @@ const ElegantTheme = ({
 
 
 
-              {/* Cart */}
-
-              <motion.button
-
-                onClick={() => setCartOpen(true)}
-
-                whileHover={{ scale: 1.05 }}
-
-                className="relative p-3 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-cyan-500/30 group"
-
-              >
-
-                <ShoppingCart className="w-5 h-5 text-gray-400 group-hover:text-cyan-400" />
-
-                {cart.length > 0 && (
-
-                  <motion.span
-
-                    initial={{ scale: 0 }}
-
-                    animate={{ scale: 1 }}
-
-                    className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-br from-cyan-500 to-blue-500 text-white text-xs rounded-full flex items-center justify-center font-bold shadow-lg"
-
-                  >
-
-                    {cart.length}
-
-                  </motion.span>
-
-                )}
-
-              </motion.button>
+              {/* Cart - Only for Digital Stores (Drawer Flow) */}
+              {isDigital && (
+                <motion.button
+                  onClick={() => setCartOpen(true)}
+                  whileHover={{ scale: 1.05 }}
+                  className="relative p-3 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-cyan-500/30 group"
+                >
+                  <ShoppingCart className="w-5 h-5 text-gray-400 group-hover:text-cyan-400" />
+                  {cart.length > 0 && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-br from-cyan-500 to-blue-500 text-white text-xs rounded-full flex items-center justify-center font-bold shadow-lg"
+                    >
+                      {cart.length}
+                    </motion.span>
+                  )}
+                </motion.button>
+              )}
 
 
 
@@ -2284,7 +2300,10 @@ const ElegantTheme = ({
 
                 <div className="space-y-4">
 
-                  {['Home', 'Products', 'Premium', 'Trending', 'Collections', 'Support'].map((item) => (
+                  {(isDigital
+                    ? ['Home', 'Products', 'Premium', 'Trending', 'Collections', 'Support', 'Orders']
+                    : ['Home', 'Products', 'Trending', 'Collections', 'Support', 'Orders']
+                  ).map((item) => (
 
                     <a
 
@@ -2294,7 +2313,20 @@ const ElegantTheme = ({
 
                       className="block py-3 px-4 font-semibold text-gray-300 hover:text-cyan-300 hover:bg-white/5 rounded-xl transition-colors"
 
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setMobileMenuOpen(false);
+                        if (item === 'Orders') {
+                          if (user) {
+                            const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                            window.location.href = ordersUrl;
+                          } else {
+                            toast.error('Please login to view your orders');
+                          }
+                        } else {
+                          scrollToSection(item);
+                        }
+                      }}
 
                     >
 
@@ -2488,7 +2520,7 @@ const ElegantTheme = ({
 
                       className="text-xl text-gray-300 mb-12 max-w-2xl"
                     >
-                      {settings.subtitle || store?.shortDescription || 'Curated collection of premium digital assets with cutting-edge design, powered by AI and created for professionals.'}
+                      {settings.subtitle || store?.shortDescription || store?.description || 'Curated collection of premium digital assets with cutting-edge design, powered by AI and created for professionals.'}
                     </motion.p>
 
 
@@ -3554,9 +3586,9 @@ const ElegantTheme = ({
 
 
 
-      {/* Cart Sidebar */}
+      {/* Cart Sidebar — Digital stores only */}
 
-      <AnimatePresence>
+      {isDigital && <AnimatePresence>
 
         {cartOpen && (
 
@@ -4216,7 +4248,7 @@ const ElegantTheme = ({
 
         )}
 
-      </AnimatePresence>
+      </AnimatePresence>}
 
 
 
@@ -4270,31 +4302,33 @@ const ElegantTheme = ({
 
       {/* Floating Action Button */}
 
-      <motion.button
+      {isDigital && (
+        <motion.button
 
-        whileHover={{ scale: 1.1 }}
+          whileHover={{ scale: 1.1 }}
 
-        whileTap={{ scale: 0.9 }}
+          whileTap={{ scale: 0.9 }}
 
-        onClick={() => setCartOpen(true)}
+          onClick={() => setCartOpen(true)}
 
-        className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-500 text-white rounded-2xl shadow-2xl shadow-cyan-500/30 z-40 flex items-center justify-center"
+          className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-500 text-white rounded-2xl shadow-2xl shadow-cyan-500/30 z-40 flex items-center justify-center"
 
-      >
+        >
 
-        <ShoppingCart className="w-6 h-6" />
+          <ShoppingCart className="w-6 h-6" />
 
-        {cart.length > 0 && (
+          {cart.length > 0 && (
 
-          <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-cyan-600 text-xs rounded-full flex items-center justify-center font-bold">
+            <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-cyan-600 text-xs rounded-full flex items-center justify-center font-bold">
 
-            {cart.length}
+              {cart.length}
 
-          </span>
+            </span>
 
-        )}
+          )}
 
-      </motion.button>
+        </motion.button>
+      )}
 
 
 
@@ -4781,15 +4815,11 @@ const ElegantTheme = ({
 
 
       <AuthModal
-
         isOpen={showAuthModal}
-
         onClose={() => setShowAuthModal(false)}
-
         onLoginSuccess={handleLoginSuccess}
-
         theme="dark"
-
+        storeSlug={store?.storeSlug || storeSlug}
       />
 
     </div >

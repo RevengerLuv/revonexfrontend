@@ -18,7 +18,7 @@ import {
   ChevronDown, ChevronUp, Wifi, ShieldCheck, Loader
 } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'https://revonex-backend.onrender.com';
+const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'https://revonex.store';
 
 // ─── Copy Button Component ────────────────────────────────────────
 const CopyButton = ({ value, label }) => {
@@ -599,8 +599,8 @@ const ConnectDomainPage = ({ store }) => {
                         <button
                           onClick={() => setActiveInstructionTab('cname')}
                           className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${activeInstructionTab === 'cname'
-                              ? 'bg-purple-600/30 text-purple-300 border border-purple-500/30'
-                              : 'text-gray-400 hover:text-gray-300'
+                            ? 'bg-purple-600/30 text-purple-300 border border-purple-500/30'
+                            : 'text-gray-400 hover:text-gray-300'
                             }`}
                         >
                           CNAME Record (Recommended)
@@ -608,8 +608,8 @@ const ConnectDomainPage = ({ store }) => {
                         <button
                           onClick={() => setActiveInstructionTab('a')}
                           className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${activeInstructionTab === 'a'
-                              ? 'bg-purple-600/30 text-purple-300 border border-purple-500/30'
-                              : 'text-gray-400 hover:text-gray-300'
+                            ? 'bg-purple-600/30 text-purple-300 border border-purple-500/30'
+                            : 'text-gray-400 hover:text-gray-300'
                             }`}
                         >
                           A Record (Root Domain)

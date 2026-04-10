@@ -43,7 +43,7 @@ const ResetPassword = () => {
         setLoading(true);
 
         try {
-            const response = await fetch(`${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}/api/auth/reset-password`, {
+            const response = await fetch(`${process.env.REACT_APP_API_URL || 'https://revonex.store'}/api/auth/reset-password`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

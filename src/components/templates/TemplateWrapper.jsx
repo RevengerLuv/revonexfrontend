@@ -75,8 +75,10 @@ const TemplateWrapper = ({
   const navigate = useNavigate();
   const { slug } = useParams();
 
+  const isDigital = store?.storeType === 'digital';
+
   const handleCartOpen = (newState) => {
-    if (newState === true) {
+    if (newState === true && !isDigital) {
       if (slug) {
         navigate(`/${slug}/cart`);
       } else {
@@ -159,7 +161,6 @@ const TemplateWrapper = ({
               themeColors,
               themeMode,
               toggleTheme,
-              user,
               handleLogin,
               handleLogout,
               currency,

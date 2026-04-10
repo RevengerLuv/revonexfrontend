@@ -86,8 +86,11 @@ const themes = {
 };
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
-const getGoogleAuthUrl = () => {
-  const base = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
+const getGoogleAuthUrl = (storeSlug) => {
+  const base = process.env.REACT_APP_API_URL || 'https://revonex.store';
+  if (storeSlug) {
+    return `${base}/api/store-auth/${storeSlug}/google`;
+  }
   return `${base}/api/auth/google`;
 };
 
@@ -119,7 +122,8 @@ const PasswordInput = ({ value, onChange, placeholder, className, id }) => {
 };
 
 // ─── AuthModal ────────────────────────────────────────────────────────────────
-const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName = '' }) => {
+const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName = '', storeSlug = '' }) => {
+  const isStoreAuth = !!storeSlug;
   const [tab, setTab] = useState('login'); // 'login' | 'register' | 'forgot'
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState('');
@@ -162,16 +166,26 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
 
     setIsLoading(true);
     try {
-      const response = await apiService.post('/api/auth/login', {
+      const endpoint = isStoreAuth
+        ? `/api/store-auth/${storeSlug}/login`
+        : '/api/auth/login';
+      const response = await apiService.post(endpoint, {
         email: loginEmail.trim().toLowerCase(),
         password: loginPassword,
       });
 
-      const { token, user } = response.data;
+      const data = response.data;
+      const token = data.token || data.data?.token;
+      const user = data.user || data.data?.customer;
 
-      // Persist token + user
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
+      // Persist token + user with store-scoped keys if store auth
+      if (isStoreAuth) {
+        localStorage.setItem(`customer_token_${storeSlug}`, token);
+        localStorage.setItem(`customer_user_${storeSlug}`, JSON.stringify(user));
+      } else {
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+      }
       localStorage.setItem('isAuthenticated', 'true');
 
       toast.success(`Welcome back, ${user.name || user.email}! 👋`);
@@ -201,17 +215,27 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
 
     setIsLoading(true);
     try {
-      const response = await apiService.post('/api/auth/register', {
+      const endpoint = isStoreAuth
+        ? `/api/store-auth/${storeSlug}/signup`
+        : '/api/auth/register';
+      const response = await apiService.post(endpoint, {
         name: regName.trim(),
         email: regEmail.trim().toLowerCase(),
         password: regPassword,
       });
 
-      const { token, user } = response.data;
+      const data = response.data;
+      const token = data.token || data.data?.token;
+      const user = data.user || data.data?.customer;
 
-      // Persist token + user
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
+      // Persist token + user with store-scoped keys if store auth
+      if (isStoreAuth) {
+        localStorage.setItem(`customer_token_${storeSlug}`, token);
+        localStorage.setItem(`customer_user_${storeSlug}`, JSON.stringify(user));
+      } else {
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+      }
       localStorage.setItem('isAuthenticated', 'true');
 
       toast.success(`Account created! Welcome, ${user.name}! 🎉`);
@@ -405,7 +429,7 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
                     <div className={`flex-1 border-t ${t.divider}`} />
                   </div>
                   <a
-                    href={getGoogleAuthUrl()}
+                    href={getGoogleAuthUrl(storeSlug)}
                     className={`flex items-center justify-center gap-3 w-full py-3 rounded-xl border text-sm font-medium transition-all ${t.googleBtn}`}
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -514,7 +538,7 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
                     <div className={`flex-1 border-t ${t.divider}`} />
                   </div>
                   <a
-                    href={getGoogleAuthUrl()}
+                    href={getGoogleAuthUrl(storeSlug)}
                     className={`flex items-center justify-center gap-3 w-full py-3 rounded-xl border text-sm font-medium transition-all ${t.googleBtn}`}
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24">

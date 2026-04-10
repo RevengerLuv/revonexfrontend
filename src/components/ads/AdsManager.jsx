@@ -161,63 +161,89 @@ const AdsManager = () => {
     ];
 
     return (
-        <div className="max-w-5xl mx-auto px-4">
-            {/* Enhanced Progress Bar */}
-            <div className="mb-8 bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-                <div className="flex items-center justify-between">
-                    {steps.map((stepItem, idx) => {
-                        const Icon = stepItem.icon;
-                        const isActive = step === stepItem.number;
-                        const isCompleted = step > stepItem.number;
-
-                        return (
-                            <React.Fragment key={stepItem.number}>
-                                <div className="flex flex-col items-center">
-                                    <div className={`
-                                        w-12 h-12 rounded-full flex items-center justify-center mb-2 transition-all
-                                        ${isActive ? 'bg-blue-600 shadow-lg' : ''}
-                                        ${isCompleted ? 'bg-green-500' : ''}
-                                        ${!isActive && !isCompleted ? 'bg-gray-200' : ''}
-                                    `}>
-                                        <Icon className={`
-                                            w-6 h-6
-                                            ${isActive || isCompleted ? 'text-white' : 'text-gray-400'}
-                                        `} />
-                                    </div>
-                                    <span className={`
-                                        text-xs font-semibold
-                                        ${isActive ? 'text-blue-600' : ''}
-                                        ${isCompleted ? 'text-green-600' : ''}
-                                        ${!isActive && !isCompleted ? 'text-gray-400' : ''}
-                                    `}>
-                                        {stepItem.label}
-                                    </span>
-                                </div>
-                                {idx < steps.length - 1 && (
-                                    <div className={`
-                                        flex-1 h-1 mx-2 rounded-full transition-all
-                                        ${step > stepItem.number ? 'bg-green-500' : 'bg-gray-200'}
-                                    `} />
-                                )}
-                            </React.Fragment>
-                        );
-                    })}
-                </div>
+        <div className="max-w-5xl mx-auto px-4 relative">
+            {/* Coming Soon Overlay */}
+            <div className="absolute inset-0 z-50 flex items-center justify-center backdrop-blur-[2px] bg-white/30 rounded-2xl">
+                <motion.div 
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="bg-gray-900/90 text-white p-10 rounded-3xl shadow-2xl border border-gray-700 text-center max-w-md mx-auto"
+                >
+                    <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl">
+                        <Rocket className="w-10 h-10 text-white animate-pulse" />
+                    </div>
+                    <h2 className="text-3xl font-black mb-4 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                        Coming Soon
+                    </h2>
+                    <p className="text-gray-300 text-lg leading-relaxed">
+                        This plugin is currently under development. We're working hard to bring you a powerful advertising experience.
+                    </p>
+                    <div className="mt-8 flex items-center justify-center gap-2 text-sm text-gray-400 font-medium">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                        Beta version launching soon
+                    </div>
+                </motion.div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden min-h-[500px]">
-                <AnimatePresence mode='wait'>
-                    <motion.div
-                        key={step}
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -20 }}
-                        transition={{ duration: 0.2 }}
-                        className="p-6 md:p-8"
-                    >
-                        {renderStep()}
-                    </motion.div>
-                </AnimatePresence>
+            {/* Existing Content (partially obscured) */}
+            <div className="opacity-20 pointer-events-none select-none filter blur-[1px]">
+                {/* Enhanced Progress Bar */}
+                <div className="mb-8 bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                    <div className="flex items-center justify-between">
+                        {steps.map((stepItem, idx) => {
+                            const Icon = stepItem.icon;
+                            const isActive = step === stepItem.number;
+                            const isCompleted = step > stepItem.number;
+
+                            return (
+                                <React.Fragment key={stepItem.number}>
+                                    <div className="flex flex-col items-center">
+                                        <div className={`
+                                            w-12 h-12 rounded-full flex items-center justify-center mb-2 transition-all
+                                            ${isActive ? 'bg-blue-600 shadow-lg' : ''}
+                                            ${isCompleted ? 'bg-green-500' : ''}
+                                            ${!isActive && !isCompleted ? 'bg-gray-200' : ''}
+                                        `}>
+                                            <Icon className={`
+                                                w-6 h-6
+                                                ${isActive || isCompleted ? 'text-white' : 'text-gray-400'}
+                                            `} />
+                                        </div>
+                                        <span className={`
+                                            text-xs font-semibold
+                                            ${isActive ? 'text-blue-600' : ''}
+                                            ${isCompleted ? 'text-green-600' : ''}
+                                            ${!isActive && !isCompleted ? 'text-gray-400' : ''}
+                                        `}>
+                                            {stepItem.label}
+                                        </span>
+                                    </div>
+                                    {idx < steps.length - 1 && (
+                                        <div className={`
+                                            flex-1 h-1 mx-2 rounded-full transition-all
+                                            ${step > stepItem.number ? 'bg-green-500' : 'bg-gray-200'}
+                                        `} />
+                                    )}
+                                </React.Fragment>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden min-h-[500px]">
+                    <AnimatePresence mode='wait'>
+                        <motion.div
+                            key={step}
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -20 }}
+                            transition={{ duration: 0.2 }}
+                            className="p-6 md:p-8"
+                        >
+                            {renderStep()}
+                        </motion.div>
+                    </AnimatePresence>
+                </div>
             </div>
         </div>
     );

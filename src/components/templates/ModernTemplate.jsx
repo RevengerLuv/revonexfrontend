@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -15,9 +15,14 @@ import apiService from '../../services/api';
 import VIPCardPayment from '../checkout/VIPCardPayment';
 
 import OrdersModal from '../OrdersModal';
-
 import BuilderSection from '../builder/BuilderSection';
+
 import MaintenancePage from '../../pages/MaintenancePage';
+import { buildOrdersUrl } from '../../utils/orderWindowUtils';
+import OrdersNavbarItem from '../store/OrdersNavbarItem';
+import CartNavbarItem from '../store/CartNavbarItem';
+import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
+import OrderActionButtons from '../store/OrderActionButtons';
 
 
 
@@ -235,6 +240,8 @@ const ModernTheme = ({
   setCartOpen: propSetCartOpen,
   addToCart: propAddToCart,
   currency = 'INR',
+  user: initialUser,
+  storeSlug,
   viewMode: propViewMode,
   setViewMode: propSetViewMode,
   // New strict V2 props
@@ -243,7 +250,6 @@ const ModernTheme = ({
   globalStyles = {},
   ...props
 }) => {
-
   // Maintenance Mode Check
   if (propStore?.settings?.maintenanceMode && !isBuilder) {
     return <MaintenancePage storeName={propStore.storeName} />;
@@ -268,7 +274,9 @@ const ModernTheme = ({
 
   const [showAllProducts, setShowAllProducts] = useState(false);
 
-  const [cart, setCart] = useState(props.cart || []);
+  const cart = props.cart || [];
+
+  const setCart = props.setCart || (() => {});
 
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -281,6 +289,7 @@ const ModernTheme = ({
   const [categories, setCategories] = useState(propCategories || []);
 
   const [store, setStore] = useState(propStore || {});
+  const isDigital = store?.storeType === 'digital';
 
 
 
@@ -294,7 +303,7 @@ const ModernTheme = ({
 
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const [user, setUser] = useState(props.user);
+  const [user, setUser] = useState(initialUser || props.user || null);
 
   const [sortBy, setSortBy] = useState('featured');
 
@@ -518,7 +527,23 @@ const ModernTheme = ({
 
     }
 
-    if (propCategories) setCategories(propCategories);
+    if (propCategories && propCategories.length > 0) {
+      // Normalize categories (StoreFrontend passes strings, template expects objects)
+      const normalized = propCategories.map(cat => {
+        if (typeof cat === 'string') {
+          return {
+            name: cat,
+            icon: <Layout className="w-6 h-6" />,
+            count: 0,
+            color: 'from-cyan-500 to-blue-600'
+          };
+        }
+        return cat;
+      });
+      setCategories(normalized);
+    } else if (propCategories) {
+      setCategories(propCategories);
+    }
 
     if (props.user) {
 
@@ -1024,7 +1049,7 @@ const ModernTheme = ({
 
         storeId: store._id,
 
-        code: couponCode,
+        code: couponCode.trim().toUpperCase(),
 
         cartTotal: cartTotal
 
@@ -1629,17 +1654,12 @@ const ModernTheme = ({
 
 
           // Wait a bit then fetch delivery
-
           setTimeout(() => {
-
             clearCart();
-
             setCartOpen(false);
-
             setCheckoutStep(1);
-
-            fetchDeliveryDetails(orderResult.data.orderId);
-
+            // After successful payment, redirect to order history/downloads
+            window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
           }, 1000);
 
         },
@@ -1920,7 +1940,10 @@ const ModernTheme = ({
 
             <nav className="hidden lg:flex items-center gap-8">
 
-              {['Home', 'Explore', 'Premium', 'New', 'Collections', 'Creators'].map((item) => (
+              {(isDigital
+                ? ['Home', 'Explore', 'Premium', 'New', 'Collections', 'Creators', 'Orders']
+                : ['Home', 'Explore', 'New', 'Collections', 'Creators', 'Orders']
+              ).map((item) => (
 
                 <motion.a
 
@@ -1932,7 +1955,16 @@ const ModernTheme = ({
 
                     e.preventDefault();
 
-                    scrollToSection(item);
+                    if (item === 'Orders') {
+                      if (user) {
+                        const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                        window.location.href = ordersUrl;
+                      } else {
+                        toast.error('Please login to view your orders');
+                      }
+                    } else {
+                      scrollToSection(item);
+                    }
 
                   }}
 
@@ -2072,28 +2104,6 @@ const ModernTheme = ({
 
                     <div className="p-2">
 
-                      <button onClick={() => {
-
-                        if (!isAuthenticated) {
-
-                          toast.error('Please sign in to view downloads');
-
-                          setShowAuthModal(true);
-
-                        } else {
-
-                          setShowDownloads(true);
-
-                        }
-
-                      }} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 text-gray-300">
-
-                        <Download className="w-4 h-4" />
-
-                        <span>My Downloads</span>
-
-                      </button>
-
                       <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 text-gray-300">
 
                         <Settings className="w-4 h-4" />
@@ -2101,6 +2111,20 @@ const ModernTheme = ({
                         <span>Settings</span>
 
                       </button>
+
+                    {!isDigital && (
+                      <CartNavbarItem 
+                        storeSlug={store?.storeSlug || storeSlug} 
+                        storeType={store?.storeType}
+                        variant="modern" 
+                      />
+                    )}
+                    <OrdersNavbarItem 
+                      user={user} 
+                      storeSlug={store?.storeSlug || storeSlug} 
+                      storeType={store?.storeType}
+                      variant="dark" 
+                    />
 
                       <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-red-500/10 text-red-400">
 
@@ -2138,39 +2162,25 @@ const ModernTheme = ({
 
 
 
-              {/* Cart */}
-
-              <motion.button
-
-                onClick={() => setCartOpen(true)}
-
-                whileHover={{ scale: 1.05 }}
-
-                className="relative p-3 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-cyan-500/30 transition-all"
-
-              >
-
-                <ShoppingCart className="w-5 h-5" />
-
-                {cart.length > 0 && (
-
-                  <motion.span
-
-                    initial={{ scale: 0 }}
-
-                    animate={{ scale: 1 }}
-
-                    className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-br from-cyan-500 to-blue-500 text-white text-xs rounded-full flex items-center justify-center font-bold shadow-lg"
-
-                  >
-
-                    {cart.length}
-
-                  </motion.span>
-
-                )}
-
-              </motion.button>
+              {/* Cart - Only for Digital Stores (Drawer Flow) */}
+              {isDigital && (
+                <motion.button
+                  onClick={() => setCartOpen(true)}
+                  whileHover={{ scale: 1.05 }}
+                  className="relative p-3 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-cyan-500/30 transition-all"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {cart.length > 0 && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-br from-cyan-500 to-blue-500 text-white text-xs rounded-full flex items-center justify-center font-bold shadow-lg"
+                    >
+                      {cart.length}
+                    </motion.span>
+                  )}
+                </motion.button>
+              )}
 
 
 
@@ -2218,7 +2228,10 @@ const ModernTheme = ({
 
                 <div className="space-y-2">
 
-                  {['Home', 'Explore', 'Premium', 'New', 'Collections', 'Creators'].map((item) => (
+                  {(isDigital
+                    ? ['Home', 'Explore', 'Premium', 'New', 'Collections', 'Creators', 'Orders']
+                    : ['Home', 'Explore', 'New', 'Collections', 'Creators', 'Orders']
+                  ).map((item) => (
 
                     <a
 
@@ -2229,13 +2242,18 @@ const ModernTheme = ({
                       className="block py-3 px-4 font-light text-gray-300 hover:text-cyan-300 hover:bg-white/5 rounded-xl transition-colors"
 
                       onClick={(e) => {
-
                         e.preventDefault();
-
                         setMobileMenuOpen(false);
-
-                        scrollToSection(item);
-
+                        if (item === 'Orders') {
+                          if (user) {
+                            const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                            window.location.href = ordersUrl;
+                          } else {
+                            toast.error('Please login to view your orders');
+                          }
+                        } else {
+                          scrollToSection(item);
+                        }
                       }}
 
                     >
@@ -2371,7 +2389,7 @@ const ModernTheme = ({
 
                     >
 
-                      {settings.subtitle || store?.shortDescription || 'Curated collection of premium digital assets for the modern creator. Experience unparalleled quality and seamless workflow integration.'}
+                      {settings.subtitle || store?.shortDescription || store?.description || 'Curated collection of premium digital assets for the modern creator. Experience unparalleled quality and seamless workflow integration.'}
 
                     </motion.p>
 
@@ -3463,11 +3481,9 @@ const ModernTheme = ({
         })()
       }
 
-      {/* Cart Sidebar */}
+      {/* Cart Sidebar — Digital stores only */}
 
-      {/* Cart Sidebar */}
-
-      <AnimatePresence>
+      {isDigital && <AnimatePresence>
 
         {cartOpen && (
 
@@ -3989,7 +4005,7 @@ const ModernTheme = ({
 
         )}
 
-      </AnimatePresence>
+      </AnimatePresence>}
 
 
 
@@ -3997,31 +4013,35 @@ const ModernTheme = ({
 
       <div className="fixed bottom-8 right-8 z-40 flex flex-col gap-3">
 
-        <motion.button
+        {isDigital && (
 
-          whileHover={{ scale: 1.1 }}
+          <motion.button
 
-          whileTap={{ scale: 0.9 }}
+            whileHover={{ scale: 1.1 }}
 
-          onClick={() => setCartOpen(true)}
+            whileTap={{ scale: 0.9 }}
 
-          className="w-14 h-14 bg-gradient-to-br from-cyan-500 to-blue-500 text-white rounded-2xl shadow-2xl flex items-center justify-center relative backdrop-blur-sm"
+            onClick={() => setCartOpen(true)}
 
-        >
+            className="w-14 h-14 bg-gradient-to-br from-cyan-500 to-blue-500 text-white rounded-2xl shadow-2xl flex items-center justify-center relative backdrop-blur-sm"
 
-          <ShoppingCart className="w-6 h-6" />
+          >
 
-          {cart.length > 0 && (
+            <ShoppingCart className="w-6 h-6" />
 
-            <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-cyan-600 text-xs rounded-full flex items-center justify-center font-bold border-2 border-cyan-600">
+            {cart.length > 0 && (
 
-              {cart.length}
+              <span className="absolute -top-2 -right-2 w-6 h-6 bg-white text-cyan-600 text-xs rounded-full flex items-center justify-center font-bold border-2 border-cyan-600">
 
-            </span>
+                {cart.length}
 
-          )}
+              </span>
 
-        </motion.button>
+            )}
+
+          </motion.button>
+
+        )}
 
 
 
@@ -4288,13 +4308,10 @@ const ModernTheme = ({
       {/* Auth Modal */}
       <AuthModal
         isOpen={showAuthModal}
-
         onClose={() => setShowAuthModal(false)}
-
         onLoginSuccess={handleLoginSuccess}
-
         theme="dark"
-
+        storeSlug={store?.storeSlug || storeSlug}
       />
 
       <AnimatePresence>

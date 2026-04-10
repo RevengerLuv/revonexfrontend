@@ -593,13 +593,13 @@ ${'='.repeat(50)}
 
                               <img
 
-                                src={detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex-backend.onrender.com${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`}
+                                src={detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex.store${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`}
 
                                 alt="Attachment"
 
                                 className="w-full h-32 object-cover rounded-xl border border-gray-700 cursor-pointer hover:border-purple-500 transition-colors"
 
-                                onClick={() => window.open(detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex-backend.onrender.com${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`, '_blank')}
+                                onClick={() => window.open(detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex.store${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`, '_blank')}
 
                                 onError={(e) => {
 
@@ -629,7 +629,7 @@ ${'='.repeat(50)}
 
                               <a
 
-                                href={detail.fileUrl.startsWith('http') ? detail.fileUrl : `https://revonex-backend.onrender.com${detail.fileUrl.startsWith('/uploads') ? detail.fileUrl : `/uploads/${detail.fileUrl}`}`}
+                                href={detail.fileUrl.startsWith('http') ? detail.fileUrl : `https://revonex.store${detail.fileUrl.startsWith('/uploads') ? detail.fileUrl : `/uploads/${detail.fileUrl}`}`}
 
                                 download
 

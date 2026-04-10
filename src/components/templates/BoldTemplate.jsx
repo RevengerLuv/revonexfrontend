@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -16,6 +16,11 @@ import VIPCardPayment from '../checkout/VIPCardPayment';
 
 import OrdersModal from '../OrdersModal';
 import BuilderSection from '../builder/BuilderSection';
+import { buildOrdersUrl } from '../../utils/orderWindowUtils';
+import OrdersNavbarItem from '../store/OrdersNavbarItem';
+import CartNavbarItem from '../store/CartNavbarItem';
+import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
+import OrderActionButtons from '../store/OrderActionButtons';
 import MaintenancePage from '../../pages/MaintenancePage';
 
 
@@ -54,7 +59,8 @@ import {
 
   RefreshCw,
 
-  CheckCircle
+  CheckCircle,
+  Layout
 
 } from 'lucide-react';
 
@@ -69,9 +75,12 @@ const BoldTemplate = ({
   isBuilder = false,
   overrides = {},
   globalStyles = {},
+  currency,
+  setCurrency,
+  user: initialUser,
+  storeSlug,
   ...props
 }) => {
-
   // Maintenance Mode Check
   if (propStore?.settings?.maintenanceMode && !isBuilder) {
     return <MaintenancePage storeName={propStore.storeName} />;
@@ -81,7 +90,9 @@ const BoldTemplate = ({
 
   const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const [cart, setCart] = useState(props.cart || []);
+  const cart = props.cart || [];
+
+  const setCart = props.setCart || (() => {});
 
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -94,6 +105,7 @@ const BoldTemplate = ({
   const [categories, setCategories] = useState(propCategories || []);
 
   const [store, setStore] = useState(propStore || {});
+  const isDigital = store?.storeType === 'digital';
 
 
 
@@ -105,7 +117,7 @@ const BoldTemplate = ({
 
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const [user, setUser] = useState(props.user);
+  const [user, setUser] = useState(initialUser || props.user || null);
 
   const [sortBy, setSortBy] = useState('featured');
 
@@ -223,10 +235,27 @@ const BoldTemplate = ({
 
 
   useEffect(() => {
-
     checkAuth();
-
   }, []);
+
+  // Sync and normalize categories from props
+  useEffect(() => {
+    if (propCategories && propCategories.length > 0) {
+      const normalized = propCategories.map(cat => {
+        if (typeof cat === 'string') {
+          // Try to find matching category in our known list to preserve icons
+          // Note: categoriesData is defined in the api object below, but we can access it if we move it or use its definition
+          return {
+            name: cat,
+            icon: <Layout className="w-6 h-6" />,
+            count: products.filter(p => p.category === cat).length
+          };
+        }
+        return cat;
+      });
+      setCategories(normalized);
+    }
+  }, [propCategories, products]);
 
 
 
@@ -355,14 +384,14 @@ const BoldTemplate = ({
       if (result.success) {
 
         setCheckoutStep(3);
-
         toast.success('Payment successful! Order confirmed.');
-
         setTimeout(() => {
-
-          fetchDeliveryDetails(orderId);
-
-        }, 1500);
+          setCart([]);
+          clearCart();
+          setCheckoutStep(1);
+          // After successful payment, redirect to order history/downloads
+          window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+        }, 1000);
 
         setPurchasedItems(prev => [...prev, ...cart.map(item => ({ ...item, purchaseDate: new Date(), downloadUrl: item.downloadUrl || `https://example.com/download/${item._id}` }))]);
 
@@ -562,7 +591,7 @@ const BoldTemplate = ({
 
     setCart([]);
 
-    localStorage.removeItem('neonglow_cart');
+    clearCart();
 
     localStorage.removeItem('neonglow_coupon');
 
@@ -612,7 +641,7 @@ const BoldTemplate = ({
 
         storeId: store._id || store.id || props.storeId,
 
-        code: couponCode,
+        code: couponCode.trim().toUpperCase(),
 
         cartTotal: cartTotal
 
@@ -1014,7 +1043,7 @@ const BoldTemplate = ({
 
           setCart([]);
 
-          localStorage.removeItem('storeCart');
+          clearCart();
 
           setCryptoPaymentDetails(orderResult.data);
 
@@ -1961,8 +1990,9 @@ const BoldTemplate = ({
 
 
   // Navigation items
-
-  const navItems = ['HOME', 'SHOP', 'NEW', 'SALE', 'BRANDS', 'CONTACT', 'ORDERS'];
+  const navItems = isDigital 
+    ? ['HOME', 'SHOP', 'NEW', 'SALE', 'BRANDS', 'CONTACT', 'ORDERS']
+    : ['HOME', 'SHOP', 'SALE', 'CONTACT', 'ORDERS'];
 
 
 
@@ -2159,12 +2189,11 @@ const BoldTemplate = ({
                     if (item === 'ORDERS') {
 
                       if (user) {
-
-                        setShowDownloads(true);
-
+                        const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                        window.location.href = ordersUrl;
                       } else {
 
-                        toast.error('Please login to view orders');
+                        toast.error('Please login to view your orders');
 
                         setShowAuthModal(true);
 
@@ -2298,19 +2327,19 @@ const BoldTemplate = ({
 
                       <p className="text-sm text-gray-600">{user.email || 'No email provided'}</p>
 
-                    </div>
-
-                    <button onClick={() => {
-
-                      if (!requireAuth('access downloads')) return;
-
-                      setShowDownloads(true);
-
-                    }} className="w-full p-3 text-left hover:bg-red-50 flex items-center gap-2">
-
-                      <Download className="w-4 h-4" /> Downloads
-
-                    </button>
+                    {!isDigital && (
+                      <CartNavbarItem 
+                        storeSlug={store?.storeSlug || storeSlug} 
+                        storeType={store?.storeType}
+                        variant="bold" 
+                      />
+                    )}
+                    <OrdersNavbarItem 
+                      user={user} 
+                      storeSlug={store?.storeSlug || storeSlug} 
+                      storeType={store?.storeType}
+                      variant="bold" 
+                    />
 
                     <button onClick={handleLogout} className="w-full p-3 text-left hover:bg-red-50 flex items-center gap-2 text-red-600">
 
@@ -2319,8 +2348,8 @@ const BoldTemplate = ({
                     </button>
 
                   </div>
-
                 </div>
+              </div>
 
               ) : (
 
@@ -2334,27 +2363,20 @@ const BoldTemplate = ({
 
 
 
-              <button
-
-                onClick={() => setCartOpen(true)}
-
-                className="relative p-2 hover:bg-red-50 rounded-lg transition-colors"
-
-              >
-
-                <ShoppingCart className="w-5 h-5 text-gray-700" />
-
-                {cart.length > 0 && (
-
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-xs rounded-full flex items-center justify-center font-bold">
-
-                    {cart.length}
-
-                  </span>
-
-                )}
-
-              </button>
+              {/* Cart - Only for Digital Stores (Drawer Flow) */}
+              {isDigital && (
+                <button
+                  onClick={() => setCartOpen(true)}
+                  className="relative p-2 hover:bg-red-50 rounded-lg transition-colors"
+                >
+                  <ShoppingCart className="w-5 h-5 text-gray-700" />
+                  {cart.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-xs rounded-full flex items-center justify-center font-bold">
+                      {cart.length}
+                    </span>
+                  )}
+                </button>
+              )}
 
             </div>
 
@@ -2402,15 +2424,14 @@ const BoldTemplate = ({
 
                     setMobileMenuOpen(false);
 
-                    if (item === 'DOWNLOADS') {
+                    if (item === 'ORDERS') {
 
                       if (user) {
-
-                        setShowDownloads(true);
-
+                        const ordersUrl = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
+                        window.location.href = ordersUrl;
                       } else {
 
-                        toast.error('Please login to view Orders');
+                        toast.error('Please login to view your orders');
 
                         setShowAuthModal(true);
 
@@ -2518,7 +2539,7 @@ const BoldTemplate = ({
                     transition={{ delay: 0.4 }}
                     className="text-xl font-medium mb-8 max-w-xl mx-auto"
                   >
-                    {settings.subtitle || store?.shortDescription || 'Discover premium digital products. Instant access after purchase.'}
+                    {settings.subtitle || store?.shortDescription || store?.description || 'Discover premium digital products. Instant access after purchase.'}
                   </motion.p>
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -3294,9 +3315,9 @@ const BoldTemplate = ({
 
 
 
-      {/* Cart Sidebar */}
+      {/* Cart Sidebar — Digital stores only */}
 
-      <AnimatePresence>
+      {isDigital && <AnimatePresence>
 
         {cartOpen && (
 
@@ -3733,7 +3754,7 @@ const BoldTemplate = ({
 
         )}
 
-      </AnimatePresence>
+      </AnimatePresence>}
 
 
 
@@ -3826,15 +3847,11 @@ const BoldTemplate = ({
       {/* Auth Modal */}
 
       <AuthModal
-
         isOpen={showAuthModal}
-
         onClose={() => setShowAuthModal(false)}
-
         onLoginSuccess={handleAuthSuccess}
-
         theme="bold"
-
+        storeSlug={store?.storeSlug || storeSlug}
       />
 
       {/* Product Details Modal */}
@@ -4226,15 +4243,11 @@ const BoldTemplate = ({
       {/* Auth Modal */}
 
       <AuthModal
-
         isOpen={showAuthModal}
-
         onClose={() => setShowAuthModal(false)}
-
         onLoginSuccess={handleAuthSuccess}
-
         theme="light"
-
+        storeSlug={store?.storeSlug || storeSlug}
       />
 
     </div >

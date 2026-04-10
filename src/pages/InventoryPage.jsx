@@ -46,7 +46,7 @@ const InventoryPage = () => {
 
       const token = localStorage.getItem('token');
 
-      const response = await axios.get('https://revonex-backend.onrender.com/api/user/stores', {
+      const response = await axios.get('https://revonex.store/api/user/stores', {
 
         headers: { Authorization: `Bearer ${token}` }
 

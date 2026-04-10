@@ -28,7 +28,7 @@ const loadRazorpay = () => {
 };
 
 const FundsManager = ({ store, onRefresh }) => {
-    const { user } = useAuth();
+    const { user, checkAuth } = useAuth();
     const [amount, setAmount] = useState('');
     const [loading, setLoading] = useState(false);
     const [transactions, setTransactions] = useState([]);
@@ -115,6 +115,7 @@ const FundsManager = ({ store, onRefresh }) => {
                             toast.success(`₹${numAmount} added to your wallet!`);
                             setAmount('');
                             fetchTransactions();
+                            checkAuth(); // FORCE UPDATE USER BALANCE IN UI
                             if (onRefresh) onRefresh(); // Use callback to refresh balance
                         } else {
                             toast.error(verifyRes.data.error || 'Payment verification failed');

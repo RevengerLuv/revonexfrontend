@@ -20,9 +20,9 @@ const getBaseURL = () => {
 
   const hosts = [
 
-    'https://revonex-backend.onrender.com/',
+    'https://revonex.store/',
 
-    'https://revonex-backend.onrender.com',
+    'https://revonex.store',
 
     'https://127.0.0.1:5000'
 
@@ -34,7 +34,7 @@ const getBaseURL = () => {
 
   // You can add logic to test which one works
   // return hosts[0]; // Default to revonex-backend.onrender.com
-  return 'https://revonex-backend.onrender.com'; // Default to localhost for development
+  return 'https://revonex.store'; // Default to localhost for development
 
 };
 
@@ -58,11 +58,27 @@ api.interceptors.request.use(
 
     const token = localStorage.getItem('token');
 
+    // We should also check if we are making a request for a specific store that might need a customer token
+    // Since we don't have store slug directly in config, we can extract it from localStorage keys or URL if needed.
+    // For now, let's just pass the platform token if it exists on the main auth header:
     if (token) {
-
       config.headers.Authorization = `Bearer ${token}`;
-
     }
+
+    // Attempt to inject store-scoped token if we can determine the store from the URL path
+    try {
+      const pathParts = window.location.pathname.split('/').filter(Boolean);
+      // If we are on /storeSlug/...
+      if (pathParts.length > 0) {
+        const potentialSlug = pathParts[0];
+        const storeToken = localStorage.getItem(`customer_token_${potentialSlug}`);
+        if (storeToken) {
+          // Send via custom header to avoid overriding platform token, backend will check this
+          config.headers['x-customer-token'] = storeToken;
+        }
+      }
+    } catch (e) { }
+
 
     // Ensure url doesn't start with a slash if baseURL ends with one (though we stripped it above)
 

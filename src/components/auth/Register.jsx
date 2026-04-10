@@ -173,7 +173,7 @@ const Register = () => {
 
     // Simple redirect to server-side Google OAuth
 
-    window.location.href = 'https://revonex-backend.onrender.com/api/auth/google';
+    window.location.href = 'https://revonex.store/api/auth/google';
 
   };
 

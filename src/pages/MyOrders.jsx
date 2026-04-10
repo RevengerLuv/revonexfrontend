@@ -9,6 +9,8 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import apiService from '../services/api';
 import toast from 'react-hot-toast';
+import { checkTimeWindow } from '../utils/orderWindowUtils';
+import OrderActionButtons from '../components/store/OrderActionButtons';
 
 const INR = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 
@@ -77,11 +79,10 @@ function OrderTimeline({ timeline }) {
     );
 }
 
-function OrderCard({ order, onViewDetail, onCancel }) {
+function OrderCard({ order, onCancel }) {
     const [expanded, setExpanded] = useState(false);
     const cfg = STATUS_CONFIG[order.currentStatus] || STATUS_CONFIG.PLACED;
     const Icon = cfg.icon;
-    const canCancel = ['PLACED', 'CONFIRMED'].includes(order.currentStatus);
     const isDelivered = order.currentStatus === 'DELIVERED';
 
     return (
@@ -174,17 +175,19 @@ function OrderCard({ order, onViewDetail, onCancel }) {
                             </div>
 
                             {/* Actions */}
-                            <div className="flex gap-3 flex-wrap">
+                            <div className="flex gap-3 flex-wrap items-center">
                                 {isDelivered && (
                                     <button className="flex items-center gap-2 px-4 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-black transition-colors">
                                         <Download size={14} /> Download Invoice
                                     </button>
                                 )}
-                                {canCancel && (
-                                    <button onClick={() => onCancel(order._id)} className="flex items-center gap-2 px-4 py-2.5 border-2 border-red-200 text-red-600 rounded-xl text-sm font-bold hover:border-red-400 hover:bg-red-50 transition-colors">
-                                        <X size={14} /> Cancel Order
-                                    </button>
-                                )}
+
+                                <OrderActionButtons 
+                                    order={order} 
+                                    ecommerceSettings={order.store?.ecommerceSettings} 
+                                    variant="modern"
+                                    onCancel={onCancel}
+                                />
                             </div>
                         </div>
                     </motion.div>

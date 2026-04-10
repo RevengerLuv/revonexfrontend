@@ -4,23 +4,40 @@ import {
     DollarSign, Calendar, CheckCircle, Clock,
     AlertCircle, Download, Filter, Search,
     TrendingUp, ArrowRight, User, Wallet,
-    Check, X, RefreshCw
+    Check, X, RefreshCw, CreditCard
 } from 'lucide-react';
 import api from '../../../services/api';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../../../contexts/AuthContext';
 
 const PayrollManager = ({ storeId }) => {
+    const { user, checkAuth } = useAuth();
     const [payrolls, setPayrolls] = useState([]);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
     const [filterStatus, setFilterStatus] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
+    const [showPayModal, setShowPayModal] = useState(false);
+    const [selectedPayroll, setSelectedPayroll] = useState(null);
+    const [storeInfo, setStoreInfo] = useState(null);
 
     useEffect(() => {
         if (storeId) {
             fetchPayrolls();
+            fetchStoreInfo();
         }
     }, [storeId]);
+
+    const fetchStoreInfo = async () => {
+        try {
+            const res = await api.get(`/api/stores/${storeId}`);
+            if (res.data.success) {
+                setStoreInfo(res.data.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch store info', error);
+        }
+    };
 
     const fetchPayrolls = async () => {
         try {
@@ -73,13 +90,104 @@ const PayrollManager = ({ storeId }) => {
             });
             if (response.data.success) {
                 toast.success(`Payroll marked as ${newStatus}`);
-                setPayrolls(payrolls.map(p =>
-                    p._id === payrollId ? { ...p, status: newStatus, paidAt: response.data.payroll.paidAt } : p
-                ));
+                fetchPayrolls();
             }
         } catch (error) {
             console.error('Update payroll status error:', error);
             toast.error('Failed to update status');
+        }
+    };
+
+    const loadRazorpayScript = () => {
+        return new Promise((resolve) => {
+            if (window.Razorpay) {
+                resolve(true);
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            script.onload = () => resolve(true);
+            script.onerror = () => resolve(false);
+            document.body.appendChild(script);
+        });
+    };
+
+    const handlePay = async (method) => {
+        if (!selectedPayroll) return;
+        
+        try {
+            if (method === 'razorpay') {
+                const res = await loadRazorpayScript();
+                if (!res) {
+                    toast.error('Razorpay SDK failed to load');
+                    return;
+                }
+
+                // Create payment instance
+                const paymentResponse = await api.post('/api/payments/razorpay/create', {
+                    orderId: selectedPayroll._id,
+                    amount: selectedPayroll.totalPayout,
+                    currency: 'INR',
+                    receipt: selectedPayroll._id,
+                    storeId: storeId
+                });
+
+                if (!paymentResponse.data.success) {
+                    throw new Error('Failed to create Razorpay order');
+                }
+
+                const paymentResult = paymentResponse.data;
+                const options = {
+                    key: paymentResult.key,
+                    amount: paymentResult.order.amount,
+                    currency: paymentResult.order.currency,
+                    name: storeInfo?.storeName || 'Store',
+                    description: 'Staff Payroll Payment',
+                    order_id: paymentResult.order.id,
+                    handler: async function (response) {
+                        // After success, record payment
+                        try {
+                            const verifyRes = await api.post(`/api/staff/stores/${storeId}/payroll/${selectedPayroll._id}/pay`, {
+                                method: 'razorpay',
+                                reference: response.razorpay_payment_id
+                            });
+                            if (verifyRes.data.success) {
+                                toast.success('Payroll paid successfully via Razorpay!');
+                                setShowPayModal(false);
+                                fetchPayrolls();
+                            }
+                        } catch (err) {
+                            toast.error('Failed to record payment');
+                        }
+                    },
+                    prefill: {
+                        name: storeInfo?.owner?.name || '',
+                        email: storeInfo?.owner?.email || ''
+                    },
+                    theme: { color: '#8B5CF6' }
+                };
+
+                const py = new window.Razorpay(options);
+                py.open();
+
+            } else {
+                // store_funds or offline
+                const res = await api.post(`/api/staff/stores/${storeId}/payroll/${selectedPayroll._id}/pay`, {
+                    method: method
+                });
+                
+                if (res.data.success) {
+                    toast.success(`Payroll paid successfully using ${method.replace('_', ' ')}!`);
+                    setShowPayModal(false);
+                    fetchPayrolls();
+                    if (method === 'store_funds' && checkAuth) {
+                        checkAuth();
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Payment error:', error);
+            toast.error(error.response?.data?.error || 'Payment failed');
         }
     };
 
@@ -222,13 +330,16 @@ const PayrollManager = ({ storeId }) => {
                                         </span>
                                     </td>
                                     <td className="py-4 px-4">
-                                        {p.status === 'pending' ? (
+                                        {p.status === 'draft' || p.status === 'generated' || p.status === 'pending' ? (
                                             <button
-                                                onClick={() => handleUpdateStatus(p._id, 'paid')}
-                                                className="p-2 bg-green-500/10 text-green-400 hover:bg-green-500 hover:text-white rounded-lg transition-all flex items-center gap-2 text-xs font-bold"
+                                                onClick={() => {
+                                                    setSelectedPayroll(p);
+                                                    setShowPayModal(true);
+                                                }}
+                                                className="p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:opacity-90 rounded-lg transition-all flex items-center gap-2 text-xs font-bold"
                                             >
-                                                <Check className="w-4 h-4" />
-                                                Mark Paid
+                                                <DollarSign className="w-4 h-4" />
+                                                Pay Now
                                             </button>
                                         ) : (
                                             <div className="text-xs text-gray-500 flex items-center gap-1">
@@ -251,6 +362,89 @@ const PayrollManager = ({ storeId }) => {
                     </div>
                 )}
             </div>
+
+            {/* Pay Now Modal */}
+            <AnimatePresence>
+                {showPayModal && selectedPayroll && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                        <motion.div 
+                            initial={{ opacity: 0 }} 
+                            animate={{ opacity: 1 }} 
+                            exit={{ opacity: 0 }} 
+                            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+                            onClick={() => setShowPayModal(false)}
+                        />
+                        <motion.div 
+                            initial={{ scale: 0.95, opacity: 0 }} 
+                            animate={{ scale: 1, opacity: 1 }} 
+                            exit={{ scale: 0.95, opacity: 0 }} 
+                            className="relative w-full max-w-md bg-gray-900 border border-gray-700 rounded-3xl p-6 shadow-2xl"
+                        >
+                            <div className="flex justify-between items-center mb-6">
+                                <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                                    <Wallet className="text-purple-400 w-5 h-5"/> Complete Payment
+                                </h3>
+                                <button onClick={() => setShowPayModal(false)} className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-all">
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700 mb-6 text-center">
+                                <p className="text-sm text-gray-400">Total Payout for {selectedPayroll.staffId?.name}</p>
+                                <div className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mt-2">
+                                    ₹{selectedPayroll.totalPayout.toLocaleString()}
+                                </div>
+                            </div>
+
+                            <div className="space-y-3">
+                                <p className="text-sm font-semibold text-gray-400 mb-2">Select Payment Method:</p>
+                                
+                                <button 
+                                    onClick={() => handlePay('razorpay')}
+                                    className="w-full flex items-center gap-3 p-4 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-purple-500 rounded-xl transition-all"
+                                >
+                                    <div className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
+                                        <CreditCard className="w-5 h-5" />
+                                    </div>
+                                    <div className="text-left flex-1">
+                                        <div className="font-bold text-white">Razorpay</div>
+                                        <div className="text-xs text-gray-400">Pay securely via Cards, UPI, or Netbanking</div>
+                                    </div>
+                                    <ArrowRight className="w-4 h-4 text-gray-500" />
+                                </button>
+
+                                <button 
+                                    onClick={() => handlePay('store_funds')}
+                                    className="w-full flex items-center gap-3 p-4 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-purple-500 rounded-xl transition-all"
+                                >
+                                    <div className="p-2 bg-purple-500/20 text-purple-400 rounded-lg">
+                                        <Wallet className="w-5 h-5" />
+                                    </div>
+                                    <div className="text-left flex-1">
+                                        <div className="font-bold text-white">Store Funds</div>
+                                        <div className="text-xs text-gray-400">Deduct directly from available balance (₹{user?.balance?.toLocaleString() || 0})</div>
+                                    </div>
+                                    <ArrowRight className="w-4 h-4 text-gray-500" />
+                                </button>
+
+                                <button 
+                                    onClick={() => handlePay('offline')}
+                                    className="w-full flex items-center gap-3 p-4 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-purple-500 rounded-xl transition-all"
+                                >
+                                    <div className="p-2 bg-green-500/20 text-green-400 rounded-lg">
+                                        <Check className="w-5 h-5" />
+                                    </div>
+                                    <div className="text-left flex-1">
+                                        <div className="font-bold text-white">Record as Offline payment</div>
+                                        <div className="text-xs text-gray-400">Paid outside Revonex (Cash, Bank Transfer)</div>
+                                    </div>
+                                    <ArrowRight className="w-4 h-4 text-gray-500" />
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };

@@ -13,7 +13,7 @@ const getApiUrl = () => {
         // If local development (localhost or 127.0.0.1)
 
         if (hostname === 'localhost' || hostname === '127.0.0.1') {
-            return 'https://revonex-backend.onrender.com';
+            return 'https://revonex.store';
 
         }
 
@@ -23,11 +23,11 @@ const getApiUrl = () => {
 
         // OR if we are on the main domain/subdomain
 
-        return 'https://revonex-backend.onrender.com';
+        return 'https://revonex.store';
 
     }
 
-    return 'https://revonex-backend.onrender.com';
+    return 'https://revonex.store';
 
 };
 
