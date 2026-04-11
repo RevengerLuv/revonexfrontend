@@ -1,22 +1,36 @@
 // ==================== PLUGIN CONTEXT ====================
-// Manages installed plugin state with localStorage persistence.
+// Manages installed plugin state with database persistence via api.
 
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import api from '../services/api';
+import toast from 'react-hot-toast';
 
 const PluginContext = createContext(null);
 
-export const PluginProvider = ({ children }) => {
-  const [installedPlugins, setInstalledPlugins] = useState(() => {
-    try {
-      const saved = localStorage.getItem('installedPlugins');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+export const PluginProvider = ({ children, selectedStore }) => {
+  const [installedPlugins, setInstalledPlugins] = useState([]);
 
-  const persist = (plugins) => {
-    localStorage.setItem('installedPlugins', JSON.stringify(plugins));
+  // Sync state with selected store's data whenever it changes
+  useEffect(() => {
+    if (selectedStore?.installedPlugins) {
+      setInstalledPlugins(selectedStore.installedPlugins);
+    } else {
+      setInstalledPlugins([]);
+    }
+  }, [selectedStore?._id, selectedStore?.installedPlugins]);
+
+  // Persist plugin changes to the database
+  const persist = async (plugins) => {
+    if (!selectedStore?._id) return;
+    
+    try {
+      await api.put(`/api/stores/${selectedStore._id}`, {
+        installedPlugins: plugins
+      });
+    } catch (error) {
+      console.error('Failed to sync plugins:', error);
+      toast.error('Failed to save plugin settings to server');
+    }
   };
 
   const installPlugin = useCallback((pluginId) => {
@@ -26,7 +40,7 @@ export const PluginProvider = ({ children }) => {
       persist(next);
       return next;
     });
-  }, []);
+  }, [selectedStore?._id]);
 
   const uninstallPlugin = useCallback((pluginId) => {
     setInstalledPlugins(prev => {
@@ -34,7 +48,7 @@ export const PluginProvider = ({ children }) => {
       persist(next);
       return next;
     });
-  }, []);
+  }, [selectedStore?._id]);
 
   const isInstalled = useCallback((pluginId) => {
     return installedPlugins.includes(pluginId);

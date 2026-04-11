@@ -18,25 +18,28 @@ import axios from 'axios';
 
 
 
-const InventoryPage = () => {
+const InventoryPage = ({ selectedStore }) => {
 
   const { user } = useAuth();
 
   const navigate = useNavigate();
 
-  const [store, setStore] = useState(null);
+  const [store, setStore] = useState(selectedStore || null);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!selectedStore);
 
   const [stores, setStores] = useState([]);
 
 
 
   useEffect(() => {
-
-    fetchUserStores();
-
-  }, []);
+    if (selectedStore) {
+      setStore(selectedStore);
+      setLoading(false);
+    } else {
+      fetchUserStores();
+    }
+  }, [selectedStore]);
 
 
 
@@ -163,8 +166,7 @@ const InventoryPage = () => {
 
 
   return (
-
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 p-6">
+    <div className={`${selectedStore ? '' : 'min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900'} p-6`}>
 
       <div className="max-w-7xl mx-auto">
 
@@ -174,19 +176,15 @@ const InventoryPage = () => {
 
           <div>
 
-            <button
-
-              onClick={() => navigate('/dashboard')}
-
-              className="flex items-center gap-2 text-gray-400 hover:text-white mb-4"
-
-            >
-
-              <ArrowLeft className="w-4 h-4" />
-
-              Back to Dashboard
-
-            </button>
+            {!selectedStore && (
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="flex items-center gap-2 text-gray-400 hover:text-white mb-4"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to Dashboard
+              </button>
+            )}
 
 
 

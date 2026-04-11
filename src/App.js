@@ -2,7 +2,7 @@ import React, { useEffect, useState, Suspense, lazy } from 'react';
 
 import { SettingsProvider } from './contexts/SettingsContext';
 
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, Navigate, useSearchParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, Navigate, useSearchParams, useOutletContext, Outlet } from 'react-router-dom';
 import apiService from './services/api';
 
 import { Toaster } from 'react-hot-toast';
@@ -66,6 +66,21 @@ const StoreCart = lazy(() => import('./components/store/StoreCart'));
 const MyOrders = lazy(() => import('./pages/MyOrders'));
 const Downloads = lazy(() => import('./pages/Downloads'));
 
+const VIPCardsPage = lazy(() => import('./pages/VIPCardsPage'));
+const SellerOrders = lazy(() => import('./components/dashboard/SellerOrders'));
+const PluginStore = lazy(() => import('./components/dashboard/plugins/PluginStore'));
+const RevenueManager = lazy(() => import('./components/dashboard/RevenueManager'));
+const FundsManager = lazy(() => import('./components/dashboard/FundsManager'));
+const EcommerceSettings = lazy(() => import('./components/dashboard/EcommerceSettings'));
+const FriendsPage = lazy(() => import('./components/dashboard/FriendsPage'));
+const StaffLayout = lazy(() => import('./components/dashboard/staff/StaffLayout'));
+const StaffRoom = lazy(() => import('./components/dashboard/staff/StaffRoom'));
+const ApplyStaff = lazy(() => import('./components/dashboard/marketplace/ApplyStaff'));
+const HireStaff = lazy(() => import('./components/dashboard/marketplace/HireStaff'));
+const MyRequests = lazy(() => import('./components/dashboard/marketplace/MyRequests'));
+const NotificationsTab = lazy(() => import('./components/dashboard/NotificationsTab'));
+const StoreBuilder = lazy(() => import('./components/builder/StoreBuilder'));
+
 const Login = lazy(() => import('./components/auth/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
@@ -99,7 +114,101 @@ const SYSTEM_SUBDOMAINS = [
 
 
 
-// Enhanced subdomain detection hook with production debugging
+// Dashboard Wrapper Components
+const CustomDomainPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <CustomDomainPage store={selectedStore} />;
+};
+
+const AdsManagerPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <AdsManagerPage store={selectedStore} />;
+};
+
+const MyAdsPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <MyAdsPage store={selectedStore} />;
+};
+
+const CampaignDetailPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <CampaignDetailPage store={selectedStore} />;
+};
+
+const InventoryPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <InventoryPage selectedStore={selectedStore} />;
+};
+
+const VIPCardsPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <VIPCardsPage selectedStore={selectedStore} />;
+};
+
+const SellerOrdersWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <SellerOrders store={selectedStore} />;
+};
+
+const PluginStoreWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <PluginStore />;
+};
+
+const RevenueManagerWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <RevenueManager selectedStore={selectedStore} />;
+};
+
+const FundsManagerWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <FundsManager store={selectedStore} />;
+};
+
+const EcommerceSettingsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <EcommerceSettings store={selectedStore} />;
+};
+
+const FriendsPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <FriendsPage store={selectedStore} />;
+};
+
+const StaffLayoutWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <StaffLayout store={selectedStore} />;
+};
+
+const StaffRoomWrapper = () => {
+  const { selectedStore, user } = useOutletContext();
+  return <StaffRoom user={user} store={selectedStore} />;
+};
+
+const ApplyStaffWrapper = () => {
+  const { selectedStore, user } = useOutletContext();
+  return <ApplyStaff user={user} store={selectedStore} />;
+};
+
+const HireStaffWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <HireStaff store={selectedStore} />;
+};
+
+const MyRequestsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <MyRequests store={selectedStore} />;
+};
+
+const NotificationsTabWrapper = () => {
+  const { user } = useOutletContext();
+  return <NotificationsTab user={user} />;
+};
+
+const StoreBuilderWrapper = () => {
+  const { selectedStore, user, setActiveTab } = useOutletContext();
+  return <StoreBuilder user={user} store={selectedStore} onExit={() => setActiveTab('dashboard')} />;
+};
 
 const useStoreDetection = () => {
 
@@ -854,31 +963,32 @@ const App = () => {
 
                       {/* Protected Routes */}
 
-                      <Route path="/dashboard/*" element={
+                      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
+                        <Route index element={null} />
+                        <Route path="store/domain-settings" element={<CustomDomainPageWrapper />} />
+                        <Route path="ads/create" element={<AdsManagerPageWrapper />} />
+                        <Route path="ads" element={<MyAdsPageWrapper />} />
+                        <Route path="ads/:id" element={<CampaignDetailPageWrapper />} />
+                        <Route path="products/inventory" element={<InventoryPageWrapper />} />
+                        <Route path="vip-cards" element={<VIPCardsPageWrapper />} />
+                        <Route path="plugin-store" element={<PluginStoreWrapper />} />
+                        <Route path="revenue" element={<RevenueManagerWrapper />} />
+                        <Route path="funds" element={<FundsManagerWrapper />} />
+                        <Route path="ecommerce" element={<EcommerceSettingsWrapper />} />
+                        <Route path="friends" element={<FriendsPageWrapper />} />
+                        <Route path="orders" element={<SellerOrdersWrapper />} />
+                        <Route path="staff" element={<StaffLayoutWrapper />} />
+                        <Route path="staff-room" element={<StaffRoomWrapper />} />
+                        <Route path="apply" element={<ApplyStaffWrapper />} />
+                        <Route path="hire" element={<HireStaffWrapper />} />
+                        <Route path="requests" element={<MyRequestsWrapper />} />
+                        <Route path="notifications" element={<NotificationsTabWrapper />} />
+                        <Route path="builder" element={<StoreBuilderWrapper />} />
+                        <Route path="*" element={null} />
+                      </Route>
 
-                        <ProtectedRoute>
-
-                          <Dashboard />
-
-                        </ProtectedRoute>
-
-                      } />
 
 
-
-                      <Route path="/dashboard/store/domain-settings" element={
-
-                        <ProtectedRoute>
-
-                          <Dashboard>
-
-                            {({ selectedStore }) => <CustomDomainPage store={selectedStore} />}
-
-                          </Dashboard>
-
-                        </ProtectedRoute>
-
-                      } />
 
 
 
@@ -892,29 +1002,6 @@ const App = () => {
 
                       } />
 
-                      <Route path="/dashboard/ads/create" element={
-                        <ProtectedRoute>
-                          <Dashboard>
-                            <AdsManagerPage />
-                          </Dashboard>
-                        </ProtectedRoute>
-                      } />
-
-                      <Route path="/dashboard/ads" element={
-                        <ProtectedRoute>
-                          <Dashboard>
-                            <MyAdsPage />
-                          </Dashboard>
-                        </ProtectedRoute>
-                      } />
-
-                      <Route path="/dashboard/ads/:id" element={
-                        <ProtectedRoute>
-                          <Dashboard>
-                            <CampaignDetailPage />
-                          </Dashboard>
-                        </ProtectedRoute>
-                      } />
 
                       <Route path="/owner/ads" element={
                         <ProtectedRoute requireAdmin={true}>
@@ -936,15 +1023,6 @@ const App = () => {
 
 
 
-                      <Route path="/dashboard/products/inventory" element={
-
-                        <ProtectedRoute>
-
-                          <InventoryPage />
-
-                        </ProtectedRoute>
-
-                      } />
 
 
 

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 import { getStoreUrl } from '../utils/subdomain';
 
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, Outlet } from 'react-router-dom';
 
 import VIPCardsPage from './VIPCardsPage';
 import CouponsManagement from '../components/CouponsManagement';
@@ -3035,10 +3035,16 @@ const Dashboard = ({ children }) => {
 
       setActiveTab('add-product');
 
+    } else if (path.includes('/dashboard/products/inventory')) {
+      setActiveTab('inventory');
     } else if (path.includes('/dashboard/products')) {
-
       setActiveTab('all-products');
-
+    } else if (path.includes('/dashboard/ads/create')) {
+      setActiveTab('create-ad');
+    } else if (path.includes('/dashboard/ads/')) {
+      setActiveTab('campaign-detail');
+    } else if (path.includes('/dashboard/ads')) {
+      setActiveTab('ads');
     } else if (path.includes('/dashboard/plugin-store')) {
 
       setActiveTab('plugin-store');
@@ -3091,6 +3097,26 @@ const Dashboard = ({ children }) => {
       setActiveTab('connect-domain');
     } else if (path.includes('/dashboard/friends')) {
       setActiveTab('friends');
+    } else if (path.includes('/dashboard/ecommerce')) {
+      setActiveTab('ecommerce');
+    } else if (path.includes('/dashboard/funds')) {
+      setActiveTab('funds');
+    } else if (path.includes('/dashboard/orders')) {
+      setActiveTab('all-orders');
+    } else if (path.includes('/dashboard/staff-room')) {
+      setActiveTab('staff-room');
+    } else if (path.includes('/dashboard/staff')) {
+      setActiveTab('staff');
+    } else if (path.includes('/dashboard/apply')) {
+      setActiveTab('apply-staff');
+    } else if (path.includes('/dashboard/hire')) {
+      setActiveTab('hire-staff');
+    } else if (path.includes('/dashboard/requests')) {
+      setActiveTab('my-requests');
+    } else if (path.includes('/dashboard/notifications')) {
+      setActiveTab('notifications');
+    } else if (path.includes('/dashboard/builder')) {
+      setActiveTab('store-builder');
     } else if (path.includes('/dashboard/store')) {
       setActiveTab('store');
     }
@@ -5348,7 +5374,7 @@ const Dashboard = ({ children }) => {
 
   return (
 
-    <PluginProvider>
+    <PluginProvider selectedStore={selectedStore}>
       <div className="flex min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
 
         <Sidebar
@@ -5418,7 +5444,23 @@ const Dashboard = ({ children }) => {
 
 
 
-            {children ? renderChildren() : renderContent()}
+            {children ? renderChildren() : (
+              <Outlet context={{
+                selectedStore,
+                setSelectedStore,
+                stats,
+                orders,
+                analytics,
+                customers,
+                revenueData,
+                handleRefresh,
+                activeTab,
+                setActiveTab,
+                stores,
+                user
+              }} />
+            )}
+            {!children && !location.pathname.split('/').slice(2).filter(Boolean).length && renderContent()}
 
           </main>
 
