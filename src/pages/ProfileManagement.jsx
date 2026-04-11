@@ -290,7 +290,15 @@ const Section = ({ title, children, icon, isActive }) => (
 
 const SubscriptionStatus = ({ subscription, timeRemaining }) => {
 
+  const isFreePlan = !subscription?.plan || subscription?.plan === 'free';
+
+
+
   const formatTimeRemaining = () => {
+
+    if (isFreePlan) return 'Infinite';
+
+    
 
     const { days, hours, minutes, seconds } = timeRemaining;
 
@@ -320,6 +328,8 @@ const SubscriptionStatus = ({ subscription, timeRemaining }) => {
 
   const getPlanColor = (plan) => {
 
+    if (isFreePlan) return 'from-gray-700 to-gray-800';
+
     switch (plan) {
 
       case 'pro': return 'from-purple-600 to-pink-600';
@@ -336,7 +346,7 @@ const SubscriptionStatus = ({ subscription, timeRemaining }) => {
 
   return (
 
-    <div className={`p-6 bg-gradient-to-r ${getPlanColor(subscription?.plan)} rounded-2xl shadow-xl`}>
+    <div className={`p-6 bg-gradient-to-r ${getPlanColor(subscription?.plan)} rounded-2xl shadow-xl shadow-black/20`}>
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
 
@@ -348,23 +358,29 @@ const SubscriptionStatus = ({ subscription, timeRemaining }) => {
 
           </h3>
 
-          <p className="text-blue-100">
+          <p className="text-blue-100/70">
 
-            {subscription?.durationMonths || subscription?.validityMonths || 1} {subscription?.durationMonths === 1 || subscription?.validityMonths === 1 ? 'Month' : 'Months'} • {subscription?.status?.toUpperCase() || 'ACTIVE'}
+            {isFreePlan ? 'Infinite • ACTIVE' : `${subscription?.durationMonths || subscription?.validityMonths || 1} ${subscription?.durationMonths === 1 || subscription?.validityMonths === 1 ? 'Month' : 'Months'} • ${subscription?.status?.toUpperCase() || 'ACTIVE'}`}
 
           </p>
 
         </div>
 
-        <span className={`px-4 py-2 text-sm font-semibold rounded-full ${subscription?.status === 'active' ? 'bg-green-900/30 text-green-300' :
-          subscription?.status === 'expired' ? 'bg-red-900/30 text-red-300' :
-            'bg-yellow-900/30 text-yellow-300'
+        {!isFreePlan && (
 
-          }`}>
+          <span className={`px-4 py-2 text-sm font-semibold rounded-full ${subscription?.status === 'active' ? 'bg-green-900/30 text-green-300' :
 
-          {subscription?.status?.toUpperCase() || 'ACTIVE'}
+            subscription?.status === 'expired' ? 'bg-red-900/30 text-red-300' :
 
-        </span>
+              'bg-yellow-900/30 text-yellow-300'
+
+            }`}>
+
+            {subscription?.status?.toUpperCase() || 'ACTIVE'}
+
+          </span>
+
+        )}
 
       </div>
 
@@ -372,21 +388,25 @@ const SubscriptionStatus = ({ subscription, timeRemaining }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
-        <div className="p-4 bg-black/20 backdrop-blur-sm rounded-xl">
+        {!isFreePlan && (
 
-          <div className="flex items-center gap-2 mb-2">
+          <div className="p-4 bg-black/20 backdrop-blur-sm rounded-xl">
 
-            <FiDollarSign className="text-green-400" />
+            <div className="flex items-center gap-2 mb-2">
 
-            <span className="text-sm text-gray-300">Amount Paid</span>
+              <FiDollarSign className="text-green-400" />
+
+              <span className="text-sm text-gray-300">Amount Paid</span>
+
+            </div>
+
+            <p className="text-2xl font-bold text-white">₹{subscription?.price || 0}</p>
+
+            <p className="text-xs text-gray-400">total payment</p>
 
           </div>
 
-          <p className="text-2xl font-bold text-white">₹{subscription?.price || 0}</p>
-
-          <p className="text-xs text-gray-400">total payment</p>
-
-        </div>
+        )}
 
 
 
@@ -402,13 +422,13 @@ const SubscriptionStatus = ({ subscription, timeRemaining }) => {
 
           <p className="text-lg font-bold text-white">
 
-            {subscription?.endDate ? new Date(subscription.endDate).toLocaleDateString() : 'N/A'}
+            {isFreePlan ? 'Infinite' : (subscription?.endDate ? new Date(subscription.endDate).toLocaleDateString() : 'N/A')}
 
           </p>
 
           <p className="text-xs text-gray-400">
 
-            {subscription?.durationMonths || subscription?.validityMonths || 1} {subscription?.durationMonths === 1 || subscription?.validityMonths === 1 ? 'month' : 'months'}
+            {isFreePlan ? 'Permanent Access' : `${subscription?.durationMonths || subscription?.validityMonths || 1} ${subscription?.durationMonths === 1 || subscription?.validityMonths === 1 ? 'month' : 'months'}`}
 
           </p>
 
@@ -428,35 +448,39 @@ const SubscriptionStatus = ({ subscription, timeRemaining }) => {
 
           <p className="text-2xl font-bold text-white font-mono">
 
-            {formatTimeRemaining()}
+            {isFreePlan ? 'Infinite' : formatTimeRemaining()}
 
           </p>
 
-          <p className="text-xs text-gray-400">days:hours:minutes</p>
+          <p className="text-xs text-gray-400">{isFreePlan ? 'Never Expires' : 'days:hours:minutes'}</p>
 
         </div>
 
 
 
-        <div className="p-4 bg-black/20 backdrop-blur-sm rounded-xl">
+        {!isFreePlan && (
 
-          <div className="flex items-center gap-2 mb-2">
+          <div className="p-4 bg-black/20 backdrop-blur-sm rounded-xl">
 
-            <FiPercent className="text-yellow-400" />
+            <div className="flex items-center gap-2 mb-2">
 
-            <span className="text-sm text-gray-300">Discount</span>
+              <FiPercent className="text-yellow-400" />
+
+              <span className="text-sm text-gray-300">Discount</span>
+
+            </div>
+
+            <p className="text-2xl font-bold text-white">
+
+              {subscription?.discount || 0}%
+
+            </p>
+
+            <p className="text-xs text-gray-400">saved</p>
 
           </div>
 
-          <p className="text-2xl font-bold text-white">
-
-            {subscription?.discount || 0}%
-
-          </p>
-
-          <p className="text-xs text-gray-400">saved</p>
-
-        </div>
+        )}
 
       </div>
 

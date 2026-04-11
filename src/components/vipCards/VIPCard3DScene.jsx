@@ -471,23 +471,13 @@ const CardMesh = ({ data, logoUrl }) => {
         // Enhanced extrude settings for better bevel
 
         const extrudeSettings = {
-
             steps: 1,
-
             depth: 0.08, // Increased thickness
-
             bevelEnabled: true,
-
             bevelThickness: 0.04,
-
             bevelSize: 0.04,
-
             bevelSegments: 12,
-
-            bevelOffset: 0,
-
-            bevelSegments: 12
-
+            bevelOffset: 0
         };
 
 
@@ -613,25 +603,15 @@ const CardMesh = ({ data, logoUrl }) => {
             >
 
                 <meshPhysicalMaterial
-
                     map={gradientTexture}
-
-                    roughness={data.appearance.roughness || 0.15}
-
-                    metalness={data.appearance.metalness || 0.85}
-
+                    roughness={Math.max(0.01, data.appearance.roughness || 0.15)}
+                    metalness={Math.max(0.01, data.appearance.metalness || 0.85)}
                     clearcoat={1}
-
                     clearcoatRoughness={0.1}
-
                     reflectivity={1}
-
                     transmission={0.2}
-
                     thickness={0.5}
-
                     envMapIntensity={1.5}
-
                 />
 
 

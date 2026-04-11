@@ -216,21 +216,20 @@ const Sidebar = ({
 
 
   const handleNavigation = (item) => {
-
-    setActiveTab(item.id);
-
-    navigate(item.path);
-
+    if (item.path) {
+      navigate(item.path);
+    } else {
+      setActiveTab(item.id);
+    }
   };
 
 
-
   const handleSubNavigation = (subItem) => {
-
-    setActiveTab(subItem.id);
-
-    navigate(subItem.path);
-
+    if (subItem.path) {
+      navigate(subItem.path);
+    } else {
+      setActiveTab(subItem.id);
+    }
   };
 
 
@@ -2893,6 +2892,32 @@ const Dashboard = ({ children }) => {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [compareFriend, setCompareFriend] = useState(null); // { userId, name } for ComparisonDashboard
+
+  // Sync activeTab with URL for smooth navigation
+  useEffect(() => {
+    const pathToTab = {
+      '/dashboard': 'dashboard',
+      '/dashboard/vip-cards': 'vip-cards',
+      '/dashboard/ecommerce': 'ecommerce',
+      '/dashboard/plugin-store': 'plugin-store',
+      '/dashboard/revenue': 'revenue-manager',
+      '/dashboard/withdraw': 'withdraw-money',
+      '/dashboard/withdraw/pending': 'pending-withdrawals',
+      '/dashboard/withdraw/history': 'withdrawal-history',
+      '/dashboard/funds': 'store-funds',
+      '/dashboard/friends': 'friends',
+      '/dashboard/settings': 'store-settings',
+      '/dashboard/orders': 'all-orders',
+      '/dashboard/customers': 'all-customers',
+      '/dashboard/inventory': 'inventory'
+    };
+    
+    // Find matching tab or stay current if it's a sub-route handled by Outlet
+    const matchedTab = Object.entries(pathToTab).find(([path]) => location.pathname === path);
+    if (matchedTab) {
+      setActiveTab(matchedTab[1]);
+    }
+  }, [location.pathname]);
 
   const [loading, setLoading] = useState(true);
 
