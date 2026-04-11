@@ -5,22 +5,35 @@ export const themeStructure = {
         { id: 'hero', type: 'hero', defaultSettings: { alignment: 'center', textColor: '#ffffff' } },
         { id: 'features', type: 'features', defaultSettings: {} },
         { id: 'products', type: 'product-grid', defaultSettings: { title: 'New Arrivals', columns: 4 } },
+        { id: 'features-2', type: 'features', defaultSettings: {} },
         { id: 'footer', type: 'footer', defaultSettings: {} }
     ],
     elegant: [
         { id: 'hero', type: 'hero', defaultSettings: { alignment: 'left', textColor: '#1a1a1a' } },
+        { id: 'about', type: 'about', defaultSettings: {} },
+        { id: 'features', type: 'features', defaultSettings: {} },
         { id: 'products', type: 'product-grid', defaultSettings: { title: 'The Collection', columns: 3 } },
+        { id: 'features-2', type: 'features', defaultSettings: {} },
+        { id: 'sale', type: 'banner', defaultSettings: {} },
         { id: 'footer', type: 'footer', defaultSettings: {} }
     ],
     bold: [
         { id: 'hero', type: 'hero', defaultSettings: { alignment: 'center', textColor: '#ffffff' } },
+        { id: 'about', type: 'about', defaultSettings: {} },
         { id: 'features', type: 'features', defaultSettings: {} },
         { id: 'products', type: 'product-grid', defaultSettings: { title: 'Trending Now', columns: 4 } },
+        { id: 'banner', type: 'banner', defaultSettings: {} },
+        { id: 'trust-badges', type: 'features', defaultSettings: {} },
+        { id: 'newsletter', type: 'newsletter', defaultSettings: {} },
         { id: 'footer', type: 'footer', defaultSettings: {} }
     ],
     dark: [
         { id: 'hero', type: 'hero', defaultSettings: { alignment: 'center', textColor: '#ffffff', backgroundColor: '#111827' } },
+        { id: 'banner', type: 'banner', defaultSettings: {} },
+        { id: 'features', type: 'features', defaultSettings: {} },
         { id: 'products', type: 'product-grid', defaultSettings: { title: 'Elite Selection', columns: 4, backgroundColor: '#1f2937', textColor: '#ffffff' } },
+        { id: 'trust-badges', type: 'features', defaultSettings: {} },
+        { id: 'newsletter', type: 'newsletter', defaultSettings: {} },
         { id: 'footer', type: 'footer', defaultSettings: { backgroundColor: '#111827' } }
     ],
     gaming: [
@@ -31,7 +44,10 @@ export const themeStructure = {
     ],
     portfolio: [
         { id: 'hero', type: 'hero', defaultSettings: { alignment: 'center' } },
+        { id: 'features', type: 'features', defaultSettings: {} },
         { id: 'products', type: 'product-grid', defaultSettings: { title: 'Projects', columns: 3 } },
+        { id: 'features-2', type: 'features', defaultSettings: {} },
+        { id: 'cta', type: 'banner', defaultSettings: {} },
         { id: 'footer', type: 'footer', defaultSettings: {} }
     ],
     storefront: [
