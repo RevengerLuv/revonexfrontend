@@ -34,6 +34,11 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   const isPreviewMode = isPreview || !!storeId;
   const { cart, setCart, cartOpen, setCartOpen, removeFromCart, updateQuantity, cartTotal } = useCart();
 
+  // ── Builder live state (receives real-time edits from parent StoreBuilder via postMessage) ──
+  const [liveOverrides, setLiveOverrides] = useState(null);
+  const [liveGlobalStyles, setLiveGlobalStyles] = useState(null);
+  const [selectedSectionId, setSelectedSectionId] = useState(null);
+
   // State
   const [store, setStore] = useState(null);
   const [products, setProducts] = useState([]);
@@ -197,6 +202,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
       const section = e.target.closest('[data-builder-section]');
       if (section) {
         const sectionId = section.getAttribute('data-builder-section');
+        setSelectedSectionId(sectionId);
         window.parent.postMessage({
           type: 'SELECT_SECTION',
           payload: sectionId
@@ -204,6 +210,36 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
       }
     }
   };
+
+  // ── Listen for real-time design updates from parent StoreBuilder ──
+  useEffect(() => {
+    if (!isBuilder) return;
+
+    const handleBuilderMessage = (event) => {
+      const { type, payload } = event.data || {};
+
+      if (type === 'UPDATE_DESIGN' && payload) {
+        // Live overrides and global styles from the builder's PropertiesPanel
+        if (payload.overrides !== undefined) {
+          setLiveOverrides(payload.overrides);
+        }
+        if (payload.globalStyles !== undefined) {
+          setLiveGlobalStyles(payload.globalStyles);
+        }
+      }
+
+      if (type === 'HIGHLIGHT_SECTION') {
+        setSelectedSectionId(payload);
+      }
+
+      if (type === 'DESELECT_SECTION') {
+        setSelectedSectionId(null);
+      }
+    };
+
+    window.addEventListener('message', handleBuilderMessage);
+    return () => window.removeEventListener('message', handleBuilderMessage);
+  }, [isBuilder]);
 
   // Save wishlist to localStorage
   useEffect(() => {
@@ -410,11 +446,12 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
         recentlyViewed={recentlyViewed}
         setRecentlyViewed={setRecentlyViewed}
 
-        // Strict V2 Props
+        // Strict V2 Props — use live builder overrides when available, fall back to DB
         isBuilder={isBuilder}
         isPreview={isPreviewMode}
-        overrides={design?.overrides || {}}
-        globalStyles={design?.globalStyles || {}}
+        overrides={liveOverrides || design?.overrides || {}}
+        globalStyles={liveGlobalStyles || design?.globalStyles || {}}
+        selectedSectionId={selectedSectionId}
       />
     </div>
   );

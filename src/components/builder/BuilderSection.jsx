@@ -1,14 +1,27 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { createContext, useContext } from 'react';
+
+// ── Builder Context ──────────────────────────────────────────────────────────
+// Provides selectedSectionId to all BuilderSection instances without needing
+// to thread the prop through every template file.
+const BuilderContext = createContext({ selectedSectionId: null });
+
+export const BuilderProvider = ({ selectedSectionId, children }) => (
+  <BuilderContext.Provider value={{ selectedSectionId }}>
+    {children}
+  </BuilderContext.Provider>
+);
 
 const BuilderSection = ({
     id,
     type,
     isBuilder = false,
-    isSelected = false,
     children
 }) => {
+    // Skip wrapper entirely when not in builder mode
     if (!isBuilder) return children;
+
+    const { selectedSectionId } = useContext(BuilderContext);
+    const isSelected = selectedSectionId === id;
 
     const handleSelect = (e) => {
         e.preventDefault();
@@ -44,7 +57,7 @@ const BuilderSection = ({
             {/* Selection indicators */}
             {isSelected && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-500 text-white text-[10px] px-2 py-1 rounded shadow-lg z-50 whitespace-nowrap">
-                    Selecting {type}
+                    Editing: {type}
                 </div>
             )}
 

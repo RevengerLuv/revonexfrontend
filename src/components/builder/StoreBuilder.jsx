@@ -78,6 +78,23 @@ const StoreBuilder = ({ user, store, onExit }) => {
         }
     }, [design]);
 
+    // Sync selected section back to iframe for visual highlighting
+    useEffect(() => {
+        const iframe = document.getElementById('store-preview-frame');
+        if (iframe && iframe.contentWindow) {
+            if (selectedBlockId) {
+                iframe.contentWindow.postMessage({
+                    type: 'HIGHLIGHT_SECTION',
+                    payload: selectedBlockId
+                }, '*');
+            } else {
+                iframe.contentWindow.postMessage({
+                    type: 'DESELECT_SECTION'
+                }, '*');
+            }
+        }
+    }, [selectedBlockId]);
+
     // Listen for messages from iframe
 
     useEffect(() => {

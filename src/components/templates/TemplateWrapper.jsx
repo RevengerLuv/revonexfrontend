@@ -1,6 +1,7 @@
 // TemplateWrapper.jsx
 import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { BuilderProvider } from '../builder/BuilderSection';
 import ModernTemplate from './ModernTemplate';
 import ElegantTemplate from './ElegantTemplate';
 import BoldTemplate from './BoldTemplate';
@@ -70,7 +71,8 @@ const TemplateWrapper = ({
   // New strict V2 props
   overrides = {},
   isBuilder = false,
-  globalStyles = {}
+  globalStyles = {},
+  selectedSectionId = null
 }) => {
   const navigate = useNavigate();
   const { slug } = useParams();
@@ -178,7 +180,8 @@ const TemplateWrapper = ({
               setRecentlyViewed,
               overrides,
               isBuilder,
-              globalStyles
+              globalStyles,
+              selectedSectionId
             })
           }
         </div>
@@ -186,7 +189,7 @@ const TemplateWrapper = ({
     );
   }
 
-  return (
+  const templateContent = (
     <TemplateComponent
       store={store}
       products={products}
@@ -239,8 +242,21 @@ const TemplateWrapper = ({
       overrides={overrides}
       isBuilder={isBuilder}
       globalStyles={globalStyles}
+      selectedSectionId={selectedSectionId}
     />
   );
+
+  // Wrap in BuilderProvider when in builder mode so BuilderSection
+  // can read selectedSectionId via context (avoids modifying all templates)
+  if (isBuilder) {
+    return (
+      <BuilderProvider selectedSectionId={selectedSectionId}>
+        {templateContent}
+      </BuilderProvider>
+    );
+  }
+
+  return templateContent;
 };
 
 export default TemplateWrapper;

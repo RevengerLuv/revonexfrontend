@@ -244,7 +244,7 @@ const StoreNotFound = () => {
 
                     <a
 
-                        href="https://revonex-backend.onrender.com"
+                        href="https://revonex.store"
 
                         className="mt-8 inline-block text-purple-400 font-bold hover:text-purple-300 transition-colors border-b border-purple-400/30 pb-1"
 
@@ -264,7 +264,7 @@ const StoreNotFound = () => {
 
             <p className="absolute bottom-8 text-gray-600 text-sm tracking-widest uppercase">
 
-                Powered by Revonex Digital
+                Powered by Revonex
 
             </p>
 
