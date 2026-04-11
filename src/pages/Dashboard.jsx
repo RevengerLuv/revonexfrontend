@@ -1,6 +1,6 @@
 // ==================== DASHBOARD.JSX ====================
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 
 import { getStoreUrl } from '../utils/subdomain';
 
@@ -603,6 +603,8 @@ const Sidebar = ({
       icon: CreditCard,
 
       path: '/dashboard/vip-cards',
+
+      onClick: () => handleNavigation({ id: 'vip-cards', path: '/dashboard/vip-cards' })
 
     },
 
@@ -5445,20 +5447,31 @@ const Dashboard = ({ children }) => {
 
 
             {children ? renderChildren() : (
-              <Outlet context={{
-                selectedStore,
-                setSelectedStore,
-                stats,
-                orders,
-                analytics,
-                customers,
-                revenueData,
-                handleRefresh,
-                activeTab,
-                setActiveTab,
-                stores,
-                user
-              }} />
+              <Suspense fallback={
+                <div className="flex items-center justify-center min-h-[300px]">
+                  <div className="text-center">
+                    <div className="w-12 h-12 border-4 border-purple-600/20 rounded-full mx-auto relative">
+                      <div className="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
+                    </div>
+                    <p className="text-gray-400 mt-3 text-sm">Loading...</p>
+                  </div>
+                </div>
+              }>
+                <Outlet context={{
+                  selectedStore,
+                  setSelectedStore,
+                  stats,
+                  orders,
+                  analytics,
+                  customers,
+                  revenueData,
+                  handleRefresh,
+                  activeTab,
+                  setActiveTab,
+                  stores,
+                  user
+                }} />
+              </Suspense>
             )}
             {!children && !location.pathname.split('/').slice(2).filter(Boolean).length && renderContent()}
 

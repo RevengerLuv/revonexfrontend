@@ -167,7 +167,7 @@ const FundsManagerWrapper = () => {
 
 const EcommerceSettingsWrapper = () => {
   const { selectedStore } = useOutletContext();
-  return <EcommerceSettings store={selectedStore} />;
+  return <EcommerceSettings storeId={selectedStore?._id || selectedStore?.id} storeType={selectedStore?.storeType || 'physical'} />;
 };
 
 const FriendsPageWrapper = () => {
