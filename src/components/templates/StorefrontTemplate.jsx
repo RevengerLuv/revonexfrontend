@@ -24,6 +24,7 @@ import {
 
   DownloadCloud, CalendarDays, ShieldAlert, Layout
 } from 'lucide-react';
+import BuilderSection from '../builder/BuilderSection';
 
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
 
@@ -49,6 +50,9 @@ const StorefrontTemplate = ({
   setCartOpen,
   currency,
   setCurrency,
+  isBuilder = false,
+  overrides = {},
+  globalStyles = {},
   ...props
 }) => {
   // Use storeData as fallback for store (needed for CreateStore preview)
@@ -1707,10 +1711,19 @@ const StorefrontTemplate = ({
     }
   };
 
+  const getSectionData = (sectionId, type, fallback) => {
+      const override = overrides[sectionId];
+      return {
+          settings: override?.settings || fallback,
+          isVisible: override?.isVisible !== false
+      };
+  };
+
+  const dbGlobalStyles = store.storeDesign?.globalStyles || {};
   const globalStyle = {
-    '--primary': store.storeDesign?.globalStyles?.primaryColor || '#dc2626',
-    '--secondary': store.storeDesign?.globalStyles?.secondaryColor || '#4f46e5',
-    '--font-main': store.storeDesign?.globalStyles?.fontFamily || 'Inter',
+    '--primary': globalStyles?.primaryColor || dbGlobalStyles.primaryColor || '#dc2626',
+    '--secondary': globalStyles?.secondaryColor || dbGlobalStyles.secondaryColor || '#4f46e5',
+    '--font-main': globalStyles?.fontFamily || dbGlobalStyles.fontFamily || 'Inter',
   };
 
   return (
@@ -2153,7 +2166,16 @@ const StorefrontTemplate = ({
         </div>
       ) : (
         <>
-          <div id="home" className="relative min-h-[500px] bg-gradient-to-r from-red-500 via-orange-500 to-pink-500 overflow-hidden">
+          {(() => {
+            const { settings, isVisible } = getSectionData('hero', 'hero', {
+              title: store?.storeName?.toUpperCase() || 'ELEGANT STORE',
+              subtitle: store?.shortDescription || store?.description || 'Discover premium products with excellent service and secure delivery.',
+              buttonText: 'BROWSE PRODUCTS'
+            });
+            if (!isVisible && !isBuilder) return null;
+            return (
+              <BuilderSection id="hero" type="hero" isBuilder={isBuilder}>
+                <div id="home" className={`relative min-h-[500px] bg-gradient-to-r from-red-500 via-orange-500 to-pink-500 overflow-hidden ${!isVisible ? 'opacity-50 grayscale' : ''}`}>
 
             <div className="absolute inset-0">
 
@@ -2202,27 +2224,17 @@ const StorefrontTemplate = ({
                   transition={{ delay: 0.2 }}
 
                   className="text-5xl md:text-6xl font-black mb-6 leading-tight tracking-tight"
-
                 >
-
-                  {store?.storeName?.toUpperCase() || 'ELEGANT STORE'}
-
+                  {settings.title}
                 </motion.h1>
 
                 <motion.p
-
                   initial={{ opacity: 0, y: 20 }}
-
                   animate={{ opacity: 1, y: 0 }}
-
                   transition={{ delay: 0.4 }}
-
                   className="text-xl font-medium mb-8 max-w-xl mx-auto"
-
                 >
-
-                  {store?.shortDescription || store?.description || 'Discover premium products with excellent service and secure delivery.'}
-
+                  {settings.subtitle}
                 </motion.p>
 
                 <motion.div
@@ -2242,11 +2254,8 @@ const StorefrontTemplate = ({
                     onClick={() => setSelectedCategory('All')}
 
                     className="px-8 py-4 bg-white text-red-600 rounded-full font-black text-lg hover:scale-105 transform transition-all shadow-2xl"
-
                   >
-
-                    BROWSE PRODUCTS
-
+                    {settings.buttonText}
                   </button>
 
                   <button
@@ -2267,15 +2276,21 @@ const StorefrontTemplate = ({
 
             </div>
 
-          </div>
-
-
+            </div>
+              </BuilderSection>
+            );
+          })()}
 
           {/* Long Description Section */}
 
-          {store?.description && (
-
-            <div id="about" className="py-16 bg-white">
+          {(() => {
+            const { settings, isVisible } = getSectionData('about', 'text', {
+              content: store?.description || 'About Our Store'
+            });
+            if (!isVisible && !isBuilder) return null;
+            return (
+              <BuilderSection id="about" type="text" isBuilder={isBuilder}>
+                <div id="about" className={`py-16 bg-white ${!isVisible ? 'opacity-50 grayscale' : ''}`}>
 
               <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -2285,17 +2300,14 @@ const StorefrontTemplate = ({
 
                   <p className="text-lg text-gray-700 leading-relaxed whitespace-pre-line">
 
-                    {store.description}
-
+                    {settings.content}
                   </p>
-
                 </div>
-
               </div>
-
             </div>
-
-          )}
+            </BuilderSection>
+            );
+          })()}
 
 
 
@@ -2363,11 +2375,14 @@ const StorefrontTemplate = ({
 
           </div>
 
-
-
           {/* Categories */}
 
-          <div id="categories" className="py-16 bg-white">
+          {(() => {
+            const { settings, isVisible } = getSectionData('categories', 'categories', {});
+            if (!isVisible && !isBuilder) return null;
+            return (
+              <BuilderSection id="categories" type="categories" isBuilder={isBuilder}>
+                <div id="categories" className={`py-16 bg-white ${!isVisible ? 'opacity-50 grayscale' : ''}`}>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -2434,16 +2449,22 @@ const StorefrontTemplate = ({
                 ))}
 
               </div>
-
             </div>
-
           </div>
+          </BuilderSection>
+          );
+        })()}
 
 
 
           {/* Products Grid */}
 
-          <div id="shop" className="py-16 bg-gradient-to-b from-gray-50 to-white">
+          {(() => {
+            const { settings, isVisible } = getSectionData('products', 'product-grid', { title: 'FEATURED PRODUCTS' });
+            if (!isVisible && !isBuilder) return null;
+            return (
+              <BuilderSection id="products" type="product-grid" isBuilder={isBuilder}>
+                <div id="shop" className={`py-16 bg-gradient-to-b from-gray-50 to-white ${!isVisible ? 'opacity-50 grayscale' : ''}`}>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -2451,8 +2472,7 @@ const StorefrontTemplate = ({
 
                 <div>
 
-                  <h2 className="text-4xl font-black mb-2">FEATURED PRODUCTS</h2>
-
+                  <h2 className="text-4xl font-black mb-2">{settings.title}</h2>
                   <p className="text-gray-600 text-lg">Top picks this week</p>
 
                 </div>
@@ -2820,14 +2840,21 @@ const StorefrontTemplate = ({
               )}
 
             </div>
-
           </div>
+          </BuilderSection>
+          );
+        })()}
 
 
 
           {/* Services */}
 
-          <div className="py-20 bg-gradient-to-r from-gray-900 to-black text-white">
+          {(() => {
+            const { settings, isVisible } = getSectionData('features', 'features', {});
+            if (!isVisible && !isBuilder) return null;
+            return (
+              <BuilderSection id="features" type="features" isBuilder={isBuilder}>
+                <div className={`py-20 bg-gradient-to-r from-gray-900 to-black text-white ${!isVisible ? 'opacity-50 grayscale' : ''}`}>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -2924,14 +2951,20 @@ const StorefrontTemplate = ({
               </div>
 
             </div>
-
           </div>
+          </BuilderSection>
+          );
+        })()}
         </>
       )}
 
       {/* Footer */}
-
-      <footer className="bg-black text-white py-16">
+      {(() => {
+        const { settings, isVisible } = getSectionData('footer', 'footer', {});
+        if (!isVisible && !isBuilder) return null;
+        return (
+          <BuilderSection id="footer" type="footer" isBuilder={isBuilder}>
+            <footer className={`bg-black text-white py-16 ${!isVisible ? 'opacity-50 grayscale' : ''}`}>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -3122,6 +3155,9 @@ const StorefrontTemplate = ({
         </div>
 
       </footer>
+      </BuilderSection>
+      );
+    })()}
 
 
 

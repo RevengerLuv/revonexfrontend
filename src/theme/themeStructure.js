@@ -33,6 +33,14 @@ export const themeStructure = {
         { id: 'hero', type: 'hero', defaultSettings: { alignment: 'center' } },
         { id: 'products', type: 'product-grid', defaultSettings: { title: 'Projects', columns: 3 } },
         { id: 'footer', type: 'footer', defaultSettings: {} }
+    ],
+    storefront: [
+        { id: 'hero', type: 'hero', defaultSettings: { alignment: 'center', textColor: '#ffffff' } },
+        { id: 'about', type: 'text', defaultSettings: { content: 'About Our Store' } },
+        { id: 'categories', type: 'categories', defaultSettings: {} },
+        { id: 'products', type: 'product-grid', defaultSettings: { title: 'Featured Products', columns: 4 } },
+        { id: 'features', type: 'features', defaultSettings: {} },
+        { id: 'footer', type: 'footer', defaultSettings: {} }
     ]
 };
 
