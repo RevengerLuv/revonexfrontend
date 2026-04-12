@@ -149,7 +149,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'https://revonex.store'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${imagePath}`;
 
 };
 
@@ -2911,7 +2911,7 @@ const Dashboard = ({ children }) => {
       '/dashboard/customers': 'all-customers',
       '/dashboard/inventory': 'inventory'
     };
-    
+
     // Find matching tab or stay current if it's a sub-route handled by Outlet
     const matchedTab = Object.entries(pathToTab).find(([path]) => location.pathname === path);
     if (matchedTab) {
@@ -4050,7 +4050,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `https://revonex-backend.onrender.com/dashboard`;
+        window.location.href = `http://localhost:5000/dashboard`;
 
         return null;
 

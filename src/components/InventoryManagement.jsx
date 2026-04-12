@@ -16,7 +16,7 @@ import {
 
 } from 'lucide-react';
 
-import axios from 'axios';
+import api from '../services/api';
 
 import { toast } from 'react-hot-toast';
 
@@ -94,12 +94,8 @@ const InventoryManagement = ({ store }) => {
 
       const token = localStorage.getItem('token');
 
-      const response = await axios.get(
-
-        `https://revonex.store/api/products/store/${store._id}`,
-
-        { headers: { Authorization: `Bearer ${token}` } }
-
+      const response = await api.get(
+        `/api/products/store/${store._id}`
       );
 
 
@@ -192,12 +188,8 @@ const InventoryManagement = ({ store }) => {
 
       const token = localStorage.getItem('token');
 
-      const response = await axios.get(
-
-        `https://revonex.store/api/products/${productId}/inventory`,
-
-        { headers: { Authorization: `Bearer ${token}` } }
-
+      const response = await api.get(
+        `/api/products/${productId}/inventory`
       );
 
 
@@ -282,14 +274,9 @@ const InventoryManagement = ({ store }) => {
 
 
 
-        const response = await axios.post(
-
-          `https://revonex.store/api/products/${selectedProduct._id}/inventory`,
-
-          { items },
-
-          { headers: { Authorization: `Bearer ${token}` } }
-
+        const response = await api.post(
+          `/api/products/${selectedProduct._id}/inventory`,
+          { items }
         );
 
 
@@ -334,14 +321,9 @@ const InventoryManagement = ({ store }) => {
 
         const token = localStorage.getItem('token');
 
-        const response = await axios.post(
-
-          `https://revonex.store/api/products/${selectedProduct._id}/inventory`,
-
-          { items: [singleItem] },
-
-          { headers: { Authorization: `Bearer ${token}` } }
-
+        const response = await api.post(
+          `/api/products/${selectedProduct._id}/inventory`,
+          { items: [singleItem] }
         );
 
 
@@ -394,29 +376,16 @@ const InventoryManagement = ({ store }) => {
 
       const token = localStorage.getItem('token');
 
-      const response = await axios.post(
-
-        `https://revonex.store/api/products/${selectedProduct._id}/inventory/upload`,
-
-        formData,
-
-        {
-
-          headers: {
-
-            'Authorization': `Bearer ${token}`
-
-          }
-
-        }
-
+      const response = await api.post(
+        `/api/products/${selectedProduct._id}/inventory/upload`,
+        formData
       );
 
 
 
       if (response.data.success) {
 
-        const fullUrl = `https://revonex.store${response.data.fileUrl}`;
+        const fullUrl = `${api.defaults.baseURL}${response.data.fileUrl}`;
 
         setSingleItem(prev => ({
 
@@ -662,12 +631,8 @@ const InventoryManagement = ({ store }) => {
 
       const token = localStorage.getItem('token');
 
-      const response = await axios.delete(
-
-        `https://revonex.store/api/products/${selectedProduct._id}/inventory/${itemId}`,
-
-        { headers: { Authorization: `Bearer ${token}` } }
-
+      const response = await api.delete(
+        `/api/products/${selectedProduct._id}/inventory/${itemId}`
       );
 
 
@@ -1222,61 +1187,34 @@ const InventoryManagement = ({ store }) => {
                                 <div className="mt-2 flex flex-wrap gap-2">
 
                                   {item.photoUrl && (
-
                                     <a
-
-                                      href={item.photoUrl.startsWith('http') ? item.photoUrl : `https://revonex.store${item.photoUrl}`}
-
+                                      href={item.photoUrl.startsWith('http') ? item.photoUrl : `${api.defaults.baseURL}${item.photoUrl}`}
                                       target="_blank"
-
                                       rel="noopener noreferrer"
-
                                       className="group relative"
-
                                     >
-
                                       <img
-
-                                        src={item.photoUrl.startsWith('http') ? item.photoUrl : `https://revonex.store${item.photoUrl}`}
-
+                                        src={item.photoUrl.startsWith('http') ? item.photoUrl : `${api.defaults.baseURL}${item.photoUrl}`}
                                         alt="Thumbnail"
-
                                         className="w-10 h-10 object-cover rounded border border-gray-700 hover:border-purple-500 transition-colors"
-
                                       />
-
                                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity rounded">
-
                                         <Eye className="w-4 h-4 text-white" />
-
                                       </div>
-
                                     </a>
-
                                   )}
 
                                   {item.fileUrl && (
-
                                     <a
-
-                                      href={item.fileUrl.startsWith('http') ? item.fileUrl : `https://revonex.store${item.fileUrl}`}
-
+                                      href={item.fileUrl.startsWith('http') ? item.fileUrl : `${api.defaults.baseURL}${item.fileUrl}`}
                                       target="_blank"
-
                                       rel="noopener noreferrer"
-
                                       className="p-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-lg flex items-center gap-2 text-xs transition-colors"
-
                                       title="Download Attachment"
-
                                     >
-
                                       <Download className="w-3 h-3" />
-
                                       File
-
                                     </a>
-
                                   )}
 
                                 </div>
@@ -1747,17 +1685,11 @@ const InventoryManagement = ({ store }) => {
                       </div>
 
                       {singleItem.photoUrl && (
-
                         <img
-
-                          src={singleItem.photoUrl.startsWith('http') ? singleItem.photoUrl : `https://revonex.store${singleItem.photoUrl}`}
-
+                          src={singleItem.photoUrl.startsWith('http') ? singleItem.photoUrl : `${api.defaults.baseURL}${singleItem.photoUrl}`}
                           alt="Preview"
-
                           className="mt-2 w-full h-20 object-cover rounded-lg border border-gray-700"
-
                         />
-
                       )}
 
                     </div>

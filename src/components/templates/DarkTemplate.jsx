@@ -249,8 +249,8 @@ const DarkTheme = ({
   const getSectionData = (id, type, defaultSettings = {}) => {
     const sectionOverride = overrides?.[id] || {};
     return {
-      settings: { ...defaultSettings, ...sectionOverride },
-      isVisible: sectionOverride.hidden !== true
+      settings: { ...defaultSettings, ...(sectionOverride.settings || {}) },
+      isVisible: sectionOverride.isVisible !== false
     };
   };
 

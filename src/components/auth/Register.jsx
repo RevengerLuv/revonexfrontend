@@ -171,8 +171,8 @@ const Register = () => {
 
   const handleGoogleLogin = async () => {
     setLoading(true);
-    const backendUrl = process.env.REACT_APP_API_URL || 'https://revonex.store';
-    
+    const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
     try {
       for (let i = 0; i < 5; i++) {
         try {
@@ -182,15 +182,15 @@ const Register = () => {
             try {
               JSON.parse(text);
               break;
-            } catch (e) {}
+            } catch (e) { }
           }
-        } catch (e) {}
+        } catch (e) { }
         await new Promise(r => setTimeout(r, 2000));
       }
     } catch (error) {
       console.log('Backend wake up error:', error);
     }
-    
+
     window.location.href = `${backendUrl.replace(/\/+$/, '')}/api/auth/google`;
   };
 

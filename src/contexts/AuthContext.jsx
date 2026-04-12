@@ -1,393 +1,785 @@
-// src/contexts/AuthContext.jsx - SIMPLIFIED WORKING VERSION
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import api from '../services/api';
-
-const AuthContext = createContext({});
-
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [authError, setAuthError] = useState(null);
-
-  // Simple storage that always works
-  const storage = {
-    setItem: (key, value) => {
-      try {
-        // Store in multiple places
-        localStorage.setItem(key, value);
-
-        // Also store in sessionStorage as backup
-        sessionStorage.setItem(key, value);
-
-        // And in a global variable as fallback
-        if (typeof window !== 'undefined') {
-          window[`__auth_${key}`] = value;
-        }
-
-        return true;
-      } catch (e) {
-        console.log('Storage error, using fallback:', e);
-
-        // Use global variable as last resort
-        if (typeof window !== 'undefined') {
-          window[`__auth_${key}`] = value;
-        }
-
-        return false;
-      }
-    },
-
-    getItem: (key) => {
-      try {
-        // Try localStorage first
-        let value = localStorage.getItem(key);
-
-        // If not found, try sessionStorage
-        if (!value) {
-          value = sessionStorage.getItem(key);
-        }
-
-        // If still not found, try global variable
-        if (!value && typeof window !== 'undefined') {
-          value = window[`__auth_${key}`];
-        }
-
-        return value;
-      } catch (e) {
-        console.log('Storage read error, using fallback:', e);
-
-        // Fallback to global variable
-        if (typeof window !== 'undefined') {
-          return window[`__auth_${key}`];
-        }
-
-        return null;
-      }
-    },
-
-    removeItem: (key) => {
-      try {
-        localStorage.removeItem(key);
-        sessionStorage.removeItem(key);
-
-        if (typeof window !== 'undefined') {
-          delete window[`__auth_${key}`];
-        }
-      } catch (e) {
-        console.log('Storage remove error:', e);
-      }
-    }
-  };
-
-  useEffect(() => {
-    // Simple delay to ensure everything is loaded
-    const timer = setTimeout(() => {
-      checkAuth();
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const login = async (email, password) => {
-    try {
-      console.log('🔐 Login attempt for:', email);
-
-      // Use the test endpoint first to ensure connection
-      let response;
-      try {
-        response = await api.post('/api/auth/login', { email, password });
-      } catch (apiError) {
-        // Try debug endpoint
-        console.log('Trying debug endpoint...');
-        response = await api.post('/api/auth/debug-login', { email, password });
-      }
-
-      console.log('Login response received:', response);
-
-      // Extract token and user data
-      const responseData = response.data || response;
-      const token = responseData.token || responseData.accessToken;
-      let userData = responseData.user || responseData;
-
-      if (!token) {
-        // Try to get specific error from backend
-        const backendError = responseData.error || responseData.message;
-        throw new Error(backendError || 'No token received from server');
-      }
-
-
-      if (!userData || !userData.email) {
-        userData = {
-          id: 'temp-id-' + Date.now(),
-          name: email.split('@')[0],
-          email: email,
-          role: 'user',
-          subscription: {
-            plan: 'free',
-            planName: 'Free',
-            price: 0,
-            status: 'active'
-          }
-        };
-      }
-
-      // Store in multiple places
-      storage.setItem('token', token);
-      storage.setItem('user', JSON.stringify(userData));
-
-      // Also set in memory
-      window.__auth_token = token;
-      window.__auth_user = userData;
-
-      // Verify storage worked
-      const storedToken = storage.getItem('token');
-      console.log('✅ Token stored successfully:', storedToken ? 'YES' : 'NO');
-
-      // Update state
-      setUser(userData);
-      setAuthError(null);
-
-      // Force update headers
-      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-
-      console.log('✅ Login successful');
-      return { success: true, user: userData };
-
-    } catch (error) {
-      console.error('❌ Login error:', error);
-
-      const errorMessage = error.response?.data?.error ||
-        error.response?.data?.message ||
-        error.message ||
-        'Login failed';
-
-      setAuthError(errorMessage);
-      return { success: false, error: errorMessage };
-    }
-  };
-  const decodeToken = (token) => {
-    if (!token) return null;
-
-    try {
-      // JWT tokens have 3 parts separated by dots
-      const parts = token.split('.');
-      if (parts.length !== 3) {
-        console.log('⚠️ Token is not a valid JWT format');
-        return null;
-      }
-
-      // Decode the payload (middle part)
-      const payload = JSON.parse(atob(parts[1]));
-      console.log('🔓 Decoded token payload:', payload);
-
-      // Check expiration
-      const currentTime = Math.floor(Date.now() / 1000);
-      if (payload.exp && payload.exp < currentTime) {
-        console.log('⏰ Token expired!');
-        console.log('   Expires at:', new Date(payload.exp * 1000).toLocaleString());
-        console.log('   Current time:', new Date().toLocaleString());
-        return null;
-      }
-
-      return payload;
-    } catch (error) {
-      console.error('❌ Error decoding token:', error);
-      return null;
-    }
-  };
-  const checkAuth = () => {
-    console.log('🔍 Checking authentication...');
-
-    // Get token from any available source
-    const token = storage.getItem('token') || window.__auth_token;
-    const userStr = storage.getItem('user') || window.__auth_user;
-
-    console.log('Token found:', token ? 'YES' : 'NO');
-    console.log('User found:', userStr ? 'YES' : 'NO');
-
-    // DECODE AND DEBUG TOKEN
-    if (token) {
-      console.log('🔑 Token first 30 chars:', token.substring(0, 30) + '...');
-      decodeToken(token);
-    }
-
-    if (!token) {
-      console.log('No token found, requiring login');
-      setUser(null);
-      setAuthError('Please login to continue');
-      setLoading(false);
-      return;
-    }
-    // Set authorization header
-    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-
-    // If we have user data, use it immediately
-    if (userStr) {
-      try {
-        const userData = typeof userStr === 'string' ? JSON.parse(userStr) : userStr;
-        console.log('User data available:', userData.email);
-        setUser(userData);
-        setAuthError(null);
-      } catch (e) {
-        console.error('Error parsing user data:', e);
-        setUser(null);
-        setAuthError('Session expired');
-      }
-    }
-
-    // Try to verify with backend (but don't wait for it)
-    // Try to verify with backend (but don't wait for it)
-    const verifyWithBackend = async () => {
-      try {
-        console.log('🔐 Verifying with backend...');
-
-        // First check if we have a valid token
-        if (!token) {
-          console.log('❌ No token available for verification');
-          setAuthError('Please login to continue');
-          setUser(null);
-          setLoading(false);
-          return;
-        }
-
-        // Try initial verification
-        try {
-          console.log('📤 Sending token:', token.substring(0, 30) + '...');
-          const response = await api.get('/api/auth/me');
-          const responseData = response.data || response;
-          let userData = responseData.user || responseData;
-
-          if (userData?.email) {
-            console.log('✅ Backend verification successful:', userData.email);
-            setUser(userData);
-            storage.setItem('user', JSON.stringify(userData));
-            window.__auth_user = userData;
-            setAuthError(null);
-            setLoading(false);
-            return;
-          }
-        } catch (initialError) {
-          console.error('Initial verification failed:', initialError);
-
-          // Handle 401/403 errors with token refresh
-          if (initialError.status === 401 || initialError.status === 403 || initialError.response?.status === 401 || initialError.response?.status === 403) {
-            try {
-              console.log('🔄 Attempting token refresh...');
-              const refreshResponse = await api.post('/api/auth/refresh-token', {
-                refreshToken: token
-              });
-
-              const refreshData = refreshResponse.data || refreshResponse;
-              if (refreshData.token || refreshData.accessToken) {
-                console.log('✅ Token refreshed successfully');
-                const newToken = refreshData.token || refreshData.accessToken;
-                storage.setItem('token', newToken);
-                window.__auth_token = newToken;
-                api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
-
-                // Retry verification with new token
-                const retryResponse = await api.get('/api/auth/me');
-                const retryData = retryResponse.data || retryResponse;
-                const retryUserData = retryData.user || retryData;
-
-                if (retryUserData?.email) {
-                  console.log('✅ Re-verification successful:', retryUserData.email);
-                  setUser(retryUserData);
-                  storage.setItem('user', JSON.stringify(retryUserData));
-                  setAuthError(null);
-                  setLoading(false);
-                  return;
-                }
-              }
-            } catch (refreshError) {
-              console.error('❌ Token refresh failed:', refreshError);
-            }
-          }
-
-          // If we get here, all attempts failed
-          console.log('🗑️ Clearing invalid token');
-          storage.removeItem('token');
-          delete window.__auth_token;
-
-          setAuthError(
-            initialError.response?.status === 401 ? 'Session expired. Please login again.' :
-              initialError.response?.status === 403 ? 'Access denied. Please login again.' :
-                'Unable to verify session. Please login again.'
-          );
-
-          setUser(null);
-        }
-      } catch (error) {
-        console.error('❌ Verification process failed:', error);
-        setAuthError('Connection error. Please try again.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    verifyWithBackend();
-  };
-
-  const logout = () => {
-    console.log('👋 Logging out...');
-
-    // Clear all storage
-    storage.removeItem('token');
-    storage.removeItem('user');
-
-    // Clear global variables
-    if (typeof window !== 'undefined') {
-      delete window.__auth_token;
-      delete window.__auth_user;
-    }
-
-    // Clear API headers
-    delete api.defaults.headers.common['Authorization'];
-
-    setUser(null);
-    setAuthError(null);
-  };
-
-  const updateUser = (updatedUserData) => {
-    const mergedUser = user ? { ...user, ...updatedUserData } : updatedUserData;
-    setUser(mergedUser);
-    storage.setItem('user', JSON.stringify(mergedUser));
-
-    if (typeof window !== 'undefined') {
-      window.__auth_user = mergedUser;
-    }
-  };
-
-  // Simple computed values
-  const isAdmin = user && (user.role === 'admin' || user.role === 'owner');
-  const isOwner = user && user.role === 'owner';
-  const isStoreOwner = user && (user.role === 'store_owner' || user.role === 'owner');
-  const isAuthenticated = !!user;
-
-  return (
-    <AuthContext.Provider value={{
-      user,
-      loading,
-      authError,
-      login,
-      logout,
-      checkAuth,
-      updateUser,
-      isAdmin,
-      isOwner,
-      isStoreOwner,
-      isAuthenticated,
-      clearAuthError: () => setAuthError(null)
-    }}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+// src/contexts/AuthContext.jsx - SIMPLIFIED WORKING VERSION
+
+import React, { createContext, useState, useContext, useEffect } from 'react';
+
+import api from '../services/api';
+
+
+
+const AuthContext = createContext({});
+
+
+
+export const AuthProvider = ({ children }) => {
+
+  const [user, setUser] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+
+  const [authError, setAuthError] = useState(null);
+
+
+
+  // Simple storage that always works
+
+  const storage = {
+
+    setItem: (key, value) => {
+
+      try {
+
+        // Store in multiple places
+
+        localStorage.setItem(key, value);
+
+
+
+        // Also store in sessionStorage as backup
+
+        sessionStorage.setItem(key, value);
+
+
+
+        // And in a global variable as fallback
+
+        if (typeof window !== 'undefined') {
+
+          window[`__auth_${key}`] = value;
+
+        }
+
+
+
+        return true;
+
+      } catch (e) {
+
+        console.log('Storage error, using fallback:', e);
+
+
+
+        // Use global variable as last resort
+
+        if (typeof window !== 'undefined') {
+
+          window[`__auth_${key}`] = value;
+
+        }
+
+
+
+        return false;
+
+      }
+
+    },
+
+
+
+    getItem: (key) => {
+
+      try {
+
+        // Try localStorage first
+
+        let value = localStorage.getItem(key);
+
+
+
+        // If not found, try sessionStorage
+
+        if (!value) {
+
+          value = sessionStorage.getItem(key);
+
+        }
+
+
+
+        // If still not found, try global variable
+
+        if (!value && typeof window !== 'undefined') {
+
+          value = window[`__auth_${key}`];
+
+        }
+
+
+
+        return value;
+
+      } catch (e) {
+
+        console.log('Storage read error, using fallback:', e);
+
+
+
+        // Fallback to global variable
+
+        if (typeof window !== 'undefined') {
+
+          return window[`__auth_${key}`];
+
+        }
+
+
+
+        return null;
+
+      }
+
+    },
+
+
+
+    removeItem: (key) => {
+
+      try {
+
+        localStorage.removeItem(key);
+
+        sessionStorage.removeItem(key);
+
+
+
+        if (typeof window !== 'undefined') {
+
+          delete window[`__auth_${key}`];
+
+        }
+
+      } catch (e) {
+
+        console.log('Storage remove error:', e);
+
+      }
+
+    }
+
+  };
+
+
+
+  useEffect(() => {
+
+    // Simple delay to ensure everything is loaded
+
+    const timer = setTimeout(() => {
+
+      checkAuth();
+
+    }, 300);
+
+
+
+    return () => clearTimeout(timer);
+
+  }, []);
+
+
+
+  const login = async (email, password) => {
+
+    try {
+
+      console.log('🔐 Login attempt for:', email);
+
+
+
+      // Use the test endpoint first to ensure connection
+
+      let response;
+
+      try {
+
+        response = await api.post('/api/auth/login', { email, password });
+
+      } catch (apiError) {
+
+        // Try debug endpoint
+
+        console.log('Trying debug endpoint...');
+
+        response = await api.post('/api/auth/debug-login', { email, password });
+
+      }
+
+
+
+      console.log('Login response received:', response);
+
+
+
+      // Extract token and user data
+
+      const responseData = response.data || response;
+
+      const token = responseData.token || responseData.accessToken;
+
+      let userData = responseData.user || responseData;
+
+
+
+      if (!token) {
+
+        // Try to get specific error from backend
+
+        const backendError = responseData.error || responseData.message;
+
+        throw new Error(backendError || 'No token received from server');
+
+      }
+
+
+
+
+
+      if (!userData || !userData.email) {
+
+        userData = {
+
+          id: 'temp-id-' + Date.now(),
+
+          name: email.split('@')[0],
+
+          email: email,
+
+          role: 'user',
+
+          subscription: {
+
+            plan: 'free',
+
+            planName: 'Free',
+
+            price: 0,
+
+            status: 'active'
+
+          }
+
+        };
+
+      }
+
+
+
+      // Store in multiple places
+
+      storage.setItem('token', token);
+
+      storage.setItem('user', JSON.stringify(userData));
+
+
+
+      // Also set in memory
+
+      window.__auth_token = token;
+
+      window.__auth_user = userData;
+
+
+
+      // Verify storage worked
+
+      const storedToken = storage.getItem('token');
+
+      console.log('✅ Token stored successfully:', storedToken ? 'YES' : 'NO');
+
+
+
+      // Update state
+
+      setUser(userData);
+
+      setAuthError(null);
+
+
+
+      // Force update headers
+
+      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+
+
+      console.log('✅ Login successful');
+
+      return { success: true, user: userData };
+
+
+
+    } catch (error) {
+
+      console.error('❌ Login error:', error);
+
+
+
+      const errorMessage = error.response?.data?.error ||
+
+        error.response?.data?.message ||
+
+        error.message ||
+
+        'Login failed';
+
+
+
+      setAuthError(errorMessage);
+
+      return { success: false, error: errorMessage };
+
+    }
+
+  };
+
+  const decodeToken = (token) => {
+
+    if (!token) return null;
+
+
+
+    try {
+
+      // JWT tokens have 3 parts separated by dots
+
+      const parts = token.split('.');
+
+      if (parts.length !== 3) {
+
+        console.log('⚠️ Token is not a valid JWT format');
+
+        return null;
+
+      }
+
+
+
+      // Decode the payload (middle part)
+
+      const payload = JSON.parse(atob(parts[1]));
+
+      console.log('🔓 Decoded token payload:', payload);
+
+
+
+      // Check expiration
+
+      const currentTime = Math.floor(Date.now() / 1000);
+
+      if (payload.exp && payload.exp < currentTime) {
+
+        console.log('⏰ Token expired!');
+
+        console.log('   Expires at:', new Date(payload.exp * 1000).toLocaleString());
+
+        console.log('   Current time:', new Date().toLocaleString());
+
+        return null;
+
+      }
+
+
+
+      return payload;
+
+    } catch (error) {
+
+      console.error('❌ Error decoding token:', error);
+
+      return null;
+
+    }
+
+  };
+
+  const checkAuth = () => {
+
+    console.log('🔍 Checking authentication...');
+
+
+
+    // Get token from any available source
+
+    const token = storage.getItem('token') || window.__auth_token;
+
+    const userStr = storage.getItem('user') || window.__auth_user;
+
+
+
+    console.log('Token found:', token ? 'YES' : 'NO');
+
+    console.log('User found:', userStr ? 'YES' : 'NO');
+
+
+
+    // DECODE AND DEBUG TOKEN
+
+    if (token) {
+
+      console.log('🔑 Token first 30 chars:', token.substring(0, 30) + '...');
+
+      decodeToken(token);
+
+    }
+
+
+
+    if (!token) {
+
+      console.log('No token found, requiring login');
+
+      setUser(null);
+
+      setAuthError('Please login to continue');
+
+      setLoading(false);
+
+      return;
+
+    }
+
+    // Set authorization header
+
+    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+
+
+    // If we have user data, use it immediately
+
+    if (userStr) {
+
+      try {
+
+        const userData = typeof userStr === 'string' ? JSON.parse(userStr) : userStr;
+
+        console.log('User data available:', userData.email);
+
+        setUser(userData);
+
+        setAuthError(null);
+
+      } catch (e) {
+
+        console.error('Error parsing user data:', e);
+
+        setUser(null);
+
+        setAuthError('Session expired');
+
+      }
+
+    }
+
+
+
+    // Try to verify with backend (but don't wait for it)
+
+    // Try to verify with backend (but don't wait for it)
+
+    const verifyWithBackend = async () => {
+
+      try {
+
+        console.log('🔐 Verifying with backend...');
+
+
+
+        // First check if we have a valid token
+
+        if (!token) {
+
+          console.log('❌ No token available for verification');
+
+          setAuthError('Please login to continue');
+
+          setUser(null);
+
+          setLoading(false);
+
+          return;
+
+        }
+
+
+
+        // Try initial verification
+
+        try {
+
+          console.log('📤 Sending token:', token.substring(0, 30) + '...');
+
+          const response = await api.get('/api/auth/me');
+
+          const responseData = response.data || response;
+
+          let userData = responseData.user || responseData;
+
+
+
+          if (userData?.email) {
+
+            console.log('✅ Backend verification successful:', userData.email);
+
+            setUser(userData);
+
+            storage.setItem('user', JSON.stringify(userData));
+
+            window.__auth_user = userData;
+
+            setAuthError(null);
+
+            setLoading(false);
+
+            return;
+
+          }
+
+        } catch (initialError) {
+
+          console.error('Initial verification failed:', initialError);
+
+
+
+          // Handle 401/403 errors with token refresh
+
+          if (initialError.status === 401 || initialError.status === 403 || initialError.response?.status === 401 || initialError.response?.status === 403) {
+
+            try {
+
+              console.log('🔄 Attempting token refresh...');
+
+              const refreshResponse = await api.post('/api/auth/refresh-token', {
+
+                refreshToken: token
+
+              });
+
+
+
+              const refreshData = refreshResponse.data || refreshResponse;
+
+              if (refreshData.token || refreshData.accessToken) {
+
+                console.log('✅ Token refreshed successfully');
+
+                const newToken = refreshData.token || refreshData.accessToken;
+
+                storage.setItem('token', newToken);
+
+                window.__auth_token = newToken;
+
+                api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+
+
+
+                // Retry verification with new token
+
+                const retryResponse = await api.get('/api/auth/me');
+
+                const retryData = retryResponse.data || retryResponse;
+
+                const retryUserData = retryData.user || retryData;
+
+
+
+                if (retryUserData?.email) {
+
+                  console.log('✅ Re-verification successful:', retryUserData.email);
+
+                  setUser(retryUserData);
+
+                  storage.setItem('user', JSON.stringify(retryUserData));
+
+                  setAuthError(null);
+
+                  setLoading(false);
+
+                  return;
+
+                }
+
+              }
+
+            } catch (refreshError) {
+
+              console.error('❌ Token refresh failed:', refreshError);
+
+            }
+
+          }
+
+
+
+          // If we get here, all attempts failed
+
+          console.log('🗑️ Clearing invalid token');
+
+          storage.removeItem('token');
+
+          delete window.__auth_token;
+
+
+
+          setAuthError(
+
+            initialError.response?.status === 401 ? 'Session expired. Please login again.' :
+
+              initialError.response?.status === 403 ? 'Access denied. Please login again.' :
+
+                'Unable to verify session. Please login again.'
+
+          );
+
+
+
+          setUser(null);
+
+        }
+
+      } catch (error) {
+
+        console.error('❌ Verification process failed:', error);
+
+        setAuthError('Connection error. Please try again.');
+
+      } finally {
+
+        setLoading(false);
+
+      }
+
+    };
+
+
+
+    verifyWithBackend();
+
+  };
+
+
+
+  const logout = () => {
+
+    console.log('👋 Logging out...');
+
+
+
+    // Clear all storage
+
+    storage.removeItem('token');
+
+    storage.removeItem('user');
+
+
+
+    // Clear global variables
+
+    if (typeof window !== 'undefined') {
+
+      delete window.__auth_token;
+
+      delete window.__auth_user;
+
+    }
+
+
+
+    // Clear API headers
+
+    delete api.defaults.headers.common['Authorization'];
+
+
+
+    setUser(null);
+
+    setAuthError(null);
+
+  };
+
+
+
+  const updateUser = (updatedUserData) => {
+
+    const mergedUser = user ? { ...user, ...updatedUserData } : updatedUserData;
+
+    setUser(mergedUser);
+
+    storage.setItem('user', JSON.stringify(mergedUser));
+
+
+
+    if (typeof window !== 'undefined') {
+
+      window.__auth_user = mergedUser;
+
+    }
+
+  };
+
+
+
+  // Simple computed values
+
+  const isAdmin = user && (user.role === 'admin' || user.role === 'owner');
+
+  const isOwner = user && user.role === 'owner';
+
+  const isStoreOwner = user && (user.role === 'store_owner' || user.role === 'owner');
+
+  const isAuthenticated = !!user;
+
+
+
+  return (
+
+    <AuthContext.Provider value={{
+
+      user,
+
+      loading,
+
+      authError,
+
+      login,
+
+      logout,
+
+      checkAuth,
+
+      updateUser,
+
+      isAdmin,
+
+      isOwner,
+
+      isStoreOwner,
+
+      isAuthenticated,
+
+      clearAuthError: () => setAuthError(null)
+
+    }}>
+
+      {children}
+
+    </AuthContext.Provider>
+
+  );
+
+};
+
+
+
+export const useAuth = () => {
+
+  const context = useContext(AuthContext);
+
+  if (!context) {
+
+    throw new Error('useAuth must be used within an AuthProvider');
+
+  }
+
+  return context;
+
 };

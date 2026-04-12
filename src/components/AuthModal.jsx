@@ -87,7 +87,7 @@ const themes = {
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 const getGoogleAuthUrl = (storeSlug) => {
-  const base = process.env.REACT_APP_API_URL || 'https://revonex.store';
+  const base = process.env.REACT_APP_API_URL || 'http://localhost:5000';
   if (storeSlug) {
     return `${base}/api/store-auth/${storeSlug}/google`;
   }
@@ -278,9 +278,9 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
   const handleGoogleClick = async (e, url) => {
     e.preventDefault();
     setIsLoading(true);
-    
+
     // Ping to wake up the server and prevent Render interstitial page
-    const base = process.env.REACT_APP_API_URL || 'https://revonex.store';
+    const base = process.env.REACT_APP_API_URL || 'http://localhost:5000';
     try {
       for (let i = 0; i < 5; i++) {
         try {
@@ -290,13 +290,13 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
             try {
               JSON.parse(text);
               break;
-            } catch (err) {}
+            } catch (err) { }
           }
-        } catch (err) {}
+        } catch (err) { }
         await new Promise(r => setTimeout(r, 2000));
       }
-    } catch (err) {}
-    
+    } catch (err) { }
+
     window.location.href = url;
   };
 

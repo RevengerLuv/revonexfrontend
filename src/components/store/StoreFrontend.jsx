@@ -392,7 +392,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
     return <StoreNotFound />;
   }
 
-  const design = store?.theme?.design;
+  const design = store?.storeDesign;
 
   return (
     <div

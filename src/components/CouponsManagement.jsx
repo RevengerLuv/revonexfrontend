@@ -14,8 +14,7 @@ import {
 
 } from 'lucide-react';
 
-import axios from 'axios';
-
+import api from '../services/api';
 import { toast } from 'react-hot-toast';
 
 
@@ -78,22 +77,8 @@ const CouponsManagement = ({ store }) => {
 
     try {
 
-      const token = localStorage.getItem('token');
-
-      const response = await axios.get(
-
-        `https://revonex.store/api/coupons/stores/${store._id}/coupons`,
-
-        {
-
-          headers: {
-
-            Authorization: `Bearer ${token}`
-
-          }
-
-        }
-
+      const response = await api.get(
+        `/api/coupons/stores/${store._id}/coupons`
       );
 
 
@@ -125,22 +110,12 @@ const CouponsManagement = ({ store }) => {
 
     try {
 
-      const token = localStorage.getItem('token');
-
-      const response = await axios.post(
-
-        'https://revonex.store/api/coupons',
-
+      const response = await api.post(
+        '/api/coupons',
         {
-
           ...newCoupon,
-
           storeId: store._id
-
-        },
-
-        { headers: { Authorization: `Bearer ${token}` } }
-
+        }
       );
 
 
@@ -197,14 +172,8 @@ const CouponsManagement = ({ store }) => {
 
     try {
 
-      const token = localStorage.getItem('token');
-
-      const response = await axios.delete(
-
-        `https://revonex.store/api/coupons/${couponId}`,
-
-        { headers: { Authorization: `Bearer ${token}` } }
-
+      const response = await api.delete(
+        `/api/coupons/${couponId}`
       );
 
 

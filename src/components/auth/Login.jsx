@@ -24,8 +24,8 @@ const Login = () => {
 
   const handleGoogleLogin = async () => {
     setLoading(true);
-    const backendUrl = process.env.REACT_APP_API_URL || 'https://revonex.store';
-    
+    const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
     try {
       // Ping backend to wake it up and bypass Render interstitial page
       for (let i = 0; i < 5; i++) {
@@ -46,7 +46,7 @@ const Login = () => {
     } catch (error) {
       console.log('Backend wake up error:', error);
     }
-    
+
     window.location.href = `${backendUrl.replace(/\/+$/, '')}/api/auth/google`;
   };
 

@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import { Check, ChevronRight, Zap, Shield, RefreshCw, Gift } from 'lucide-react';
 
-import axios from 'axios';
+import api from '../services/api';
 
 
 
@@ -305,32 +305,17 @@ export default function Cart() {
 
       // Create order first
 
-      const orderResponse = await axios.post('https://revonex.store/api/orders/create', {
-
+      const orderResponse = await api.post('/api/orders/create', {
         type: 'subscription',
-
         plan: planType,
-
         billingPeriod,
-
         total: pricing[planType][billingPeriod].price * billingPeriod,
-
         userId: user.id || user._id,
-
         customer: {
-
           name: user.name,
-
           email: user.email,
-
           phone: user.phone || ''
-
         }
-
-      }, {
-
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-
       });
 
 
@@ -341,16 +326,9 @@ export default function Cart() {
 
 
 
-      const response = await axios.post('https://revonex.store/api/payments/crypto/create', {
-
+      const response = await api.post('/api/payments/crypto/create', {
         orderId: order.orderId,
-
         cryptocurrency: selectedCoin
-
-      }, {
-
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-
       });
 
 
@@ -387,7 +365,7 @@ export default function Cart() {
 
       try {
 
-        const response = await axios.post('https://revonex.store/api/payments/crypto/verify', { orderId });
+        const response = await api.post('/api/payments/crypto/verify', { orderId });
 
         if (response.data.success) {
 

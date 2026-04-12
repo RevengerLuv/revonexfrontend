@@ -541,7 +541,7 @@ const OwnerDashboard = () => {
 
       // Get the correct WebSocket URL
 
-      const backendUrl = process.env.REACT_APP_API_URL || 'https://revonex.store/';
+      const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000/';
 
       const wsUrl = backendUrl.replace('https://', 'ws://').replace('https://', 'wss://');
 

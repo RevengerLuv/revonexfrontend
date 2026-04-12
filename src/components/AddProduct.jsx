@@ -466,7 +466,7 @@ const AddProduct = ({ onClose }) => {
 
         const token = localStorage.getItem('token');
 
-        const response = await fetch('https://revonex.store/user/stores', {
+        const response = await fetch('http://localhost:5000/user/stores', {
 
           headers: { Authorization: `Bearer ${token}` }
 
@@ -654,7 +654,7 @@ const AddProduct = ({ onClose }) => {
 
       try {
 
-        endpoint = `https://revonex.store/products`;
+        endpoint = `http://localhost:5000/products`;
 
         response = await fetch(endpoint, {
 
@@ -680,7 +680,7 @@ const AddProduct = ({ onClose }) => {
 
         try {
 
-          endpoint = `https://revonex.store/api/stores/${selectedStoreId}/products`;
+          endpoint = `http://localhost:5000/api/stores/${selectedStoreId}/products`;
 
           response = await fetch(endpoint, {
 
@@ -704,7 +704,7 @@ const AddProduct = ({ onClose }) => {
 
 
 
-          endpoint = `https://revonex.store/api/stores/${selectedStore.storeSlug}/products`;
+          endpoint = `http://localhost:5000/api/stores/${selectedStore.storeSlug}/products`;
 
           response = await fetch(endpoint, {
 

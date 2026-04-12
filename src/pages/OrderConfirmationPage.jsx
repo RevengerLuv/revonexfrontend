@@ -684,13 +684,13 @@ const OrderConfirmationPage = () => {
 
                         <img
 
-                          src={detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex.store${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`}
+                          src={detail.photoUrl.startsWith('http') ? detail.photoUrl : `http://localhost:5000${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`}
 
                           alt="Attachment"
 
                           className="w-full h-32 object-cover rounded-xl border border-gray-700 cursor-pointer hover:border-purple-500 transition-colors"
 
-                          onClick={() => window.open(detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex.store${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`, '_blank')}
+                          onClick={() => window.open(detail.photoUrl.startsWith('http') ? detail.photoUrl : `http://localhost:5000${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`, '_blank')}
 
                         />
 
@@ -708,7 +708,7 @@ const OrderConfirmationPage = () => {
 
                         <a
 
-                          href={detail.fileUrl.startsWith('http') ? detail.fileUrl : `https://revonex.store${detail.fileUrl.startsWith('/uploads') ? detail.fileUrl : `/uploads/${detail.fileUrl}`}`}
+                          href={detail.fileUrl.startsWith('http') ? detail.fileUrl : `http://localhost:5000${detail.fileUrl.startsWith('/uploads') ? detail.fileUrl : `/uploads/${detail.fileUrl}`}`}
 
                           download
 

@@ -97,6 +97,18 @@ const Privacy = lazy(() => import('./pages/legal/Privacy'));
 const RefundPolicy = lazy(() => import('./pages/legal/RefundPolicy'));
 
 const AccountDeletion = lazy(() => import('./pages/legal/AccountDeletion'));
+const ProductManager = lazy(() => import('./components/dashboard/ProductManager'));
+const CouponsManagement = lazy(() => import('./components/CouponsManagement'));
+const SalesAnalytics = lazy(() => import('./components/dashboard/SalesAnalytics'));
+const CustomerAnalytics = lazy(() => import('./components/dashboard/CustomerAnalytics'));
+const TrafficAnalytics = lazy(() => import('./components/dashboard/TrafficAnalytics'));
+const ProductAnalytics = lazy(() => import('./components/dashboard/ProductAnalytics'));
+const OrderAnalytics = lazy(() => import('./components/dashboard/OrderAnalytics'));
+const WithdrawMoney = lazy(() => import('./pages/WithdrawMoney'));
+const PendingWithdrawals = lazy(() => import('./pages/PendingWithdrawls'));
+const WithdrawalHistory = lazy(() => import('./pages/WithdrawlHistory'));
+const PageManager = lazy(() => import('./components/dashboard/PageManager'));
+
 
 const Disclaimer = lazy(() => import('./pages/legal/Disclaimer'));
 
@@ -147,8 +159,69 @@ const VIPCardsPageWrapper = () => {
 
 const SellerOrdersWrapper = () => {
   const { selectedStore } = useOutletContext();
-  return <SellerOrders store={selectedStore} />;
+  return <EnhancedOrdersDashboard store={selectedStore} />;
 };
+
+const ProductManagerWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <ProductManager storeId={selectedStore?._id} />;
+};
+
+const DashboardAddProductWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <DashboardAddProduct store={selectedStore} />;
+};
+
+const CouponsManagementWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <CouponsManagement store={selectedStore} />;
+};
+
+const SalesAnalyticsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <SalesAnalytics store={selectedStore} />;
+};
+
+const CustomerAnalyticsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <CustomerAnalytics store={selectedStore} />;
+};
+
+const TrafficAnalyticsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <TrafficAnalytics store={selectedStore} />;
+};
+
+const ProductAnalyticsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <ProductAnalytics store={selectedStore} />;
+};
+
+const OrderAnalyticsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <OrderAnalytics store={selectedStore} />;
+};
+
+const WithdrawMoneyWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <WithdrawMoney store={selectedStore} />;
+};
+
+const PendingWithdrawalsWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <PendingWithdrawals store={selectedStore} />;
+};
+
+const WithdrawalHistoryWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <WithdrawalHistory store={selectedStore} />;
+};
+
+const PageManagerWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <PageManager store={selectedStore} />;
+};
+
 
 const PluginStoreWrapper = () => {
   const { selectedStore } = useOutletContext();
@@ -976,7 +1049,21 @@ const App = () => {
                         <Route path="funds" element={<FundsManagerWrapper />} />
                         <Route path="ecommerce" element={<EcommerceSettingsWrapper />} />
                         <Route path="friends" element={<FriendsPageWrapper />} />
+                        <Route path="products" element={<ProductManagerWrapper />} />
+                        <Route path="products/add" element={<DashboardAddProductWrapper />} />
+                        <Route path="templates/CouponsManagement" element={<CouponsManagementWrapper />} />
+                        <Route path="analytics/sales" element={<SalesAnalyticsWrapper />} />
+                        <Route path="analytics/traffic" element={<TrafficAnalyticsWrapper />} />
+                        <Route path="analytics/customer" element={<CustomerAnalyticsWrapper />} />
+                        <Route path="analytics/product" element={<ProductAnalyticsWrapper />} />
+                        <Route path="orders/analytics" element={<OrderAnalyticsWrapper />} />
+                        <Route path="pages" element={<PageManagerWrapper />} />
+                        <Route path="withdraw" element={<WithdrawMoneyWrapper />} />
+                        <Route path="withdraw/pending" element={<PendingWithdrawalsWrapper />} />
+                        <Route path="withdraw/history" element={<WithdrawalHistoryWrapper />} />
+                        <Route path="pages" element={<PageManagerWrapper />} />
                         <Route path="orders" element={<SellerOrdersWrapper />} />
+
                         <Route path="staff" element={<StaffLayoutWrapper />} />
                         <Route path="staff-room" element={<StaffRoomWrapper />} />
                         <Route path="apply" element={<ApplyStaffWrapper />} />

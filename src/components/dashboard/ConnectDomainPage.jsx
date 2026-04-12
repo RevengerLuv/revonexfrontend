@@ -18,7 +18,7 @@ import {
   ChevronDown, ChevronUp, Wifi, ShieldCheck, Loader
 } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'https://revonex.store';
+const API_URL = process.env.REACT_APP_API_URL?.replace(/\/$/, '') || 'http://localhost:5000';
 
 // ─── Copy Button Component ────────────────────────────────────────
 const CopyButton = ({ value, label }) => {

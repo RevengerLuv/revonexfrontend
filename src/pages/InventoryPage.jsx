@@ -14,7 +14,7 @@ import { Package, ArrowLeft, Store } from 'lucide-react';
 
 import { toast } from 'react-hot-toast';
 
-import axios from 'axios';
+import api from '../services/api';
 
 
 
@@ -49,11 +49,7 @@ const InventoryPage = ({ selectedStore }) => {
 
       const token = localStorage.getItem('token');
 
-      const response = await axios.get('https://revonex.store/api/user/stores', {
-
-        headers: { Authorization: `Bearer ${token}` }
-
-      });
+      const response = await api.get('/api/user/stores');
 
 
 

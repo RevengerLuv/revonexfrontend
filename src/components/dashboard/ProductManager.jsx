@@ -117,31 +117,16 @@ const ProductManager = ({ storeId, onUpdate }) => {
 
 
       // Also fetch limits
-
-      const token = localStorage.getItem('token');
-
-      const response = await fetch('https://revonex.store/api/products/limits', {
-
-        headers: { 'Authorization': `Bearer ${token}` }
-
-      });
-
-      if (response.ok) {
-
-        const limitData = await response.json();
-
-        if (limitData.success) {
-
+      try {
+        const limitResponse = await api.get('/api/products/limits');
+        if (limitResponse.data.success) {
           setProductLimits({
-
-            current: limitData.data.currentCount,
-
-            max: limitData.data.maxLimit
-
+            current: limitResponse.data.data.currentCount,
+            max: limitResponse.data.data.maxLimit
           });
-
         }
-
+      } catch (error) {
+        console.error('Error fetching limits in ProductManager:', error);
       }
 
     } catch (error) {

@@ -20,8 +20,8 @@ import {
 
 } from 'lucide-react';
 
+import api from '../services/api';
 import { toast } from 'react-hot-toast';
-
 import { Link } from 'react-router-dom';
 
 import RichTextEditor from './RichTextEditor';
@@ -233,21 +233,10 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
       if (productToEdit.images && productToEdit.images.length > 0) {
-
-        // We can't really set the file objects for existing images, but we can show previews
-
-        // If we want to support deleting existing images, we'd need more logic.
-
-        // For now, let's just show them.
-
         const previewImages = productToEdit.images.map(img =>
-
-          img.startsWith('http') ? img : `https://revonex.store/uploads/${img}`
-
+          img.startsWith('http') ? img : `${api.defaults.baseURL}/uploads/${img}`
         );
-
         setImages(previewImages);
-
       }
 
 
@@ -300,54 +289,20 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
 
-  // Fetch product limits on component mount
-
   useEffect(() => {
-
     const fetchProductLimits = async () => {
-
       try {
-
-        const token = localStorage.getItem('token');
-
-        const response = await fetch('https://revonex.store/api/products/limits', {
-
-          headers: {
-
-            'Authorization': `Bearer ${token}`
-
-          }
-
-        });
-
-
-
-        if (response.ok) {
-
-          const data = await response.json();
-
-          if (data.success) {
-
-            console.log('Fetched product limits:', data.data);
-
-            setProductLimits(data.data);
-
-          }
-
+        const response = await api.get('/api/products/limits');
+        if (response.data.success) {
+          console.log('Fetched product limits:', response.data.data);
+          setProductLimits(response.data.data);
         }
-
       } catch (error) {
-
         console.error('Error fetching product limits:', error);
-
       }
-
     };
 
-
-
     fetchProductLimits();
-
   }, []);
 
 
@@ -915,89 +870,19 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
 
-      const url = productToEdit
-
-        ? `https://revonex.store/api/products/${productToEdit._id}?storeId=${store._id}`
-
-        : `https://revonex.store/api/products/`;
-
-
-
-      const method = productToEdit ? 'PUT' : 'POST';
-
-
-
-      const response = await fetch(url, {
-
-        method: method,
-
-        headers: {
-
-          'Authorization': `Bearer ${token}`,
-
-        },
-
-        body: formDataToSend
-
+      const response = await api({
+        url: productToEdit
+          ? `/api/products/${productToEdit._id}?storeId=${store._id}`
+          : `/api/products/`,
+        method: productToEdit ? 'PUT' : 'POST',
+        data: formDataToSend
       });
 
 
 
-      const result = await response.json();
-
+      const result = response.data;
       console.log('📩 Response:', result);
-
-
-
-      if (!response.ok) {
-
-        // Handle specific error cases
-
-        if (result.limitReached) {
-
-          toast.error(`Product limit reached! Your ${result.plan} plan allows up to ${result.maxLimit} products. Please upgrade to create more products.`);
-
-          // Refresh limits after error
-
-          try {
-
-            const token = localStorage.getItem('token');
-
-            const limitsResponse = await fetch('https://revonex.store/api/products/limits', {
-
-              headers: {
-
-                'Authorization': `Bearer ${token}`
-
-              }
-
-            });
-
-            if (limitsResponse.ok) {
-
-              const limitsData = await limitsResponse.json();
-
-              if (limitsData.success) {
-
-                setProductLimits(limitsData.data);
-
-              }
-
-            }
-
-          } catch (error) {
-
-            console.error('Error refreshing product limits:', error);
-
-          }
-
-          return;
-
-        }
-
-        throw new Error(result.error || result.message || `Server error: ${response.status}`);
-
-      }
+      clearTimeout(timeoutId);
 
 
 
@@ -1024,39 +909,13 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
         // Refresh product limits from server immediately after successful creation
-
         try {
-
-          const token = localStorage.getItem('token');
-
-          const limitsResponse = await fetch('https://revonex.store/api/products/limits', {
-
-            headers: {
-
-              'Authorization': `Bearer ${token}`
-
-            }
-
-          });
-
-
-
-          if (limitsResponse.ok) {
-
-            const limitsData = await limitsResponse.json();
-
-            if (limitsData.success) {
-
-              setProductLimits(limitsData.data);
-
-            }
-
+          const limitsResponse = await api.get('/api/products/limits');
+          if (limitsResponse.data.success) {
+            setProductLimits(limitsResponse.data.data);
           }
-
         } catch (error) {
-
           console.error('Error refreshing product limits:', error);
-
         }
 
 
@@ -1086,12 +945,25 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
     } catch (error) {
-
       clearTimeout(timeoutId);
-
       console.error('❌ Error creating product:', error);
 
-      toast.error(error.message || 'Failed to create product. Check console for details.');
+      const errorData = error.response?.data || {};
+      if (errorData.limitReached) {
+        toast.error(`Product limit reached! Your ${errorData.plan} plan allows up to ${errorData.maxLimit} products. Please upgrade to create more products.`);
+        
+        // Refresh limits after error
+        try {
+          const limitsResponse = await api.get('/api/products/limits');
+          if (limitsResponse.data.success) {
+            setProductLimits(limitsResponse.data.data);
+          }
+        } catch (refreshError) {
+          console.error('Error refreshing product limits:', refreshError);
+        }
+      } else {
+        toast.error(error.message || errorData.error || 'Failed to create product. Check console for details.');
+      }
 
     } finally {
 

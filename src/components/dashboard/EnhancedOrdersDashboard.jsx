@@ -13,17 +13,14 @@ import OrderAnalytics from './OrderAnalytics';
 
 
 import {
-
-  CreditCard, AlertCircle, ChevronRight,
-
-  ChevronLeft, RefreshCw, BarChart3,
-
-  TrendingUp, TrendingDown, FileText,
-
-  Copy, Printer, MessageSquare, Mail as MailIcon,
-
-  Shield, ShieldAlert, MoreVertical, Trash2, PackageCheck
-
+  CreditCard, AlertCircle, ChevronRight, ChevronLeft, RefreshCw, BarChart3,
+  TrendingUp, TrendingDown, FileText, Copy, Printer, MessageSquare, Mail as MailIcon,
+  Shield, ShieldAlert, MoreVertical, Trash2, PackageCheck, Download, Package, 
+  Truck, MapPin, DollarSign, ShoppingCart, Search, Filter, Calendar, 
+  CheckCircle, Clock, Users, LayoutDashboard, Settings, Plus, Store, Grid, 
+  Tag, ShoppingBasket, Globe, Sparkles, ChevronDown, LogOut, HelpCircle, 
+  Eye, Wallet, Activity, AlertTriangle, Star, History, Edit, Loader,
+  ExternalLink, Menu, User, Bell, Layout, Coffee, Briefcase, UserCheck, Link2
 } from 'lucide-react';
 
 import { useNavigate } from 'react-router-dom';
