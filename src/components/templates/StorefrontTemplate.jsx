@@ -36,6 +36,7 @@ import AuthModal from '../AuthModal';
 import { buildOrdersUrl } from '../../utils/orderWindowUtils';
 import OrdersNavbarItem from '../store/OrdersNavbarItem';
 import CartNavbarItem from '../store/CartNavbarItem';
+import { useCheckout } from '../../hooks/useCheckout';
 
 const StorefrontTemplate = ({
   store: initialStore,
@@ -83,17 +84,9 @@ const StorefrontTemplate = ({
 
   const [user, setUser] = useState(null);
 
-  const [cartTotal, setCartTotal] = useState(0);
-
-  const [checkoutStep, setCheckoutStep] = useState(1);
-
   const [saleEndTime] = useState(Date.now() + 3 * 24 * 60 * 60 * 1000);
 
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
-
-  const [vipOrderData, setVipOrderData] = useState(null);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
 
@@ -103,15 +96,35 @@ const StorefrontTemplate = ({
 
 
 
-  const [couponCode, setCouponCode] = useState('');
 
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-
-  const [couponDiscount, setCouponDiscount] = useState(0);
-
-  const [finalTotal, setFinalTotal] = useState(0);
-
-  const [couponError, setCouponError] = useState('');
+  // -- Checkout hook (all payment logic centralized) --
+  const {
+    checkoutStep, setCheckoutStep,
+    paymentMethod, setPaymentMethod,
+    selectedCrypto, setSelectedCrypto,
+    couponCode, setCouponCode,
+    appliedCoupon,
+    couponDiscount,
+    couponError, setCouponError,
+    cartTotal,
+    finalTotal,
+    vipOrderData,
+    handleCheckout: performCheckout,
+    applyCoupon,
+    removeCoupon,
+    handleVipPaymentSuccess,
+    handleVipPaymentFailure,
+  } = useCheckout({
+    store,
+    cart,
+    setCart,
+    user,
+    currency,
+    storeSlug: props.storeSlug || store?.storeSlug,
+    storeType: store?.storeType || 'physical',
+    themeColor: '#10B981',
+    onAuthRequired: () => setShowAuthModal(true),
+  });
 
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
 
@@ -361,141 +374,10 @@ const StorefrontTemplate = ({
 
 
 
-  // ========== CART TOTAL CALCULATION ==========
 
-  useEffect(() => {
 
-    const total = cart.reduce((sum, item) => {
 
-      const price = currency === 'USD'
 
-        ? (item.priceUSD || (item.price ? item.price / 82 : 0))
-
-        : (item.price || (item.priceUSD ? item.priceUSD * 82 : 0));
-
-      return sum + (price * item.quantity);
-
-    }, 0);
-
-    setCartTotal(total);
-
-
-
-    if (appliedCoupon) {
-
-      const discount = appliedCoupon.discountType === 'percentage'
-
-        ? (total * appliedCoupon.discountValue) / 100
-
-        : Math.min(appliedCoupon.discountValue, total);
-
-
-
-      const finalDiscount = appliedCoupon.maxDiscount
-
-        ? Math.min(discount, appliedCoupon.maxDiscount)
-
-        : discount;
-
-
-
-      setCouponDiscount(Math.min(finalDiscount, total));
-
-      setFinalTotal(Math.max(total - finalDiscount, 0));
-
-    } else {
-
-      setFinalTotal(total);
-
-    }
-
-  }, [cart, appliedCoupon]);
-
-
-
-  // ========== COUPON FUNCTIONS ==========
-
-  const applyCoupon = async () => {
-
-    if (!couponCode.trim()) {
-
-      setCouponError('Please enter a coupon code');
-
-      return;
-
-    }
-
-
-
-    if (cart.length === 0) {
-
-      setCouponError('Add items to cart first');
-
-      return;
-
-    }
-
-
-
-    setIsApplyingCoupon(true);
-
-    setCouponError('');
-
-
-
-    try {
-
-      const response = await apiService.post('/api/coupons/validate', {
-
-        storeId: store?._id,
-
-        code: couponCode.trim().toUpperCase(),
-
-        cartTotal: cartTotal
-
-      });
-
-
-
-      const result = response.data;
-
-
-
-      if (result.success) {
-
-
-
-        setAppliedCoupon(result.data.coupon);
-
-        setCouponDiscount(result.data.discountAmount);
-
-        setFinalTotal(result.data.finalAmount);
-
-        toast.success(`Coupon applied! Saved ${result.data.discountAmount.toFixed(2)}`);
-
-      } else {
-
-        setCouponError(result.error || 'Invalid coupon code');
-
-        toast.error(result.error || 'Invalid coupon code');
-
-      }
-
-    } catch (error) {
-
-      console.error('Coupon validation error:', error);
-
-      setCouponError('Failed to validate coupon');
-
-      toast.error('Failed to validate coupon');
-
-    } finally {
-
-      setIsApplyingCoupon(false);
-
-    }
-
-  };
 
   // In your Downloads modal useEffect
 
@@ -528,22 +410,6 @@ const StorefrontTemplate = ({
     }
 
   }, [showDownloads, user]);
-
-  const removeCoupon = () => {
-
-    setAppliedCoupon(null);
-
-    setCouponCode('');
-
-    setCouponDiscount(0);
-
-    setFinalTotal(cartTotal);
-
-    setCouponError('');
-
-    toast.success('Coupon removed');
-
-  };
 
   // Add this function (make sure it's defined before use)
 
@@ -954,525 +820,8 @@ const StorefrontTemplate = ({
 
 
 
-  const handleCheckout = async () => {
-
-    setIsProcessing(true);
-
-
-
-    // 1. VIP Card Payment (handled by component, but safety check)
-
-    if (paymentMethod === 'vip-card') {
-
-      // This is handled by the VIPCardPayment component directly
-
-      // But if we clicked the main button by mistake, redirect
-
-      setIsProcessing(false);
-
-      return;
-
-    }
-
-
-
-    setCheckoutStep(2);
-
-
-
-    try {
-
-      // Prepare Order Data
-
-      const platformFeePercentage = 5;
-
-      const platformFee = (finalTotal * platformFeePercentage) / 100;
-
-      const storeEarnings = finalTotal - platformFee;
-
-
-
-      const orderData = {
-
-        storeId: store?._id || store?.id || props.storeId || localStorage.getItem('currentStoreId'),
-
-        items: cart.map(item => ({
-
-          productId: item._id,
-
-          name: item.name,
-
-          price: item.price,
-
-          quantity: item.quantity,
-
-          subtotal: item.price * item.quantity,
-
-          isDigital: item.isDigital !== false,
-
-          requiresInventory: item.hasInventory || false
-
-        })),
-
-        total: finalTotal,
-
-        currency: paymentMethod === 'crypto' ? 'USD' : 'INR',
-
-        customer: user ? {
-
-          name: user.name,
-
-          email: user.email
-
-        } : {
-
-          name: 'Guest Customer',
-
-          email: 'guest@example.com'
-
-        },
-
-        coupon: appliedCoupon ? {
-
-          code: appliedCoupon.code,
-
-          discountAmount: couponDiscount,
-
-          couponId: appliedCoupon._id
-
-        } : null,
-
-        revenueBreakdown: {
-
-          grossAmount: finalTotal,
-
-          platformFee: platformFee,
-
-          storeEarnings: storeEarnings,
-
-          netAmount: storeEarnings,
-
-          currency: 'INR',
-
-          platformFeePercentage: platformFeePercentage
-
-        }
-
-      };
-
-
-
-      // Create Order
-
-      const orderRes = await apiService.post('/api/orders/create', orderData);
-
-      if (!orderRes.data.success) {
-
-        throw new Error(orderRes.data.error || 'Order creation failed');
-
-      }
-
-
-
-      const orderId = orderRes.data.data.orderId || orderRes.data.data._id;
-
-
-
-      // --- CRYPTO PAYMENT ---
-
-      if (paymentMethod === 'crypto') {
-
-        const npResponse = await apiService.post('/api/crypto/nowpayments/create', {
-
-          orderId: orderId,
-
-          pay_currency: 'btc'
-
-        });
-
-
-
-        if (npResponse.data.success && npResponse.data.data.invoice_url) {
-
-          toast.success('Redirecting to NOWPayments...');
-
-          setTimeout(() => {
-
-            window.location.href = npResponse.data.data.invoice_url;
-
-          }, 1000);
-
-        } else {
-
-          throw new Error('Failed to initialize crypto payment');
-
-        }
-
-        return;
-
-      }
-
-
-
-      // --- RAZORPAY PAYMENT ---
-
-      if (paymentMethod === 'razorpay') {
-
-        // Load Script
-
-        const loadRazorpay = () => {
-
-          return new Promise((resolve) => {
-
-            if (window.Razorpay) return resolve(true);
-
-            const script = document.createElement('script');
-
-            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-
-            script.onload = () => resolve(true);
-
-            script.onerror = () => resolve(false);
-
-            document.body.appendChild(script);
-
-          });
-
-        };
-
-
-
-        const scriptLoaded = await loadRazorpay();
-
-        if (!scriptLoaded) throw new Error('Razorpay SDK failed to load');
-
-
-
-        // Create Razorpay Invoice
-
-        const rpOrderRes = await apiService.post('/api/payments/razorpay/create', {
-
-          orderId: orderId,
-
-          storeId: store?._id || store?.id || props.storeId || localStorage.getItem('currentStoreId'),
-
-          amount: finalTotal,
-
-          currency: 'INR'
-
-        });
-
-
-
-        if (!rpOrderRes.data.success) throw new Error(rpOrderRes.data.error);
-
-
-
-        const { order: rpOrder, key } = rpOrderRes.data;
-
-
-
-        // Open Modal
-
-        const options = {
-
-          key: key,
-
-          amount: rpOrder.amount,
-
-          currency: rpOrder.currency,
-
-          name: store.storeName,
-
-          description: `Order #${orderId}`,
-
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'http://localhost:5000/logo.png',
-
-          order_id: rpOrder.id,
-
-          handler: async function (response) {
-
-            try {
-
-              const verifyRes = await apiService.post('/api/payments/razorpay/verify', {
-
-                razorpay_order_id: response.razorpay_order_id,
-
-                razorpay_payment_id: response.razorpay_payment_id,
-
-                razorpay_signature: response.razorpay_signature
-
-              });
-
-
-
-              if (verifyRes.data.success) {
-
-                setCheckoutStep(3);
-
-                toast.success('Payment successful!');
-
-                setCart([]);
-
-                setAppliedCoupon(null);
-
-                setDeliveryData({ show: true, orderId: orderId, details: [] });
-
-                fetchUserDownloads();
-
-              } else {
-
-                toast.error('Payment verification failed');
-
-              }
-
-            } catch (err) {
-
-              console.error(err);
-
-              toast.error('Payment verification failed');
-
-            }
-
-          },
-
-          prefill: {
-
-            name: user?.name || '',
-
-            email: user?.email || '',
-
-            contact: user?.phone || ''
-
-          },
-
-          theme: { color: '#EF4444' }
-
-        };
-
-
-
-        const rzp1 = new window.Razorpay(options);
-
-        rzp1.on('payment.failed', function (response) {
-
-          toast.error(response.error.description || 'Payment failed');
-
-        });
-
-        rzp1.open();
-
-        setIsProcessing(false);
-
-        return;
-
-      }
-
-
-
-
-
-
-
-      // --- PAY WITH RAZORPAY ---
-
-      if (paymentMethod === 'razorpay') {
-
-        const loadRazorpay = () => {
-
-          return new Promise((resolve) => {
-
-            const script = document.createElement('script');
-
-            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-
-            script.onload = () => resolve(true);
-
-            script.onerror = () => resolve(false);
-
-            document.body.appendChild(script);
-
-          });
-
-        };
-
-
-
-        const res = await loadRazorpay();
-
-        if (!res) {
-
-          throw new Error('Razorpay SDK failed to load');
-
-        }
-
-
-
-        // Create Razorpay Order
-
-        const rpOrderRes = await apiService.post('/api/payments/razorpay/create', {
-
-          orderId: orderId,
-
-          storeId: store?._id || store?.id || props.storeId || localStorage.getItem('currentStoreId'),
-
-          amount: finalTotal,
-
-          currency: 'INR'
-
-        });
-
-        if (!rpOrderRes.data.success) {
-
-          throw new Error(rpOrderRes.data.error || 'Failed to create Razorpay order');
-
-        }
-
-
-
-        const { order: rpOrder, key } = rpOrderRes.data;
-
-
-
-        const options = {
-
-          key: key,
-
-          amount: rpOrder.amount,
-
-          currency: rpOrder.currency,
-
-          name: store.storeName,
-
-          description: `Order #${orderId}`,
-
-          image: store.branding?.logo ? getImageUrl(store.branding.logo) : 'http://localhost:5000/logo.png',
-
-          order_id: rpOrder.id,
-
-          handler: async function (response) {
-
-            try {
-
-              // Verify Payment
-
-              const verifyRes = await apiService.post('/api/payments/razorpay/verify', {
-
-                razorpay_order_id: response.razorpay_order_id,
-
-                razorpay_payment_id: response.razorpay_payment_id,
-
-                razorpay_signature: response.razorpay_signature
-
-              });
-
-
-
-              if (verifyRes.data.success) {
-
-                setCheckoutStep(3);
-
-                toast.success('Payment successful!');
-
-                setCart([]);
-
-                setAppliedCoupon(null);
-
-                setDeliveryData({
-
-                  show: true,
-
-                  orderId: orderId,
-
-                  details: []
-
-                });
-
-                fetchUserDownloads();
-
-              } else {
-
-                toast.error('Payment verification failed');
-
-              }
-
-            } catch (err) {
-
-              console.error('Payment verification error:', err);
-
-              toast.error('Payment verification failed');
-
-            }
-
-          },
-
-          prefill: {
-
-            name: user?.name || '',
-
-            email: user?.email || '',
-
-            contact: user?.phone || ''
-
-          },
-
-          theme: {
-
-            color: '#EF4444'
-
-          }
-
-        };
-
-
-
-        const rzp1 = new window.Razorpay(options);
-
-        rzp1.on('payment.failed', function (response) {
-
-          toast.error(response.error.description || 'Payment failed');
-
-        });
-
-        rzp1.open();
-
-        return;
-
-      }
-
-
-
-      // Should not reach here for vip-card as it is handled in component
-
-      if (paymentMethod === 'vip-card') {
-
-        // Handled by component
-
-        return;
-
-      }
-
-
-
-
-
-
-
-
-
-    } catch (err) {
-
-      console.error('Checkout error:', err);
-
-      toast.error(err.message || 'Checkout failed');
-
-      setCheckoutStep(1);
-
-      setIsProcessing(false);
-
-    }
-
-  };
+  // handleCheckout is now provided by useCheckout hook
+  const handleCheckout = performCheckout;
 
 
 
@@ -1890,7 +1239,7 @@ const StorefrontTemplate = ({
                   {searchOpen && (
 
                     <motion.div
-
+                      key="search-bar"
                       initial={{ opacity: 0, width: 0 }}
 
                       animate={{ opacity: 1, width: '250px' }}
@@ -2089,7 +1438,7 @@ const StorefrontTemplate = ({
         {mobileMenuOpen && (
 
           <motion.div
-
+            key="mobile-menu"
             initial={{ opacity: 0, height: 0 }}
 
             animate={{ opacity: 1, height: 'auto' }}
@@ -2678,9 +2027,7 @@ const StorefrontTemplate = ({
 
 
                             <p className="text-gray-600 text-sm mb-2 line-clamp-2">
-
-                              {product.shortDescription || product.description?.substring(0, 100) || 'Premium quality product'}
-
+                              {(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}
                             </p>
 
 
@@ -3208,7 +2555,7 @@ const StorefrontTemplate = ({
           <>
 
             <motion.div
-
+              key="cart-overlay"
               initial={{ opacity: 0 }}
 
               animate={{ opacity: 1 }}
@@ -3222,7 +2569,7 @@ const StorefrontTemplate = ({
             />
 
             <motion.div
-
+              key="cart-panel"
               initial={{ x: '100%' }}
 
               animate={{ x: 0 }}
@@ -3553,57 +2900,35 @@ const StorefrontTemplate = ({
 
                             </button>
 
-                            <button
+                            {store?.installedPlugins?.includes('vip-cards') && (
 
-                              onClick={() => setPaymentMethod('crypto')}
+                              <button
 
-                              className={`w-full p-3 rounded-lg border-2 flex items-center gap-3 transition-colors ${paymentMethod === 'crypto'
+                                onClick={() => setPaymentMethod('vip-card')}
 
-                                ? 'border-red-600 bg-red-50'
+                                className={`w-full p-3 rounded-lg border-2 flex items-center gap-3 transition-colors ${paymentMethod === 'vip-card'
 
-                                : 'border-gray-200 hover:border-gray-300'
+                                  ? 'border-red-600 bg-red-50'
 
-                                }`}
+                                  : 'border-gray-200 hover:border-gray-300'
 
-                            >
+                                  }`}
 
-                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'crypto' ? 'border-red-600' : 'border-gray-400'
+                              >
 
-                                }`}>
+                                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'vip-card' ? 'border-red-600' : 'border-gray-400'
 
-                                {paymentMethod === 'crypto' && <div className="w-2.5 h-2.5 rounded-full bg-red-600" />}
+                                  }`}>
 
-                              </div>
+                                  {paymentMethod === 'vip-card' && <div className="w-2.5 h-2.5 rounded-full bg-red-600" />}
 
-                              <span className="font-bold">Pay with Crypto</span>
+                                </div>
 
-                            </button>
+                                <span className="font-bold">Pay with VIP Card</span>
 
-                            <button
+                              </button>
 
-                              onClick={() => setPaymentMethod('vip-card')}
-
-                              className={`w-full p-3 rounded-lg border-2 flex items-center gap-3 transition-colors ${paymentMethod === 'vip-card'
-
-                                ? 'border-red-600 bg-red-50'
-
-                                : 'border-gray-200 hover:border-gray-300'
-
-                                }`}
-
-                            >
-
-                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'vip-card' ? 'border-red-600' : 'border-gray-400'
-
-                                }`}>
-
-                                {paymentMethod === 'vip-card' && <div className="w-2.5 h-2.5 rounded-full bg-red-600" />}
-
-                              </div>
-
-                              <span className="font-bold">Pay with VIP Card</span>
-
-                            </button>
+                            )}
 
                           </div>
 
@@ -3933,10 +3258,10 @@ const StorefrontTemplate = ({
 
         {selectedProduct && (
 
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div key="quick-view-overlay" className="fixed inset-0 z-[60] flex items-center justify-center p-4">
 
             <motion.div
-
+              key="quick-view-modal"
               initial={{ opacity: 0 }}
 
               animate={{ opacity: 1 }}

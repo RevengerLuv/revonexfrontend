@@ -1,0 +1,21 @@
+﻿
+  src\components\templates\StorefrontTemplate.jsx:953:
+  src\components\templates\StorefrontTemplate.jsx:954:  // ========== DYNAMIC RENDERER ==========
+> src\components\templates\StorefrontTemplate.jsx:955:  const renderBlock = (block) => {
+  src\components\templates\StorefrontTemplate.jsx:956:    if (!block.isVisible) return null;
+  src\components\templates\StorefrontTemplate.jsx:957:
+  src\components\templates\StorefrontTemplate.jsx:958:    switch (block.type) {
+  src\components\templates\StorefrontTemplate.jsx:959:      case 'hero':
+  src\components\templates\StorefrontTemplate.jsx:960:        return (
+  src\components\templates\StorefrontTemplate.jsx:1512:      {store.storeDesign?.layout && 
+store.storeDesign.layout.length > 0 ? (
+  src\components\templates\StorefrontTemplate.jsx:1513:        <div className="animate-fade-in w-full">
+> src\components\templates\StorefrontTemplate.jsx:1514:          {store.storeDesign.layout.map(renderBlock)}
+  src\components\templates\StorefrontTemplate.jsx:1515:        </div>
+  src\components\templates\StorefrontTemplate.jsx:1516:      ) : (
+  src\components\templates\StorefrontTemplate.jsx:1517:        <>
+  src\components\templates\StorefrontTemplate.jsx:1518:          {(() => {
+  src\components\templates\StorefrontTemplate.jsx:1519:            const { settings, isVisible } = 
+getSectionData('hero', 'hero', {
+
+

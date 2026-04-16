@@ -35,7 +35,7 @@ const GoogleCallback = () => {
         localStorage.setItem('token', token);
 
         // Fetch user data with the token
-        const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/auth/me`, {
+        const response = await fetch(`${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}/api/auth/me`, {
           headers: {
             'Authorization': `Bearer ${token}`
           }

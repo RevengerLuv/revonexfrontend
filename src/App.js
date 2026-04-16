@@ -2,7 +2,7 @@ import React, { useEffect, useState, Suspense, lazy } from 'react';
 
 import { SettingsProvider } from './contexts/SettingsContext';
 
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, Navigate, useSearchParams, useOutletContext, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, Navigate, useSearchParams, useOutletContext, Outlet, useParams } from 'react-router-dom';
 import apiService from './services/api';
 
 import { Toaster } from 'react-hot-toast';
@@ -73,6 +73,7 @@ const RevenueManager = lazy(() => import('./components/dashboard/RevenueManager'
 const FundsManager = lazy(() => import('./components/dashboard/FundsManager'));
 const EcommerceSettings = lazy(() => import('./components/dashboard/EcommerceSettings'));
 const FriendsPage = lazy(() => import('./components/dashboard/FriendsPage'));
+const ComparisonDashboard = lazy(() => import('./components/dashboard/ComparisonDashboard'));
 const StaffLayout = lazy(() => import('./components/dashboard/staff/StaffLayout'));
 const StaffRoom = lazy(() => import('./components/dashboard/staff/StaffRoom'));
 const ApplyStaff = lazy(() => import('./components/dashboard/marketplace/ApplyStaff'));
@@ -245,7 +246,24 @@ const EcommerceSettingsWrapper = () => {
 
 const FriendsPageWrapper = () => {
   const { selectedStore } = useOutletContext();
-  return <FriendsPage store={selectedStore} />;
+  const [compareFriend, setCompareFriend] = useState(null);
+
+  if (compareFriend) {
+    return (
+      <ComparisonDashboard
+        friendUserId={compareFriend.userId}
+        friendName={compareFriend.name}
+        onBack={() => setCompareFriend(null)}
+      />
+    );
+  }
+
+  return (
+    <FriendsPage
+      store={selectedStore}
+      onCompare={(userId, name) => setCompareFriend({ userId, name })}
+    />
+  );
 };
 
 const StaffLayoutWrapper = () => {
@@ -711,13 +729,22 @@ const ProtectedRoute = ({ children, requireStoreOwner = false, requireAdmin = fa
 
 const StoreTypeGuard = ({ children, allowedType, redirectPath }) => {
   const storeData = useStore();
+  const { slug: paramSlug } = useParams();
   const [storeType, setStoreType] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Resolve slug from storeData (subdomain) or URL params (path-based)
+  const effectiveSlug = storeData?.storeSlug || paramSlug;
+
   useEffect(() => {
-    if (!storeData?.storeSlug) return;
-    
-    apiService.get(`/api/public/stores/${storeData.storeSlug}`)
+    if (!effectiveSlug) {
+      // No slug at all — can't determine store type, default to physical
+      setStoreType('physical');
+      setLoading(false);
+      return;
+    }
+
+    apiService.get(`/api/public/stores/${effectiveSlug}`)
       .then(res => {
         setStoreType(res.data.data?.store?.storeType || 'physical');
       })
@@ -726,7 +753,7 @@ const StoreTypeGuard = ({ children, allowedType, redirectPath }) => {
         setStoreType('physical');
       })
       .finally(() => setLoading(false));
-  }, [storeData]);
+  }, [effectiveSlug]);
 
   if (loading) {
     return (
@@ -735,15 +762,16 @@ const StoreTypeGuard = ({ children, allowedType, redirectPath }) => {
       </div>
     );
   }
-  
+
   if (storeType !== allowedType) {
     let target = redirectPath || (allowedType === 'digital' ? '/orders' : '/downloads');
     if (!storeData?.isSubdomain) {
-      target = target === '/' ? `/${storeData?.storeSlug}` : `/${storeData?.storeSlug}${target}`;
+      const slug = effectiveSlug || storeData?.storeSlug;
+      target = target === '/' ? `/${slug}` : `/${slug}${target}`;
     }
     return <Navigate to={target} replace />;
   }
-  
+
   return children;
 };
 

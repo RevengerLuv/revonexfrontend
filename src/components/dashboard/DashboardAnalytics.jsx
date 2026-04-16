@@ -242,7 +242,11 @@ const DashboardAnalytics = ({ store }) => {
 
       setAnalyticsData({
 
-        revenueINR: store.analytics?.revenueINR || 0,
+        revenueINR: analyticsDataFromApi.totalRevenueINR !== undefined 
+
+            ? analyticsDataFromApi.totalRevenueINR 
+
+            : (store.analytics?.revenueINR || 0),
 
         revenueUSD: store.analytics?.revenueUSD || 0,
 

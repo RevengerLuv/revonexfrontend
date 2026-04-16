@@ -21,6 +21,7 @@ import OrdersNavbarItem from '../store/OrdersNavbarItem';
 import CartNavbarItem from '../store/CartNavbarItem';
 import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
 import OrderActionButtons from '../store/OrderActionButtons';
+import { useCheckout } from '../../hooks/useCheckout';
 import MaintenancePage from '../../pages/MaintenancePage';
 
 import {
@@ -254,8 +255,7 @@ const PortfolioTemplate = ({
 
   // Enhanced state management
   const cart = propCart || [];
-  const setCart = propSetCart || (() => {});
-  const [cartTotal, setCartTotal] = useState(0);
+  const setCart = propSetCart || (() => { });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [cartOpen, setCartOpen] = useState(false);
@@ -270,7 +270,6 @@ const PortfolioTemplate = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [user, setUser] = useState(initialUser || props.user || propUser || null);
   const [sortBy, setSortBy] = useState('featured');
-  const [checkoutStep, setCheckoutStep] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [purchasedItems, setPurchasedItems] = useState([]);
   const [showDownloads, setShowDownloads] = useState(false);
@@ -284,17 +283,36 @@ const PortfolioTemplate = ({
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   // Payment and coupon states
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-  const [couponDiscount, setCouponDiscount] = useState(0);
-  const [finalTotal, setFinalTotal] = useState(0);
-  const [couponError, setCouponError] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
-  const [vipOrderData, setVipOrderData] = useState(null);
-  const [showCryptoPayment, setShowCryptoPayment] = useState(false);
-  const [cryptoInvoiceUrl, setCryptoInvoiceUrl] = useState('');
-  const [cryptoPaymentDetails, setCryptoPaymentDetails] = useState(null);
-  const [selectedCrypto, setSelectedCrypto] = useState('BTC');
+
+  // -- Checkout hook (all payment logic centralized) --
+  const {
+    checkoutStep, setCheckoutStep,
+    paymentMethod, setPaymentMethod,
+    selectedCrypto, setSelectedCrypto,
+    couponCode, setCouponCode,
+    appliedCoupon,
+    couponDiscount,
+    couponError, setCouponError,
+    cartTotal,
+    finalTotal,
+    vipOrderData,
+    isProcessing,
+    handleCheckout: performCheckout,
+    applyCoupon,
+    removeCoupon,
+    handleVipPaymentSuccess,
+    handleVipPaymentFailure,
+  } = useCheckout({
+    store,
+    cart,
+    setCart,
+    user,
+    currency,
+    storeSlug,
+    storeType: store?.storeType || 'physical',
+    themeColor: '#EC4899',
+    onAuthRequired: () => setShowAuthModal(true),
+  });
 
   // Delivery state
   const [deliveryData, setDeliveryData] = useState({
@@ -333,7 +351,7 @@ const PortfolioTemplate = ({
       setProducts(prev => prev.map(updateProduct));
 
       await apiService.post(`/api/products/${productId}/like`);
-      toast.success('Thanks for the love! â¤ï¸');
+      toast.success('Thanks for the love! ❤️');
     } catch (error) {
       console.error('Like error', error);
       toast.error('Failed to like product');
@@ -394,118 +412,12 @@ const PortfolioTemplate = ({
   };
 
 
-  // Calculate cart total with coupon discount
-  useEffect(() => {
-    const total = cart.reduce((sum, item) => {
-      const price = currency === 'USD'
-        ? (item.priceUSD || (item.price ? item.price / 82 : 0))
-        : (item.price || (item.priceUSD ? item.priceUSD * 82 : 0));
-      return sum + (price * item.quantity);
-    }, 0);
-    setCartTotal(total);
-
-    if (appliedCoupon) {
-      const discount = appliedCoupon.discountType === 'percentage'
-        ? (total * appliedCoupon.discountValue) / 100
-        : appliedCoupon.discountValue;
-
-      const finalDiscount = appliedCoupon.maxDiscount
-        ? Math.min(discount, appliedCoupon.maxDiscount)
-        : discount;
-
-      const actualDiscount = Math.min(finalDiscount, total);
-
-      setCouponDiscount(actualDiscount);
-      setFinalTotal(total - actualDiscount);
-    } else {
-      setFinalTotal(total);
-    }
-  }, [cart, appliedCoupon]);
 
   // Coupon validation
-  const applyCoupon = async () => {
-    if (!couponCode.trim() || cart.length === 0) {
-      setCouponError('Please enter a coupon code');
-      return;
-    }
-
-    try {
-      const response = await apiService.post('/api/coupons/validate', {
-        storeId: getStoreId(),
-        code: couponCode.trim().toUpperCase(),
-        cartTotal: cartTotal
-      });
-
-      const result = response.data;
-
-      if (result.success) {
-        setAppliedCoupon(result.data.coupon);
-        setCouponDiscount(result.data.discountAmount);
-        setFinalTotal(result.data.finalAmount);
-        setCouponError('');
-        toast.success(`Coupon applied! Saved $${result.data.discountAmount.toFixed(2)}`);
-      } else {
-        setCouponError(result.error);
-        setAppliedCoupon(null);
-        setCouponDiscount(0);
-        setFinalTotal(cartTotal);
-        toast.error(result.error);
-      }
-    } catch (error) {
-      console.error('âŒ Coupon validation error:', error);
-      setCouponError('Failed to validate coupon');
-      toast.error('Failed to validate coupon');
-    }
-  };
-
-  const removeCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponDiscount(0);
-    setFinalTotal(cartTotal);
-    setCouponError('');
-    toast.success('Coupon removed');
-  };
 
   // Razorpay script loader
-  const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) {
-        resolve(true);
-        return;
-      }
-
-      const script = document.createElement('script');
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.onload = () => {
-
-        resolve(true);
-      };
-      script.onerror = () => {
-        console.error('âŒ Failed to load Razorpay script');
-        resolve(false);
-      };
-      document.body.appendChild(script);
-    });
-  };
 
   // Crypto Payment Handlers
-  const handleCryptoPayment = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in to pay with crypto');
-      setShowAuthModal(true);
-      return;
-    }
-
-    try {
-      setCheckoutStep(2);
-      await createCryptoInvoice();
-    } catch (error) {
-      console.error('Crypto payment error:', error);
-      toast.error('Crypto payment failed');
-      setCheckoutStep(1);
-    }
-  };
 
   const createCryptoInvoice = async () => {
     try {
@@ -562,222 +474,10 @@ const PortfolioTemplate = ({
   // checkCryptoPaymentStatus removed as we redirect to NOWPayments invoice and poll on confirmation page
 
   // Main checkout handler (Updated)
-  const handleCheckout = async () => {
-    if (cart.length === 0) {
-      toast.error('Cart is empty');
-      return;
-    }
-
-    if (!isAuthenticated) {
-      toast.error('Please sign in to checkout');
-      setShowAuthModal(true);
-      return;
-    }
-
-    if (paymentMethod === 'crypto') {
-      await handleCryptoPayment();
-      return;
-    }
-
-    if (paymentMethod === 'vip-card') {
-      setCheckoutStep(2);
-      try {
-        const token = localStorage.getItem('token');
-        const storeId = getStoreId();
-
-        if (!storeId) {
-          toast.error('Store information not found. Please refresh the page.');
-          setCheckoutStep(1);
-          return;
-        }
-
-        const orderData = {
-          storeId: storeId,
-          items: cart.map(item => ({
-            productId: item._id,
-            quantity: item.quantity,
-            price: item.currencyPreference === 'USD' ? (item.priceUSD || 0) : (item.price || 0)
-          })),
-          total: finalTotal,
-          currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR'),
-          paymentMethod: 'vip-card'
-        };
-
-        const orderResponse = await apiService.post('/api/orders/create', orderData);
-        const orderResult = orderResponse.data;
-
-        if (!orderResult.success) {
-          throw new Error(orderResult.message || 'Order creation failed');
-        }
-
-        setVipOrderData({
-          orderId: orderResult.data.orderId,
-          amount: Math.round(finalTotal),
-          storeId: storeId,
-          currency: 'INR'
-        });
-        setCheckoutStep(4);
-
-      } catch (error) {
-        console.error('VIP Checkout error:', error);
-        toast.error(error.message || 'Checkout failed');
-        setCheckoutStep(1);
-      }
-      return;
-    }
-
-    // Razorpay flow
-    setCheckoutStep(2);
-
-    try {
-      const token = localStorage.getItem('token');
-      const storeId = getStoreId();
-
-      if (!storeId) {
-        toast.error('Store information not found. Please refresh the page.');
-        setCheckoutStep(1);
-        return;
-      }
-
-      // Prepare customer data
-      const customerData = user ? {
-        name: user.name,
-        email: user.email,
-        phone: user.phone || '',
-        address: user.address || ''
-      } : {
-        name: 'Guest Customer',
-        email: 'guest@example.com'
-      };
-
-      // Prepare order items
-      const orderItems = cart.map(item => ({
-        productId: item._id,
-        name: item.name,
-        price: item.price,
-        quantity: item.quantity,
-        subtotal: item.price * item.quantity,
-        image: item.images?.[0] || '',
-        isDigital: true
-      }));
-
-      const orderData = {
-        storeId: storeId,
-        items: orderItems,
-        customer: customerData,
-        total: finalTotal,
-        currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR'),
-        paymentMethod: paymentMethod,
-        coin: paymentMethod === 'crypto' ? 'BTC' : undefined
-      };
-
-      const orderResponse = await apiService.post('/api/orders/create', {
-        ...orderData,
-        paymentMethod: paymentMethod,
-        coin: paymentMethod === 'crypto' ? 'BTC' : undefined
-      });
-
-      const orderResult = orderResponse.data;
-      if (!orderResult.success) {
-        throw new Error(orderResult.message || 'Order creation failed');
-      }
-
-      if (paymentMethod === 'crypto') {
-        setCart([]);
-        clearCart();
-        setCryptoPaymentDetails(orderResult.data);
-        setCheckoutStep(3);
-        return;
-      }
-
-      const res = await loadRazorpayScript();
-      if (!res) {
-        toast.error('Razorpay SDK failed to load');
-        setCheckoutStep(1);
-        return;
-      }
-
-
-      const paymentResponse = await apiService.post('/api/payments/razorpay/create', {
-        amount: finalTotal,
-        currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR'),
-        receipt: orderResult.data.orderId,
-        storeId: storeId
-      });
-
-      const paymentResult = paymentResponse.data;
-      const options = {
-        key: paymentResult.key_id,
-        amount: paymentResult.amount,
-        currency: paymentResult.currency,
-        name: store.storeName,
-        description: 'Digital Product Purchase',
-        order_id: paymentResult.order_id,
-        handler: function (response) {
-          verifyRazorpayPayment(response, orderResult.data.orderId);
-        },
-        prefill: {
-          name: user.name,
-          email: user.email,
-          contact: user.phone
-        },
-        theme: { color: '#8B5CF6' }
-      };
-
-      const paymentObject = new window.Razorpay(options);
-      paymentObject.open();
-
-    } catch (error) {
-      console.error('Checkout error:', error);
-      toast.error(error.message || 'Checkout failed');
-      setCheckoutStep(1);
-    }
-  };
+  // handleCheckout is now provided by useCheckout hook
+  const handleCheckout = performCheckout;
 
   // Payment verification (Updated)
-  const verifyRazorpayPayment = async (paymentData, orderId) => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await apiService.post('/api/payments/razorpay/verify', {
-        razorpay_order_id: paymentData.razorpay_order_id,
-        razorpay_payment_id: paymentData.razorpay_payment_id,
-        razorpay_signature: paymentData.razorpay_signature
-      });
-
-      const result = response.data;
-
-      if (result.success) {
-        setCheckoutStep(3);
-        toast.success('Payment successful! Order confirmed.');
-
-        // Try to assign inventory
-        try {
-          await apiService.post(`/api/orders/${orderId}/assign-inventory`, {
-            storeId: getStoreId(),
-            products: cart.map(item => ({ productId: item._id, quantity: item.quantity }))
-          });
-        } catch (e) {
-          console.error('Inventory assignment error:', e);
-        }
-
-        setTimeout(() => {
-          clearCart();
-          setCartOpen(false);
-          setCheckoutStep(1);
-          // After successful payment, redirect to order history/downloads
-          window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
-        }, 1000);
-      } else {
-        toast.error('Payment verification failed');
-        setCheckoutStep(1);
-      }
-
-    } catch (error) {
-      console.error('Payment verification error:', error);
-      toast.error('Payment verification failed');
-      setCheckoutStep(1);
-    }
-  };
 
   // Fetch delivery details (REAL INVENTORY CREDENTIALS)
   const fetchDeliveryDetails = async (orderId) => {
@@ -841,11 +541,11 @@ const PortfolioTemplate = ({
           localStorage.setItem('portfolio_downloads', JSON.stringify([...existingDownloads, ...newPurchasedItems]));
         }
       } else {
-        console.error('âŒ Delivery fetch failed');
+        console.error('❌ Delivery fetch failed');
         toast.info('Order confirmed! Inventory will be assigned shortly.');
       }
     } catch (error) {
-      console.error('âŒ Delivery fetch error:', error);
+      console.error('❌ Delivery fetch error:', error);
       toast.info('Order completed! Inventory delivery in progress.');
     }
   };
@@ -854,7 +554,7 @@ const PortfolioTemplate = ({
   const completePurchase = (orderId) => {
     // Don't add fallback credentials immediately
     // Wait for inventory to be assigned
-    toast.success('âœ… Payment successful! Your inventory is being assigned...');
+    toast.success('✅ Payment successful! Your inventory is being assigned...');
 
     // Just show the download modal with a loading state
     setShowDownloads(true);
@@ -874,7 +574,7 @@ const PortfolioTemplate = ({
       setProducts(propProducts);
       setFilteredProducts(propProducts);
     }
-    
+
     if (propStore) {
       setStore(propStore);
     }
@@ -1058,7 +758,7 @@ const PortfolioTemplate = ({
 
             <nav className="hidden lg:flex items-center gap-8">
 
-              {(isDigital 
+              {(isDigital
                 ? ['Home', 'Collection', 'Premium', 'New', 'Trending', 'Support', 'Orders']
                 : ['Home', 'Collection', 'Trending', 'Support', 'Orders']
               ).map((item) => (
@@ -1117,19 +817,19 @@ const PortfolioTemplate = ({
                       <p className="text-sm text-gray-400">{user.role}</p>
                     </div>
                     <div className="p-2">
-                    {!isDigital && (
-                      <CartNavbarItem 
-                        storeSlug={store?.storeSlug || storeSlug} 
+                      {!isDigital && (
+                        <CartNavbarItem
+                          storeSlug={store?.storeSlug || storeSlug}
+                          storeType={store?.storeType}
+                          variant="portfolio"
+                        />
+                      )}
+                      <OrdersNavbarItem
+                        user={user}
+                        storeSlug={store?.storeSlug || storeSlug}
                         storeType={store?.storeType}
-                        variant="portfolio" 
+                        variant="portfolio"
                       />
-                    )}
-                    <OrdersNavbarItem 
-                      user={user} 
-                      storeSlug={store?.storeSlug || storeSlug} 
-                      storeType={store?.storeType}
-                      variant="portfolio" 
-                    />
                       <button onClick={() => setUser(null)} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-red-500/10 text-red-400">
                         <LogOut className="w-4 h-4" />
                         <span>Logout</span>
@@ -1268,7 +968,7 @@ const PortfolioTemplate = ({
                   >
                     {[
                       { value: '245+', label: 'Premium Assets', icon: <Sparkles className="w-6 h-6" /> },
-                      { value: '4.9â˜…', label: 'Avg Rating', icon: <Star className="w-6 h-6" /> },
+                      { value: '4.9★', label: 'Avg Rating', icon: <Star className="w-6 h-6" /> },
                       { value: '25K+', label: 'Creators', icon: <Users className="w-6 h-6" /> },
                       { value: '150K+', label: 'Downloads', icon: <Download className="w-6 h-6" /> }
                     ].map((stat, index) => (
@@ -1592,7 +1292,7 @@ const PortfolioTemplate = ({
 
 
 
-                          <p className="text-gray-300 text-sm mb-4 line-clamp-2">{product.shortDescription}</p>
+                          <p className="text-gray-300 text-sm mb-4 line-clamp-2">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}</p>
 
 
 
@@ -1604,11 +1304,11 @@ const PortfolioTemplate = ({
 
                             <span>{product.fileType}</span>
 
-                            <span>â€¢</span>
+                            <span>•</span>
 
                             <span>{product.fileSize}</span>
 
-                            <span>â€¢</span>
+                            <span>•</span>
 
                             <span>{product.likes || 1} reviews</span>
 
@@ -1716,7 +1416,7 @@ const PortfolioTemplate = ({
 
                             <img
 
-                              src={product.images[0]}
+                              src={getProductImages(product.images)[0]}
 
                               alt={product.name}
 
@@ -1740,7 +1440,7 @@ const PortfolioTemplate = ({
 
                                 <h3 className="font-bold text-xl text-white mb-2">{product.name}</h3>
 
-                                <p className="text-gray-300">{product.shortDescription}</p>
+                                <p className="text-gray-300">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 150) || 'Premium quality product'}</p>
 
                               </div>
 
@@ -1818,15 +1518,15 @@ const PortfolioTemplate = ({
 
                               </span>
 
-                              <span>â€¢</span>
+                              <span>•</span>
 
                               <span>{product.fileType}</span>
 
-                              <span>â€¢</span>
+                              <span>•</span>
 
                               <span>{product.fileSize}</span>
 
-                              <span>â€¢</span>
+                              <span>•</span>
 
                               <span>{product.downloads} downloads</span>
 
@@ -2186,7 +1886,7 @@ const PortfolioTemplate = ({
 
                 <div className="border-t border-white/10 mt-12 pt-8 text-center">
 
-                  <p className="text-gray-400">Â© {new Date().getFullYear()} Neo Luxe Digital. All rights reserved.</p>
+                  <p className="text-gray-400">© {new Date().getFullYear()} Neo Luxe Digital. All rights reserved.</p>
 
                   <p className="text-sm text-gray-500 mt-2">Premium Digital Experience</p>
 
@@ -2246,331 +1946,401 @@ const PortfolioTemplate = ({
       {isDigital && (
         <AnimatePresence>
 
-        {cartOpen && (
+          {cartOpen && (
 
-          <>
+            <>
 
-            <motion.div
+              <motion.div
 
-              initial={{ opacity: 0 }}
+                initial={{ opacity: 0 }}
 
-              animate={{ opacity: 1 }}
+                animate={{ opacity: 1 }}
 
-              exit={{ opacity: 0 }}
+                exit={{ opacity: 0 }}
 
-              onClick={() => setCartOpen(false)}
+                onClick={() => setCartOpen(false)}
 
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50"
+                className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50"
 
-            />
+              />
 
 
 
-            <motion.div
+              <motion.div
 
-              initial={{ x: '100%' }}
+                initial={{ x: '100%' }}
 
-              animate={{ x: 0 }}
+                animate={{ x: 0 }}
 
-              exit={{ x: '100%' }}
+                exit={{ x: '100%' }}
 
-              className="fixed top-0 right-0 h-full w-full max-w-md bg-gradient-to-b from-gray-900 to-black z-50 border-l border-white/10"
+                className="fixed top-0 right-0 h-full w-full max-w-md bg-gradient-to-b from-gray-900 to-black z-50 border-l border-white/10"
 
-            >
+              >
 
-              <div className="h-full flex flex-col">
+                <div className="h-full flex flex-col">
 
-                {/* Cart Header */}
+                  {/* Cart Header */}
 
-                <div className="p-6 border-b border-white/10">
+                  <div className="p-6 border-b border-white/10">
 
-                  <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between">
 
-                    <div>
+                      <div>
 
-                      <h2 className="text-2xl font-bold text-white">Your Cart</h2>
+                        <h2 className="text-2xl font-bold text-white">Your Cart</h2>
 
-                      <p className="text-gray-400 mt-1">
+                        <p className="text-gray-400 mt-1">
 
-                        {cart.length} premium item{cart.length !== 1 ? 's' : ''}
-
-                      </p>
-
-                    </div>
-
-                    <button
-
-                      onClick={() => setCartOpen(false)}
-
-                      className="p-2 hover:bg-white/5 rounded-xl transition-colors"
-
-                    >
-
-                      <X className="w-6 h-6 text-gray-300" />
-
-                    </button>
-
-                  </div>
-
-                </div>
-
-
-
-                {/* Cart Content */}
-
-                <div className="flex-1 overflow-y-auto p-6">
-
-                  {cart.length === 0 ? (
-
-                    <div className="text-center py-12">
-
-                      <ShoppingCart className="w-24 h-24 text-gray-600 mx-auto mb-6" />
-
-                      <h3 className="text-xl font-bold text-white mb-2">Your cart is empty</h3>
-
-                      <p className="text-gray-400 mb-6">Add premium assets to get started</p>
-
-                      <button
-
-                        onClick={() => setCartOpen(false)}
-
-                        className="px-6 py-3 bg-gradient-to-r from-rose-500 to-violet-500 text-white rounded-xl font-semibold hover:shadow-lg"
-
-                      >
-
-                        Browse Collection
-
-                      </button>
-
-                    </div>
-
-                  ) : (
-
-                    <div className="space-y-4">
-
-                      {cart.map((item) => (
-
-                        <div key={item._id} className="flex gap-4 p-4 bg-white/5 rounded-xl">
-
-                          <img
-
-                            src={getProductImages(item.images)[0]}
-
-                            alt={item.name}
-
-                            className="w-20 h-20 rounded-xl object-cover"
-
-                          />
-
-                          <div className="flex-1">
-
-                            <h4 className="font-bold text-white">{item.name}</h4>
-
-                            <p className="text-sm text-gray-400">
-
-                              {item.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
-
-                              {(item.currencyPreference === 'USD' ? (item.priceUSD || item.price || 0) : (item.price || item.priceUSD || 0)).toFixed(2)} each
-
-                            </p>
-
-                            <div className="flex items-center justify-between mt-3">
-
-                              <div className="flex items-center gap-2">
-
-                                <button
-
-                                  onClick={() => updateQuantity(item._id, item.quantity - 1)}
-
-                                  className="w-8 h-8 flex items-center justify-center bg-white/10 rounded-lg hover:bg-white/20 transition-colors"
-
-                                >
-
-                                  <Minus className="w-4 h-4 text-gray-300" />
-
-                                </button>
-
-                                <span className="w-8 text-center font-bold text-white">{item.quantity}</span>
-
-                                <button
-
-                                  onClick={() => updateQuantity(item._id, item.quantity + 1)}
-
-                                  className="w-8 h-8 flex items-center justify-center bg-white/10 rounded-lg hover:bg-white/20 transition-colors"
-
-                                >
-
-                                  <Plus className="w-4 h-4 text-gray-300" />
-
-                                </button>
-
-                              </div>
-
-                              <div className="font-medium text-gray-900">
-
-                                {item.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
-
-                                {((item.currencyPreference === 'USD' ? (item.priceUSD || item.price || 0) : (item.price || item.priceUSD || 0)) * item.quantity).toFixed(2)}
-
-                              </div>
-
-                              <button
-
-                                onClick={() => removeFromCart(item._id)}
-
-                                className="p-1.5 hover:bg-red-500/10 rounded-lg transition-colors"
-
-                              >
-
-                                <Trash2 className="w-4 h-4 text-red-400" />
-
-                              </button>
-
-                            </div>
-
-                          </div>
-
-                        </div>
-
-                      ))}
-
-                    </div>
-
-                  )}
-
-                </div>
-
-                {/* Coupon Section - Add this after the total display */}
-
-                {cart.length > 0 && checkoutStep === 1 && (
-
-                  <div className="mt-4 space-y-2">
-
-                    <label className="block text-sm font-medium text-gray-400">
-
-                      Have a coupon?
-
-                    </label>
-
-
-
-                    <div className="flex gap-2">
-
-                      <input
-
-                        type="text"
-
-                        value={couponCode}
-
-                        onChange={(e) => {
-
-                          setCouponCode(e.target.value.toUpperCase());
-
-                          setCouponError('');
-
-                        }}
-
-                        placeholder="Enter coupon code"
-
-                        className="flex-1 px-3 py-2 bg-white/10 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
-
-                        disabled={!!appliedCoupon}
-
-                      />
-
-
-
-                      {appliedCoupon ? (
-
-                        <button
-
-                          onClick={removeCoupon}
-
-                          className="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700"
-
-                        >
-
-                          Remove
-
-                        </button>
-
-                      ) : (
-
-                        <button
-
-                          onClick={applyCoupon}
-
-                          className="px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700"
-
-                        >
-
-                          Apply
-
-                        </button>
-
-                      )}
-
-                    </div>
-
-
-
-                    {couponError && (
-
-                      <p className="text-red-400 text-sm mt-1">{couponError}</p>
-
-                    )}
-
-
-
-                    {appliedCoupon && (
-
-                      <div className="mt-2 p-2 bg-green-500/10 rounded-lg">
-
-                        <p className="text-green-400 text-sm">
-
-                          <span className="font-bold">{appliedCoupon.code}</span> applied!
-
-                          ${couponDiscount.toFixed(2)} discount
+                          {cart.length} premium item{cart.length !== 1 ? 's' : ''}
 
                         </p>
 
                       </div>
 
+                      <button
+
+                        onClick={() => setCartOpen(false)}
+
+                        className="p-2 hover:bg-white/5 rounded-xl transition-colors"
+
+                      >
+
+                        <X className="w-6 h-6 text-gray-300" />
+
+                      </button>
+
+                    </div>
+
+                  </div>
+
+
+
+                  {/* Cart Content */}
+
+                  <div className="flex-1 overflow-y-auto p-6">
+
+                    {cart.length === 0 ? (
+
+                      <div className="text-center py-12">
+
+                        <ShoppingCart className="w-24 h-24 text-gray-600 mx-auto mb-6" />
+
+                        <h3 className="text-xl font-bold text-white mb-2">Your cart is empty</h3>
+
+                        <p className="text-gray-400 mb-6">Add premium assets to get started</p>
+
+                        <button
+
+                          onClick={() => setCartOpen(false)}
+
+                          className="px-6 py-3 bg-gradient-to-r from-rose-500 to-violet-500 text-white rounded-xl font-semibold hover:shadow-lg"
+
+                        >
+
+                          Browse Collection
+
+                        </button>
+
+                      </div>
+
+                    ) : (
+
+                      <div className="space-y-4">
+
+                        {cart.map((item) => (
+
+                          <div key={item._id} className="flex gap-4 p-4 bg-white/5 rounded-xl">
+
+                            <img
+
+                              src={getProductImages(item.images)[0]}
+
+                              alt={item.name}
+
+                              className="w-20 h-20 rounded-xl object-cover"
+
+                            />
+
+                            <div className="flex-1">
+
+                              <h4 className="font-bold text-white">{item.name}</h4>
+
+                              <p className="text-sm text-gray-400">
+
+                                {item.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
+
+                                {(item.currencyPreference === 'USD' ? (item.priceUSD || item.price || 0) : (item.price || item.priceUSD || 0)).toFixed(2)} each
+
+                              </p>
+
+                              <div className="flex items-center justify-between mt-3">
+
+                                <div className="flex items-center gap-2">
+
+                                  <button
+
+                                    onClick={() => updateQuantity(item._id, item.quantity - 1)}
+
+                                    className="w-8 h-8 flex items-center justify-center bg-white/10 rounded-lg hover:bg-white/20 transition-colors"
+
+                                  >
+
+                                    <Minus className="w-4 h-4 text-gray-300" />
+
+                                  </button>
+
+                                  <span className="w-8 text-center font-bold text-white">{item.quantity}</span>
+
+                                  <button
+
+                                    onClick={() => updateQuantity(item._id, item.quantity + 1)}
+
+                                    className="w-8 h-8 flex items-center justify-center bg-white/10 rounded-lg hover:bg-white/20 transition-colors"
+
+                                  >
+
+                                    <Plus className="w-4 h-4 text-gray-300" />
+
+                                  </button>
+
+                                </div>
+
+                                <div className="font-medium text-gray-900">
+
+                                  {item.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
+
+                                  {((item.currencyPreference === 'USD' ? (item.priceUSD || item.price || 0) : (item.price || item.priceUSD || 0)) * item.quantity).toFixed(2)}
+
+                                </div>
+
+                                <button
+
+                                  onClick={() => removeFromCart(item._id)}
+
+                                  className="p-1.5 hover:bg-red-500/10 rounded-lg transition-colors"
+
+                                >
+
+                                  <Trash2 className="w-4 h-4 text-red-400" />
+
+                                </button>
+
+                              </div>
+
+                            </div>
+
+                          </div>
+
+                        ))}
+
+                      </div>
+
                     )}
 
                   </div>
 
-                )}
+                  {/* Coupon Section - Add this after the total display */}
 
-                {/* Cart Footer */}
+                  {cart.length > 0 && checkoutStep === 1 && (
 
-                {/* Cart Footer */}
+                    <div className="mt-4 space-y-2">
 
-                {/* Cart Footer */}
+                      <label className="block text-sm font-medium text-gray-400">
 
-                {cart.length > 0 && (
+                        Have a coupon?
 
-                  <div className="p-6 border-t border-white/10 space-y-4">
+                      </label>
 
-                    <div className="space-y-2">
 
-                      <div className="flex justify-between text-gray-400">
 
-                        <span>Subtotal:</span>
+                      <div className="flex gap-2">
 
-                        <span>{getCurrencySymbol(currency)}{cartTotal.toFixed(2)}</span>
+                        <input
+
+                          type="text"
+
+                          value={couponCode}
+
+                          onChange={(e) => {
+
+                            setCouponCode(e.target.value.toUpperCase());
+
+                            setCouponError('');
+
+                          }}
+
+                          placeholder="Enter coupon code"
+
+                          className="flex-1 px-3 py-2 bg-white/10 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500"
+
+                          disabled={!!appliedCoupon}
+
+                        />
+
+
+
+                        {appliedCoupon ? (
+
+                          <button
+
+                            onClick={removeCoupon}
+
+                            className="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700"
+
+                          >
+
+                            Remove
+
+                          </button>
+
+                        ) : (
+
+                          <button
+
+                            onClick={applyCoupon}
+
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700"
+
+                          >
+
+                            Apply
+
+                          </button>
+
+                        )}
 
                       </div>
 
 
 
+                      {couponError && (
+
+                        <p className="text-red-400 text-sm mt-1">{couponError}</p>
+
+                      )}
+
+
+
                       {appliedCoupon && (
 
-                        <div className="flex justify-between text-green-400">
+                        <div className="mt-2 p-2 bg-green-500/10 rounded-lg">
 
-                          <span>Coupon Discount:</span>
+                          <p className="text-green-400 text-sm">
 
-                          <span>-{getCurrencySymbol(currency)}{couponDiscount.toFixed(2)}</span>
+                            <span className="font-bold">{appliedCoupon.code}</span> applied!
+
+                            ${couponDiscount.toFixed(2)} discount
+
+                          </p>
+
+                        </div>
+
+                      )}
+
+                    </div>
+
+                  )}
+
+                  {/* Cart Footer */}
+
+                  {/* Cart Footer */}
+
+                  {/* Cart Footer */}
+
+                  {cart.length > 0 && (
+
+                    <div className="p-6 border-t border-white/10 space-y-4">
+
+                      <div className="space-y-2">
+
+                        <div className="flex justify-between text-gray-400">
+
+                          <span>Subtotal:</span>
+
+                          <span>{getCurrencySymbol(currency)}{cartTotal.toFixed(2)}</span>
+
+                        </div>
+
+
+
+                        {appliedCoupon && (
+
+                          <div className="flex justify-between text-green-400">
+
+                            <span>Coupon Discount:</span>
+
+                            <span>-{getCurrencySymbol(currency)}{couponDiscount.toFixed(2)}</span>
+
+                          </div>
+
+                        )}
+
+
+
+                        <div className="flex justify-between text-lg font-bold pt-2 border-t border-white/10">
+
+                          <span className="text-white">Total</span>
+
+                          <span className="text-white">{getCurrencySymbol(currency)}{finalTotal.toFixed(2)}</span>
+
+                        </div>
+
+                      </div>
+
+
+
+                      {/* Payment method selector */}
+
+                      {checkoutStep === 1 && (
+
+                        <div className="mb-4">
+
+                          <label className="block text-sm font-medium text-gray-400 mb-2">Payment Method</label>
+
+                          <div className="flex gap-2">
+
+                            <button
+
+                              onClick={() => setPaymentMethod('razorpay')}
+
+                              className={`flex-1 py-3 rounded-lg border ${paymentMethod === 'razorpay'
+
+                                ? 'bg-rose-500/20 border-rose-500 text-rose-400 font-bold'
+
+                                : 'border-white/10 bg-white/5 text-gray-300'
+
+                                }`}
+
+                            >
+
+                              Razorpay
+
+                            </button>
+
+                            {store?.installedPlugins?.includes('vip-cards') && (
+
+                              <button
+
+                                onClick={() => setPaymentMethod('vip-card')}
+
+                                className={`flex-1 py-3 rounded-lg border ${paymentMethod === 'vip-card'
+
+                                  ? 'bg-rose-500/20 border-rose-500 text-rose-400 font-bold'
+
+                                  : 'border-white/10 bg-white/5 text-gray-300'
+
+                                  }`}
+
+                              >
+
+                                VIP Card
+
+                              </button>
+
+                            )}
+
+                          </div>
 
                         </div>
 
@@ -2578,221 +2348,137 @@ const PortfolioTemplate = ({
 
 
 
-                      <div className="flex justify-between text-lg font-bold pt-2 border-t border-white/10">
+                      {checkoutStep === 4 && vipOrderData ? (
 
-                        <span className="text-white">Total</span>
+                        <div className="p-4 bg-white/5 rounded-xl border border-white/10">
 
-                        <span className="text-white">{getCurrencySymbol(currency)}{finalTotal.toFixed(2)}</span>
+                          <h4 className="font-bold text-white mb-4">Pay with VIP Card</h4>
 
-                      </div>
+                          <VIPCardPayment
 
-                    </div>
+                            amount={vipOrderData.amount}
+
+                            currency={vipOrderData.currency}
+
+                            storeId={vipOrderData.storeId}
+
+                            orderId={vipOrderData.orderId}
+
+                            onSuccess={async () => {
+
+                              toast.success('ðŸŽ‰ Payment successful! Delivering your items...');
+
+                              try {
+
+                                // 1. Mark as processing success
+
+                                setCheckoutStep(3);
 
 
 
-                    {/* Payment method selector */}
+                                // 2. Clear cart locally (state only)
 
-                    {checkoutStep === 1 && (
+                                setCart([]);
 
-                      <div className="mb-4">
 
-                        <label className="block text-sm font-medium text-gray-400 mb-2">Payment Method</label>
 
-                        <div className="flex gap-2">
+                                // 3. Fetch items (this shows the DeliveryModal)
 
-                          <button
+                                await fetchDeliveryDetails(vipOrderData.orderId);
 
-                            onClick={() => setPaymentMethod('razorpay')}
 
-                            className={`flex-1 py-3 rounded-lg border ${paymentMethod === 'razorpay'
 
-                              ? 'bg-rose-500/20 border-rose-500 text-rose-400 font-bold'
+                                // 4. Close cart and reset step after a short delay
 
-                              : 'border-white/10 bg-white/5 text-gray-300'
+                                setTimeout(() => {
 
-                              }`}
+                                  setCartOpen(false);
 
-                          >
+                                  setCheckoutStep(1);
 
-                            Razorpay
+                                  setShowDownloads(true);
 
-                          </button>
+                                }, 2000);
 
-                          <button
+                              } catch (err) {
 
-                            onClick={() => setPaymentMethod('crypto')}
+                                console.error('Error post-payment:', err);
 
-                            className={`flex-1 py-3 rounded-lg border ${paymentMethod === 'crypto'
+                                toast.error('Payment succeeded but we had trouble retrieving your order. Please check your dashboard.');
 
-                              ? 'bg-violet-500/20 border-violet-500 text-violet-400 font-bold'
+                                window.location.href = `/order/${vipOrderData.orderId}/delivery`;
 
-                              : 'border-white/10 bg-white/5 text-gray-300'
+                              }
 
-                              }`}
+                            }}
 
-                          >
+                            onError={(msg) => toast.error(msg)}
 
-                            Crypto
-
-                          </button>
-
-                          <button
-
-                            onClick={() => setPaymentMethod('vip-card')}
-
-                            className={`flex-1 py-3 rounded-lg border ${paymentMethod === 'vip-card'
-
-                              ? 'bg-rose-500/20 border-rose-500 text-rose-400 font-bold'
-
-                              : 'border-white/10 bg-white/5 text-gray-300'
-
-                              }`}
-
-                          >
-
-                            VIP Card
-
-                          </button>
+                          />
 
                         </div>
 
-                      </div>
+                      ) : (
 
-                    )}
+                        <button
 
+                          onClick={handleCheckout}
 
+                          disabled={checkoutStep > 1}
 
-                    {checkoutStep === 4 && vipOrderData ? (
+                          className="w-full py-4 bg-gradient-to-r from-rose-500 to-violet-500 text-white rounded-xl font-bold hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
 
-                      <div className="p-4 bg-white/5 rounded-xl border border-white/10">
+                        >
 
-                        <h4 className="font-bold text-white mb-4">Pay with VIP Card</h4>
+                          {checkoutStep === 1 ? (
 
-                        <VIPCardPayment
+                            paymentMethod === 'crypto' ? (
 
-                          amount={vipOrderData.amount}
+                              'Pay with Crypto'
 
-                          currency={vipOrderData.currency}
+                            ) : paymentMethod === 'vip-card' ? (
 
-                          storeId={vipOrderData.storeId}
+                              'Pay with VIP Card'
 
-                          orderId={vipOrderData.orderId}
+                            ) : (
 
-                          onSuccess={async () => {
+                              `Secure Checkout (${getCurrencySymbol(currency)}${finalTotal.toFixed(2)})`
 
-                            toast.success('ðŸŽ‰ Payment successful! Delivering your items...');
+                            )
 
-                            try {
+                          ) : checkoutStep === 2 ? 'Processing...' : 'Payment Successful!'}
 
-                              // 1. Mark as processing success
+                        </button>
 
-                              setCheckoutStep(3);
+                      )}
 
 
 
-                              // 2. Clear cart locally (state only)
+                      <p className="text-center text-sm text-gray-400">
 
-                              setCart([]);
+                        ðŸ”’ Secure payment • ðŸ’¯ End-To-End Data Privacy
 
+                      </p>
 
+                    </div>
 
-                              // 3. Fetch items (this shows the DeliveryModal)
+                  )}
 
-                              await fetchDeliveryDetails(vipOrderData.orderId);
 
 
 
-                              // 4. Close cart and reset step after a short delay
 
-                              setTimeout(() => {
+                </div>
 
-                                setCartOpen(false);
 
-                                setCheckoutStep(1);
 
-                                setShowDownloads(true);
 
-                              }, 2000);
 
-                            } catch (err) {
+              </motion.div>
 
-                              console.error('Error post-payment:', err);
+            </>
 
-                              toast.error('Payment succeeded but we had trouble retrieving your order. Please check your dashboard.');
-
-                              window.location.href = `/order/${vipOrderData.orderId}/delivery`;
-
-                            }
-
-                          }}
-
-                          onError={(msg) => toast.error(msg)}
-
-                        />
-
-                      </div>
-
-                    ) : (
-
-                      <button
-
-                        onClick={handleCheckout}
-
-                        disabled={checkoutStep > 1}
-
-                        className="w-full py-4 bg-gradient-to-r from-rose-500 to-violet-500 text-white rounded-xl font-bold hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-
-                      >
-
-                        {checkoutStep === 1 ? (
-
-                          paymentMethod === 'crypto' ? (
-
-                            'Pay with Crypto'
-
-                          ) : paymentMethod === 'vip-card' ? (
-
-                            'Pay with VIP Card'
-
-                          ) : (
-
-                            `Secure Checkout (${getCurrencySymbol(currency)}${finalTotal.toFixed(2)})`
-
-                          )
-
-                        ) : checkoutStep === 2 ? 'Processing...' : 'Payment Successful!'}
-
-                      </button>
-
-                    )}
-
-
-
-                    <p className="text-center text-sm text-gray-400">
-
-                      ðŸ”’ Secure payment â€¢ ðŸ’¯ End-To-End Data Privacy
-
-                    </p>
-
-                  </div>
-
-                )}
-
-
-
-
-
-              </div>
-
-
-
-
-
-            </motion.div>
-
-          </>
-
-        )}
+          )}
 
 
 
@@ -2923,7 +2609,7 @@ const PortfolioTemplate = ({
 
                                 }
 
-                                {item.orderId && ` â€¢ Order: ${item.orderId.slice(-8)}`}
+                                {item.orderId && ` • Order: ${item.orderId.slice(-8)}`}
 
                               </p>
 
@@ -2999,7 +2685,7 @@ const PortfolioTemplate = ({
 
                               <p className="text-sm text-yellow-400">
 
-                                â³ Credentials being prepared. Please wait a moment...
+                                ⏳ Credentials being prepared. Please wait a moment...
 
                               </p>
 
@@ -3600,10 +3286,5 @@ const PortfolioTemplate = ({
   );
 
 };
-
 // DeliveryModal Component
-
-
-
 export default PortfolioTemplate;
-

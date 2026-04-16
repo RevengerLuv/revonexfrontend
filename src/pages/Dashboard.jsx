@@ -149,7 +149,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}${imagePath}`;
 
 };
 
@@ -3885,7 +3885,7 @@ const Dashboard = ({ children }) => {
       title: 'Withdrawable Amount',
       value: (
         <div className="flex flex-col">
-          <span>{formatCurrency(stats?.netProfitINR || stats?.netProfit || 0, 'INR')}</span>
+          <span>{formatCurrency(stats?.availableBalance || 0, 'INR')}</span>
           {(!stats?.netProfitINR && !stats?.netProfitUSD) ? null : (
             <span className="text-sm font-normal text-gray-300">
               + {formatCurrency(stats?.netProfitUSD || 0, 'USD')}
@@ -4050,7 +4050,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `http://localhost:5000/dashboard`;
+        window.location.href = `https://revonex-backend.onrender.com/dashboard`;
 
         return null;
 

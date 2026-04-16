@@ -22,6 +22,7 @@ import CartNavbarItem from '../store/CartNavbarItem';
 import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
 import OrderActionButtons from '../store/OrderActionButtons';
 import MaintenancePage from '../../pages/MaintenancePage';
+import { useCheckout } from '../../hooks/useCheckout';
 
 // Premium Icons
 
@@ -209,7 +210,7 @@ const DarkTheme = ({
 
   const cart = propCart || [];
 
-  const setCart = propSetCart || (() => {});
+  const setCart = propSetCart || (() => { });
 
   const [cartOpen, setCartOpen] = useState(propCartOpen || false);
 
@@ -231,12 +232,6 @@ const DarkTheme = ({
   const [user, setUser] = useState(initialUser || props.user || null);
 
   const [sortBy, setSortBy] = useState('featured');
-
-  const [checkoutStep, setCheckoutStep] = useState(1);
-
-
-
-  const [vipOrderData, setVipOrderData] = useState(null);
 
   const [purchasedItems, setPurchasedItems] = useState([]);
 
@@ -281,19 +276,36 @@ const DarkTheme = ({
 
   const [pagination, setPagination] = useState({ currentPage: 1, itemsPerPage: 12 });
 
-  const [couponCode, setCouponCode] = useState('');
 
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-
-  const [couponError, setCouponError] = useState('');
-
-  const [couponDiscount, setCouponDiscount] = useState(0);
-
-  const [cartTotal, setCartTotal] = useState(0);
-
-  const [finalTotal, setFinalTotal] = useState(0);
-
-
+  // -- Checkout hook (all payment logic centralized in checkoutService.js) --
+  const {
+    checkoutStep, setCheckoutStep,
+    paymentMethod, setPaymentMethod,
+    selectedCrypto, setSelectedCrypto,
+    couponCode, setCouponCode,
+    appliedCoupon,
+    couponDiscount,
+    couponError, setCouponError,
+    cartTotal,
+    finalTotal,
+    vipOrderData,
+    isProcessing,
+    handleCheckout: performCheckout,
+    applyCoupon,
+    removeCoupon,
+    handleVipPaymentSuccess,
+    handleVipPaymentFailure,
+  } = useCheckout({
+    store,
+    cart,
+    setCart,
+    user,
+    currency,
+    storeSlug,
+    storeType: store?.storeType || 'physical',
+    themeColor: '#7C3AED',
+    onAuthRequired: () => setShowAuthModal(true),
+  });
 
   const [deliveryData, setDeliveryData] = useState({
 
@@ -304,16 +316,6 @@ const DarkTheme = ({
     orderId: ''
 
   });
-
-  const [showCryptoPayment, setShowCryptoPayment] = useState(false);
-
-  const [selectedCrypto, setSelectedCrypto] = useState('btc');
-
-  const [cryptoInvoiceUrl, setCryptoInvoiceUrl] = useState('');
-
-  const [cryptoPaymentDetails, setCryptoPaymentDetails] = useState(null);
-
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
 
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
 
@@ -451,118 +453,7 @@ const DarkTheme = ({
 
 
 
-  // Razorpay script loader (from BoldTemplate)
 
-  const loadRazorpayScript = () => {
-
-    return new Promise((resolve) => {
-
-      if (window.Razorpay) {
-
-        resolve(true);
-
-        return;
-
-      }
-
-
-
-      const script = document.createElement('script');
-
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-
-      script.onload = () => {
-
-
-
-        resolve(true);
-
-      };
-
-      script.onerror = () => {
-
-        console.error('âŒ Failed to load Razorpay script');
-
-        resolve(false);
-
-      };
-
-      document.body.appendChild(script);
-
-    });
-
-  };
-
-
-
-  // Payment verification (Updated)
-
-  const verifyRazorpayPayment = async (paymentData, orderId) => {
-
-    try {
-
-      const token = localStorage.getItem('token');
-
-      const response = await apiService.post('/api/payments/razorpay/verify', { ...paymentData });
-
-      const result = response.data;
-
-
-
-      if (result.success) {
-
-        setCheckoutStep(3);
-
-        toast.success('Payment successful! Order confirmed.');
-
-
-
-        // Try to assign inventory
-
-        try {
-
-          await apiService.post(`/api/orders/${orderId}/assign-inventory`, {
-
-            storeId: store._id,
-
-            products: cart.map(item => ({ productId: item._id, quantity: item.quantity }))
-
-          });
-
-        } catch (e) {
-
-          console.error('Inventory assignment error:', e);
-
-        }
-
-
-
-        setTimeout(() => {
-          clearCart();
-          setCartOpen(false);
-          setCheckoutStep(1);
-          // After successful payment, redirect to order history/downloads
-          window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
-        }, 1000);
-
-      } else {
-        toast.error('Payment verification failed');
-        setCheckoutStep(1);
-      }
-
-
-
-    } catch (error) {
-
-      console.error('Payment verification error:', error);
-
-      toast.error('Payment verification failed');
-
-      setCheckoutStep(1);
-
-    }
-
-  };
 
 
 
@@ -638,7 +529,7 @@ const DarkTheme = ({
 
     } catch (error) {
 
-      console.error('âŒ Network error:', error);
+      console.error('❌ Network error:', error);
 
       toast.error('Unable to fetch delivery. Please try again.');
 
@@ -648,103 +539,9 @@ const DarkTheme = ({
 
 
 
-  // Apply coupon (from BoldTemplate)
-
-  const applyCoupon = async () => {
-
-    if (!couponCode.trim() || cart.length === 0) {
-
-      setCouponError('Please enter a coupon code');
-
-      return;
-
-    }
 
 
 
-
-
-
-
-    try {
-
-      const response = await apiService.post('/api/coupons/validate', {
-
-        storeId: store._id,
-
-        code: couponCode.trim().toUpperCase(),
-
-        cartTotal: cartTotal
-
-      });
-
-
-
-
-
-
-
-      const result = response.data;
-
-
-
-
-
-      if (result.success) {
-
-        setAppliedCoupon(result.data.coupon);
-
-        setCouponDiscount(result.data.discountAmount);
-
-        setFinalTotal(result.data.finalAmount);
-
-        setCouponError('');
-
-        toast.success(`Coupon applied! Saved ${getCurrencySymbol(currency)}${result.data.discountAmount.toFixed(2)}`);
-
-      } else {
-
-        setCouponError(result.error);
-
-        setAppliedCoupon(null);
-
-        setCouponDiscount(0);
-
-        setFinalTotal(cartTotal);
-
-        toast.error(result.error);
-
-      }
-
-    } catch (error) {
-
-      console.error('âŒ Coupon validation error:', error);
-
-      setCouponError('Failed to validate coupon');
-
-      toast.error('Failed to validate coupon');
-
-    }
-
-  };
-
-
-
-  const removeCoupon = () => {
-
-    setAppliedCoupon(null);
-
-    setCouponCode('');
-
-    setCouponDiscount(0);
-
-    setFinalTotal(cartTotal);
-
-    setCouponError('');
-
-    toast.success('Coupon removed');
-
-  };
 
 
 
@@ -782,7 +579,7 @@ const DarkTheme = ({
 
       await apiService.post(`/api/products/${productId}/like`);
 
-      toast.success('Thanks for the love! â¤ï¸');
+      toast.success('Thanks for the love! ❤️');
 
     } catch (error) {
 
@@ -800,395 +597,9 @@ const DarkTheme = ({
 
 
 
-  // Crypto Payment Handlers
 
-  const handleCryptoPayment = async () => {
-
-    try {
-
-      setCheckoutStep(2);
-
-
-
-      const storeId = store._id || store.id || props.storeId;
-
-      const orderItems = cart.map(item => ({
-
-        productId: item._id,
-
-        quantity: item.quantity,
-
-        price: item.currencyPreference === 'USD' ? (item.priceUSD || 0) : (item.price || 0)
-
-      }));
-
-
-
-      const orderData = {
-
-        storeId,
-
-        items: orderItems,
-
-        total: finalTotal,
-
-        paymentMethod: 'crypto',
-
-        currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR'),
-
-        customer: {
-
-          name: user?.name || user?.username || 'Guest',
-
-          email: user?.email || 'guest@example.com'
-
-        }
-
-      };
-
-
-
-      const orderResponse = await apiService.post('/api/orders/create', orderData);
-
-      const orderResult = orderResponse.data;
-
-
-
-      if (!orderResult.success) throw new Error(orderResult.message || 'Order creation failed');
-
-
-
-      const npResponse = await apiService.post('/api/crypto/nowpayments/create', {
-
-        orderId: orderResult.data.orderId,
-
-        pay_currency: selectedCrypto.toLowerCase()
-
-      });
-
-
-
-      if (npResponse.data.success && npResponse.data.data.invoice_url) {
-
-        toast.success('Redirecting to NOWPayments...');
-
-        setTimeout(() => {
-
-          window.location.href = npResponse.data.data.invoice_url;
-
-        }, 1000);
-
-      } else {
-
-        throw new Error('Failed to initialize crypto payment');
-
-      }
-
-
-
-    } catch (error) {
-
-      console.error('Crypto error:', error);
-
-      toast.error('Failed to start crypto payment');
-
-      setCheckoutStep(1);
-
-    }
-
-  };
-
-
-
-  // createCryptoInvoice and checkCryptoPaymentStatus removed as we redirect to NOWPayments invoice
-
-
-
-  // Main checkout handler (Updated)
-
-  const handleCheckout = async () => {
-
-    if (cart.length === 0) {
-
-      toast.error('Cart is empty');
-
-      return;
-
-    }
-
-
-
-    if (!requireAuth('proceed to checkout')) return;
-
-
-
-    if (paymentMethod === 'crypto') {
-
-      await handleCryptoPayment();
-
-      return;
-
-    }
-
-
-
-    // Razorpay flow
-
-    setCheckoutStep(2);
-
-
-
-    try {
-
-      const token = localStorage.getItem('token');
-
-      // Prepare customer data
-
-      const customerData = user ? {
-
-        name: user.name,
-
-        email: user.email,
-
-        phone: user.phone || '',
-
-        address: user.address || ''
-
-      } : {
-
-        name: 'Guest Customer',
-
-        email: 'guest@example.com'
-
-      };
-
-
-
-      // Prepare order items
-
-      const orderItems = cart.map(item => {
-
-        const price = item.currencyPreference === 'USD' ? (item.priceUSD || 0) : (item.price || 0);
-
-        return {
-
-          productId: item._id,
-
-          name: item.name,
-
-          price: price,
-
-          quantity: item.quantity,
-
-          subtotal: price * item.quantity,
-
-          image: item.images?.[0] || '',
-
-          isDigital: true
-
-        };
-
-      });
-
-
-
-      const orderData = {
-
-        storeId: store._id || store.id || props.storeId,
-
-        items: orderItems,
-
-        customer: customerData,
-
-        total: finalTotal,
-
-        currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR'),
-
-        paymentMethod: paymentMethod,
-
-        notes: `Order from ${store.storeName || 'Store'}`
-
-      };
-
-
-
-      if (appliedCoupon) {
-
-        orderData.coupon = {
-
-          code: appliedCoupon.code,
-
-          discountAmount: couponDiscount,
-
-          couponId: appliedCoupon._id
-
-        };
-
-      }
-
-
-
-      const orderResponse = await apiService.post('/api/orders/create', orderData);
-
-      const orderResult = orderResponse.data;
-
-
-
-      if (!orderResult.success) {
-
-        throw new Error(orderResult.error || 'Order creation failed');
-
-      }
-
-
-
-      if (paymentMethod === 'vip-card') {
-
-        const orderId = orderResult.data.orderId;
-
-        console.log('VIP Order Created:', orderId);
-
-
-
-        setVipOrderData({
-
-          orderId: orderId,
-
-          amount: Math.round(finalTotal),
-
-          storeId: store._id || store.id || props.storeId,
-
-          currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR')
-
-        });
-
-        setCheckoutStep(4);
-
-        return;
-
-      }
-
-
-
-      if (paymentMethod === 'crypto') {
-
-        setCart([]);
-
-        // Cart is cleared by clearCart() below
-
-        setCryptoPaymentDetails(orderResult.data);
-
-        setCheckoutStep(3);
-
-        return;
-
-      }
-
-
-
-      const paymentResponse = await apiService.post('/api/payments/razorpay/create', {
-
-        orderId: orderResult.data.orderId,
-
-        amount: Math.round(finalTotal),
-
-        storeId: store._id || store.id || props.storeId,
-
-        currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR')
-
-      });
-
-
-
-      const paymentResult = paymentResponse.data;
-
-
-
-      if (!paymentResult.success) {
-
-        throw new Error(paymentResult.error || 'Payment initialization failed');
-
-      }
-
-
-
-      const scriptLoaded = await loadRazorpayScript();
-
-      if (!scriptLoaded) {
-
-        throw new Error('Payment SDK failed to load');
-
-      }
-
-
-
-      const options = {
-
-        key: process.env.REACT_APP_RAZORPAY_KEY_ID || paymentResult.key, // Ensure Key is available
-
-        amount: paymentResult.order.amount,
-
-        currency: paymentResult.order.currency,
-
-        name: store.storeName,
-
-        description: `Order ${orderResult.data.orderId}`,
-
-        order_id: paymentResult.order.id,
-
-        handler: function (response) {
-
-          verifyRazorpayPayment(response, orderResult.data.orderId);
-
-        },
-
-        prefill: {
-
-          name: customerData.name,
-
-          email: customerData.email,
-
-          contact: customerData.phone
-
-        },
-
-        theme: {
-
-          color: '#7C3AED'
-
-        },
-
-        modal: {
-
-          ondismiss: function () {
-
-            setCheckoutStep(1);
-
-            toast.error('Payment cancelled');
-
-          }
-
-        }
-
-      };
-
-
-
-      const razorpayInstance = new window.Razorpay(options);
-
-      razorpayInstance.open();
-
-
-
-    } catch (error) {
-
-      console.error('Checkout error:', error);
-
-      toast.error(error.message || 'Checkout failed');
-
-      setCheckoutStep(1);
-    }
-  };
+  // handleCheckout is now provided by useCheckout hook
+  const handleCheckout = performCheckout;
   // Auth functions
   const checkAuth = () => {
     const user = localStorage.getItem('user');
@@ -1301,61 +712,6 @@ const DarkTheme = ({
 
 
 
-  // Calculate cart total
-
-  useEffect(() => {
-
-    checkAuth();
-
-    const total = cart.reduce((sum, item) => {
-
-      const price = currency === 'USD'
-
-        ? (item.priceUSD || (item.price ? item.price / 82 : 0))
-
-        : (item.price || (item.priceUSD ? item.priceUSD * 82 : 0));
-
-      return sum + (price * item.quantity);
-
-    }, 0);
-
-    setCartTotal(total);
-
-
-
-    if (appliedCoupon) {
-
-      const discount = appliedCoupon.discountType === 'percentage'
-
-        ? (total * appliedCoupon.discountValue) / 100
-
-        : appliedCoupon.discountValue;
-
-
-
-      const finalDiscount = appliedCoupon.maxDiscount
-
-        ? Math.min(discount, appliedCoupon.maxDiscount)
-
-        : discount;
-
-
-
-      const actualDiscount = Math.min(finalDiscount, total);
-
-
-
-      setCouponDiscount(actualDiscount);
-
-      setFinalTotal(total - actualDiscount);
-
-    } else {
-
-      setFinalTotal(total);
-
-    }
-
-  }, [cart, appliedCoupon]);
 
 
 
@@ -2036,19 +1392,19 @@ const DarkTheme = ({
 
                     <div className="p-2">
 
-                    {!isDigital && (
-                      <CartNavbarItem
+                      {!isDigital && (
+                        <CartNavbarItem
+                          storeSlug={store?.storeSlug || storeSlug}
+                          storeType={store?.storeType}
+                          variant="dark"
+                        />
+                      )}
+                      <OrdersNavbarItem
+                        user={user}
                         storeSlug={store?.storeSlug || storeSlug}
                         storeType={store?.storeType}
                         variant="dark"
                       />
-                    )}
-                    <OrdersNavbarItem
-                      user={user}
-                      storeSlug={store?.storeSlug || storeSlug}
-                      storeType={store?.storeType}
-                      variant="dark"
-                    />
 
                       <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-red-500/10 text-red-400">
 
@@ -2253,7 +1609,7 @@ const DarkTheme = ({
                     >
                       {[
                         { value: `${products.length}+`, label: 'Premium Assets', icon: <Sparkles className="w-6 h-6" /> },
-                        { value: '4.9â˜…', label: 'Avg Rating', icon: <Star className="w-6 h-6" /> },
+                        { value: '4.9', label: 'Avg Rating', icon: <Star className="w-6 h-6" /> },
                         { value: '10K+', label: 'Creators', icon: <Users className="w-6 h-6" /> },
                         { value: 'Instant', label: 'Downloads', icon: <Download className="w-6 h-6" /> }
                       ].map((stat, index) => (
@@ -2667,7 +2023,7 @@ const DarkTheme = ({
 
 
 
-                              <p className="text-gray-300 text-sm mb-4 line-clamp-2">{product.shortDescription}</p>
+                              <p className="text-gray-300 text-sm mb-4 line-clamp-2">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}</p>
 
 
 
@@ -2677,11 +2033,11 @@ const DarkTheme = ({
 
                                 <span>{product.fileType}</span>
 
-                                <span>â€¢</span>
+                                <span>•</span>
 
                                 <span>{product.fileSize}</span>
 
-                                <span>â€¢</span>
+                                <span>•</span>
 
                                 <span>{product.likes || 1} Reviews</span>
 
@@ -2807,7 +2163,7 @@ const DarkTheme = ({
 
                                   <h3 className="font-bold text-xl text-white mb-2">{product.name}</h3>
 
-                                  <p className="text-gray-300">{product.shortDescription}</p>
+                                  <p className="text-gray-300">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 150) || 'Premium quality product'}</p>
 
                                 </div>
 
@@ -2875,15 +2231,15 @@ const DarkTheme = ({
 
                                 </span>
 
-                                <span>â€¢</span>
+                                <span>•</span>
 
                                 <span>{product.fileType}</span>
 
-                                <span>â€¢</span>
+                                <span>•</span>
 
                                 <span>{product.fileSize}</span>
 
-                                <span>â€¢</span>
+                                <span>•</span>
 
                                 <span>{product.downloads} downloads</span>
 
@@ -3250,7 +2606,7 @@ const DarkTheme = ({
                 </div>
 
                 <div className="border-t border-white/10 mt-12 pt-8 text-center"> {/* debug 3283 */}
-                  <p className="text-gray-400">Â© {new Date().getFullYear()} {store.storeName || 'Noir Digital'}. All Rights Reserved.</p>
+                  <p className="text-gray-400">© {new Date().getFullYear()} {store.storeName || 'Noir Digital'}. All Rights Reserved.</p>
                   <p className="text-sm text-gray-500 mt-2">Premium Digital Experience</p>
                 </div>
               </div>
@@ -3746,41 +3102,17 @@ const DarkTheme = ({
 
                         </button>
 
-                        <button
-
-                          onClick={() => setPaymentMethod('crypto')}
-
-                          className={`flex-1 py-3 rounded-xl border ${paymentMethod === 'crypto'
-
-                            ? 'bg-orange-500/20 border-orange-500 text-orange-400'
-
-                            : 'border-gray-700 bg-gray-800/30'
-
-                            }`}
-
-                        >
-
-                          Cryptocurrency
-
-                        </button>
-
-                        <button
-
-                          onClick={() => setPaymentMethod('vip-card')}
-
-                          className={`flex-1 py-3 rounded-xl border ${paymentMethod === 'vip-card'
-
-                            ? 'bg-pink-500/20 border-pink-500 text-pink-400'
-
-                            : 'border-gray-700 bg-gray-800/30'
-
-                            }`}
-
-                        >
-
-                          VIP Card
-
-                        </button>
+                        {store?.installedPlugins?.includes('vip-cards') && (
+                          <button
+                            onClick={() => setPaymentMethod('vip-card')}
+                            className={`flex-1 py-3 rounded-xl border ${paymentMethod === 'vip-card'
+                              ? 'bg-pink-500/20 border-pink-500 text-pink-400'
+                              : 'border-gray-700 bg-gray-800/30'
+                              }`}
+                          >
+                            VIP Card
+                          </button>
+                        )}
 
                       </div>
 
@@ -3916,7 +3248,7 @@ const DarkTheme = ({
 
                       <div className="p-4 bg-green-500/20 rounded-xl mt-6 border border-green-500/30">
 
-                        <p className="text-green-400 text-sm text-center font-bold">âœ“ Payment Successful!</p>
+                        <p className="text-green-400 text-sm text-center font-bold">✓ Payment Successful!</p>
 
                       </div>
 

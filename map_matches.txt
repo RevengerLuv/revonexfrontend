@@ -1,0 +1,139 @@
+﻿
+> src\components\templates\StorefrontTemplate.jsx:268:      const normalized = initialCategories.map(cat => {
+  src\components\templates\StorefrontTemplate.jsx:269:        if (typeof cat === 'string') {
+  src\components\templates\StorefrontTemplate.jsx:270:          return {
+  src\components\templates\StorefrontTemplate.jsx:271:            name: cat,
+  src\components\templates\StorefrontTemplate.jsx:272:            icon: <ShoppingBag className="w-5 h-5" />,
+  src\components\templates\StorefrontTemplate.jsx:273:            count: initialProducts.filter(p => p.category === 
+cat).length
+> src\components\templates\StorefrontTemplate.jsx:514:      const mockData = cart.map(item => ({
+  src\components\templates\StorefrontTemplate.jsx:515:
+  src\components\templates\StorefrontTemplate.jsx:516:        productId: item._id,
+  src\components\templates\StorefrontTemplate.jsx:517:
+  src\components\templates\StorefrontTemplate.jsx:518:        productName: item.name,
+  src\components\templates\StorefrontTemplate.jsx:519:
+> src\components\templates\StorefrontTemplate.jsx:546:      const fallbackData = cart.map(item => ({
+  src\components\templates\StorefrontTemplate.jsx:547:
+  src\components\templates\StorefrontTemplate.jsx:548:        productId: item._id,
+  src\components\templates\StorefrontTemplate.jsx:549:
+  src\components\templates\StorefrontTemplate.jsx:550:        productName: item.name,
+  src\components\templates\StorefrontTemplate.jsx:551:
+> src\components\templates\StorefrontTemplate.jsx:574:    const newPurchases = deliveryDetails.map(detail => ({
+  src\components\templates\StorefrontTemplate.jsx:575:
+  src\components\templates\StorefrontTemplate.jsx:576:      _id: detail.productId || Math.random().toString(36),
+  src\components\templates\StorefrontTemplate.jsx:577:
+  src\components\templates\StorefrontTemplate.jsx:578:      name: detail.productName || 'Digital Product',
+  src\components\templates\StorefrontTemplate.jsx:579:
+> src\components\templates\StorefrontTemplate.jsx:656:        setWishlist(response.data.wishlist.map(p => p._id));
+  src\components\templates\StorefrontTemplate.jsx:657:
+  src\components\templates\StorefrontTemplate.jsx:658:      }
+  src\components\templates\StorefrontTemplate.jsx:659:
+  src\components\templates\StorefrontTemplate.jsx:660:    } catch (error) {
+  src\components\templates\StorefrontTemplate.jsx:661:
+> src\components\templates\StorefrontTemplate.jsx:746:        return prev.map(item =>
+  src\components\templates\StorefrontTemplate.jsx:747:
+  src\components\templates\StorefrontTemplate.jsx:748:          item._id === product._id
+  src\components\templates\StorefrontTemplate.jsx:749:
+  src\components\templates\StorefrontTemplate.jsx:750:            ? { ...item, quantity: item.quantity + 1 }
+  src\components\templates\StorefrontTemplate.jsx:751:
+> src\components\templates\StorefrontTemplate.jsx:800:      prev.map(item =>
+  src\components\templates\StorefrontTemplate.jsx:801:
+  src\components\templates\StorefrontTemplate.jsx:802:        item._id === productId ? { ...item, quantity } : item
+  src\components\templates\StorefrontTemplate.jsx:803:
+  src\components\templates\StorefrontTemplate.jsx:804:      )
+  src\components\templates\StorefrontTemplate.jsx:805:
+> src\components\templates\StorefrontTemplate.jsx:995:                {filteredProducts.slice(0, 8).map(product => (
+  src\components\templates\StorefrontTemplate.jsx:996:                  <motion.div key={product._id} layout 
+className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all group overflow-hidden border 
+border-gray-100">
+  src\components\templates\StorefrontTemplate.jsx:997:                    {/* Simplified Product Card for Dynamic View 
+*/}
+  src\components\templates\StorefrontTemplate.jsx:998:                    <div className="relative aspect-[4/3] 
+overflow-hidden bg-gray-100">
+  src\components\templates\StorefrontTemplate.jsx:999:                      <img 
+src={getImageUrl(product.images?.[0])} alt={product.name} className="w-full h-full object-cover group-hover:scale-110 
+transition-transform duration-700" />
+  src\components\templates\StorefrontTemplate.jsx:1000:                      {product.stock <= 0 && <div 
+className="absolute inset-0 bg-black/50 flex items-center justify-center"><span className="px-4 py-2 bg-red-600 
+text-white font-black rounded-lg">SOLD OUT</span></div>}
+> src\components\templates\StorefrontTemplate.jsx:1046:                {[1, 2, 3].map((i) => (
+  src\components\templates\StorefrontTemplate.jsx:1047:                  <div key={i} className="bg-white p-8 
+rounded-2xl shadow-sm border border-gray-100">
+  src\components\templates\StorefrontTemplate.jsx:1048:                    <div className="flex gap-1 justify-center 
+mb-4"><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /><Star className="w-5 h-5 text-yellow-400 
+fill-yellow-400" /><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /><Star className="w-5 h-5 
+text-yellow-400 fill-yellow-400" /><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /></div>
+  src\components\templates\StorefrontTemplate.jsx:1049:                    <p className="text-gray-600 mb-6">"Amazing 
+service! Instant delivery and the product works perfectly. Highly recommended."</p>
+  src\components\templates\StorefrontTemplate.jsx:1050:                    <div className="font-bold">Verified 
+Customer</div>
+  src\components\templates\StorefrontTemplate.jsx:1051:                  </div>
+> src\components\templates\StorefrontTemplate.jsx:1177:              {navItems.map((item) => (
+  src\components\templates\StorefrontTemplate.jsx:1178:
+  src\components\templates\StorefrontTemplate.jsx:1179:                <motion.button
+  src\components\templates\StorefrontTemplate.jsx:1180:
+  src\components\templates\StorefrontTemplate.jsx:1181:                  key={item}
+  src\components\templates\StorefrontTemplate.jsx:1182:
+> src\components\templates\StorefrontTemplate.jsx:1454:              {navItems.map((item) => (
+  src\components\templates\StorefrontTemplate.jsx:1455:
+  src\components\templates\StorefrontTemplate.jsx:1456:                <button
+  src\components\templates\StorefrontTemplate.jsx:1457:
+  src\components\templates\StorefrontTemplate.jsx:1458:                  key={item}
+  src\components\templates\StorefrontTemplate.jsx:1459:
+> src\components\templates\StorefrontTemplate.jsx:1514:          {store.storeDesign.layout.map(renderBlock)}
+  src\components\templates\StorefrontTemplate.jsx:1515:        </div>
+  src\components\templates\StorefrontTemplate.jsx:1516:      ) : (
+  src\components\templates\StorefrontTemplate.jsx:1517:        <>
+  src\components\templates\StorefrontTemplate.jsx:1518:          {(() => {
+  src\components\templates\StorefrontTemplate.jsx:1519:            const { settings, isVisible } = 
+getSectionData('hero', 'hero', {
+> src\components\templates\StorefrontTemplate.jsx:1766:                      {categories.map((category, index) => (
+  src\components\templates\StorefrontTemplate.jsx:1767:
+  src\components\templates\StorefrontTemplate.jsx:1768:                        <motion.button
+  src\components\templates\StorefrontTemplate.jsx:1769:
+  src\components\templates\StorefrontTemplate.jsx:1770:                          key={category.name}
+  src\components\templates\StorefrontTemplate.jsx:1771:
+> src\components\templates\StorefrontTemplate.jsx:1901:                      {filteredProducts.slice(0, 
+8).map((product, index) => (
+  src\components\templates\StorefrontTemplate.jsx:1902:
+  src\components\templates\StorefrontTemplate.jsx:1903:                        <motion.div
+  src\components\templates\StorefrontTemplate.jsx:1904:
+  src\components\templates\StorefrontTemplate.jsx:1905:                          key={product._id}
+  src\components\templates\StorefrontTemplate.jsx:1906:
+> src\components\templates\StorefrontTemplate.jsx:2266:                      ].map((service, index) => (
+  src\components\templates\StorefrontTemplate.jsx:2267:
+  src\components\templates\StorefrontTemplate.jsx:2268:                        <motion.div
+  src\components\templates\StorefrontTemplate.jsx:2269:
+  src\components\templates\StorefrontTemplate.jsx:2270:                          key={index}
+  src\components\templates\StorefrontTemplate.jsx:2271:
+> src\components\templates\StorefrontTemplate.jsx:2352:                      {['All Products', 'New Arrivals', 'Best 
+Sellers', 'Sale', 'Categories'].map((item) => (
+  src\components\templates\StorefrontTemplate.jsx:2353:
+  src\components\templates\StorefrontTemplate.jsx:2354:                        <li key={item}>
+  src\components\templates\StorefrontTemplate.jsx:2355:
+  src\components\templates\StorefrontTemplate.jsx:2356:                          <button className="hover:text-white 
+transition-colors font-medium text-left">
+  src\components\templates\StorefrontTemplate.jsx:2357:
+> src\components\templates\StorefrontTemplate.jsx:2378:                      {['Contact Us', 'FAQ', 'Shipping Policy', 
+'Returns', 'Privacy Policy'].map((item) => (
+  src\components\templates\StorefrontTemplate.jsx:2379:
+  src\components\templates\StorefrontTemplate.jsx:2380:                        <li key={item}>
+  src\components\templates\StorefrontTemplate.jsx:2381:
+  src\components\templates\StorefrontTemplate.jsx:2382:                          <button className="hover:text-white 
+transition-colors font-medium text-left">
+  src\components\templates\StorefrontTemplate.jsx:2383:
+> src\components\templates\StorefrontTemplate.jsx:2639:                          {cart.map((item) => (
+  src\components\templates\StorefrontTemplate.jsx:2640:
+  src\components\templates\StorefrontTemplate.jsx:2641:                            <div key={item._id} className="flex 
+gap-4 p-4 border border-gray-200 rounded-lg">
+  src\components\templates\StorefrontTemplate.jsx:2642:
+  src\components\templates\StorefrontTemplate.jsx:2643:                              <img
+  src\components\templates\StorefrontTemplate.jsx:2644:
+> src\components\templates\StorefrontTemplate.jsx:2961:                                  items: cart.map(item => ({
+  src\components\templates\StorefrontTemplate.jsx:2962:
+  src\components\templates\StorefrontTemplate.jsx:2963:                                    productId: item._id,
+  src\components\templates\StorefrontTemplate.jsx:2964:
+  src\components\templates\StorefrontTemplate.jsx:2965:                                    quantity: item.quantity,
+  src\components\templates\StorefrontTemplate.jsx:2966:
+
+

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ShoppingBag, Package, CheckCircle, Truck, MapPin, Clock,
@@ -200,6 +200,7 @@ function OrderCard({ order, onCancel }) {
 export default function MyOrders() {
     const { user } = useAuth();
     const navigate = useNavigate();
+    const { slug } = useParams();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('ALL');
@@ -215,6 +216,7 @@ export default function MyOrders() {
         try {
             const params = new URLSearchParams({ page: p, limit: 8 });
             if (f !== 'ALL') params.append('status', f);
+            if (slug) params.append('storeSlug', slug);
             const r = await apiService.get(`/api/orders?${params.toString()}`);
             if (r.data?.success) {
                 setOrders(r.data.data);

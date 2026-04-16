@@ -53,7 +53,8 @@ const WithdrawMoney = ({ store, stats, onWithdrawSuccess }) => {
       setUserPlan(currentPlan);
 
       // Fetch regular info from global endpoint
-      const response = await apiService.get('/api/withdrawals/info');
+      const endpoint = store?._id ? `/api/withdrawals/info?storeId=${store._id}` : '/api/withdrawals/info';
+      const response = await apiService.get(endpoint);
 
       if (response.data.success) {
         const data = response.data.data;
@@ -187,11 +188,12 @@ const WithdrawMoney = ({ store, stats, onWithdrawSuccess }) => {
         cryptoCoin: formData.cryptoCoin,
         cryptoAddress: formData.cryptoAddress,
         notes: formData.notes,
-        currency
+        currency,
+        storeId: store?._id
       };
 
       const response = await apiService.post(
-        '/api/withdrawals/request',
+        '/api/withdrawals/create',
         withdrawalData
       );
 

@@ -20,7 +20,7 @@ import {
   CheckCircle, Clock, Users, LayoutDashboard, Settings, Plus, Store, Grid, 
   Tag, ShoppingBasket, Globe, Sparkles, ChevronDown, LogOut, HelpCircle, 
   Eye, Wallet, Activity, AlertTriangle, Star, History, Edit, Loader,
-  ExternalLink, Menu, User, Bell, Layout, Coffee, Briefcase, UserCheck, Link2
+  ExternalLink, Menu, User, Bell, Layout, Coffee, Briefcase, UserCheck, Link2, XCircle
 } from 'lucide-react';
 
 import { useNavigate } from 'react-router-dom';
@@ -1652,110 +1652,86 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
 
                   {/* Customer Info */}
-
                   <div className="bg-gray-800/30 border border-gray-700/50 rounded-xl p-4">
-
                     <h3 className="font-bold mb-3 flex items-center gap-2">
-
                       <User className="w-4 h-4" />
-
                       Customer Information
-
                     </h3>
-
                     <div className="space-y-2">
-
                       <div className="flex items-center gap-2">
-
-                        <Mail className="w-4 h-4 text-gray-400" />
-
+                        <MailIcon className="w-4 h-4 text-gray-400" />
                         <span>{selectedOrder.customer?.email}</span>
-
                       </div>
-
                       <div className="flex items-center gap-2">
-
                         <User className="w-4 h-4 text-gray-400" />
-
                         <span>{selectedOrder.customer?.name}</span>
-
                       </div>
-
                       {selectedOrder.customer?.phone && (
-
                         <div className="flex items-center gap-2">
-
                           <Phone className="w-4 h-4 text-gray-400" />
-
                           <span>{selectedOrder.customer.phone}</span>
-
                         </div>
-
                       )}
-
                     </div>
-
                   </div>
-
-
 
                   {/* Order Summary */}
-
                   <div className="bg-gray-800/30 border border-gray-700/50 rounded-xl p-4">
-
                     <h3 className="font-bold mb-3 flex items-center gap-2">
-
                       <Calendar className="w-4 h-4" />
-
                       Order Summary
-
                     </h3>
-
                     <div className="space-y-2">
-
                       <div className="flex justify-between">
-
                         <span className="text-gray-400">Date:</span>
-
                         <span>{new Date(selectedOrder.createdAt).toLocaleString()}</span>
-
                       </div>
-
                       <div className="flex justify-between">
-
                         <span className="text-gray-400">Status:</span>
-
                         <span className={`px-2 py-1 rounded-full text-xs ${getStatusColor(selectedOrder.status)}`}>
-
                           {selectedOrder.status}
-
                         </span>
-
                       </div>
-
                       <div className="flex justify-between">
-
                         <span className="text-gray-400">Payment:</span>
-
                         <span className={`px-2 py-1 rounded-full text-xs ${getPaymentStatusColor(selectedOrder.paymentStatus)}`}>
-
                           {selectedOrder.paymentStatus}
-
                         </span>
-
                       </div>
-
                       <div className="flex justify-between font-bold text-lg pt-2 border-t border-gray-700/50">
-
                         <span>Total:</span>
-
                         <span>${selectedOrder.total?.toFixed(2)}</span>
-
                       </div>
-
                     </div>
-
                   </div>
+
+                  {/* Shipping Address (New Section) */}
+                  {selectedOrder.shippingAddress && (
+                    <div className="bg-gray-800/30 border border-gray-700/50 rounded-xl p-4 md:col-span-2">
+                      <h3 className="font-bold mb-3 flex items-center gap-2">
+                        <MapPin className="w-4 h-4" />
+                        Shipping Address
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-gray-400 text-xs uppercase mb-1">Recipient</p>
+                          <p className="font-medium">{selectedOrder.shippingAddress.fullName}</p>
+                          <p className="text-gray-400 text-sm mt-1">{selectedOrder.shippingAddress.phoneNumber}</p>
+                        </div>
+                        <div>
+                          <p className="text-gray-400 text-xs uppercase mb-1">Details</p>
+                          <p className="text-sm">
+                            {selectedOrder.shippingAddress.addressLine1}
+                            {selectedOrder.shippingAddress.addressLine2 ? `, ${selectedOrder.shippingAddress.addressLine2}` : ''}
+                          </p>
+                          <p className="text-sm mt-0.5">
+                            {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.state} - {selectedOrder.shippingAddress.pincode}
+                          </p>
+                          <p className="text-sm text-gray-400 mt-1">{selectedOrder.shippingAddress.country}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                 </div>
 

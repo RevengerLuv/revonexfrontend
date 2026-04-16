@@ -21,6 +21,7 @@ import OrdersNavbarItem from '../store/OrdersNavbarItem';
 import CartNavbarItem from '../store/CartNavbarItem';
 import { useEcommerceSettings } from '../../hooks/useEcommerceSettings';
 import OrderActionButtons from '../store/OrderActionButtons';
+import { useCheckout } from '../../hooks/useCheckout';
 import MaintenancePage from '../../pages/MaintenancePage';
 
 
@@ -92,7 +93,7 @@ const BoldTemplate = ({
 
   const cart = props.cart || [];
 
-  const setCart = props.setCart || (() => {});
+  const setCart = props.setCart || (() => { });
 
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -125,10 +126,6 @@ const BoldTemplate = ({
 
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
-  const [cartTotal, setCartTotal] = useState(0);
-
-  const [checkoutStep, setCheckoutStep] = useState(1);
-
   const [refreshingProducts, setRefreshingProducts] = useState(false);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -143,23 +140,36 @@ const BoldTemplate = ({
 
   const [expandedItems, setExpandedItems] = useState(new Set());
 
-  const [couponCode, setCouponCode] = useState('');
 
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-
-  const [couponError, setCouponError] = useState('');
-
-  const [couponDiscount, setCouponDiscount] = useState(0);
-
-  const [finalTotal, setFinalTotal] = useState(0);
-
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
-
-  const [vipOrderData, setVipOrderData] = useState(null);
-
-  const [showCryptoPayment, setShowCryptoPayment] = useState(false);
-
-  const [cryptoPaymentDetails, setCryptoPaymentDetails] = useState(null);
+  // -- Checkout hook (all payment logic centralized) --
+  const {
+    checkoutStep, setCheckoutStep,
+    paymentMethod, setPaymentMethod,
+    selectedCrypto, setSelectedCrypto,
+    couponCode, setCouponCode,
+    appliedCoupon,
+    couponDiscount,
+    couponError, setCouponError,
+    cartTotal,
+    finalTotal,
+    vipOrderData,
+    isProcessing,
+    handleCheckout: performCheckout,
+    applyCoupon,
+    removeCoupon,
+    handleVipPaymentSuccess,
+    handleVipPaymentFailure,
+  } = useCheckout({
+    store,
+    cart,
+    setCart,
+    user,
+    currency,
+    storeSlug,
+    storeType: store?.storeType || 'physical',
+    themeColor: '#F59E0B',
+    onAuthRequired: () => setShowAuthModal(true),
+  });
 
 
 
@@ -195,10 +205,6 @@ const BoldTemplate = ({
     orderId: ''
 
   });
-
-  const [selectedCrypto, setSelectedCrypto] = useState('btc');
-
-  const [cryptoInvoiceUrl, setCryptoInvoiceUrl] = useState('');
 
   const [isCreatingCryptoInvoice, setIsCreatingCryptoInvoice] = useState(false);
 
@@ -313,123 +319,9 @@ const BoldTemplate = ({
 
 
 
-  // Razorpay script loader
-
-  const loadRazorpayScript = () => {
-
-    return new Promise((resolve) => {
-
-      if (window.Razorpay) {
-
-        resolve(true);
-
-        return;
-
-      }
 
 
 
-      const script = document.createElement('script');
-
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-
-      script.onload = () => {
-
-
-
-        resolve(true);
-
-      };
-
-      script.onerror = () => {
-
-        console.error('âŒ Failed to load Razorpay script');
-
-        resolve(false);
-
-      };
-
-      document.body.appendChild(script);
-
-    });
-
-  };
-
-
-
-  // Payment verification
-
-  const verifyRazorpayPayment = async (paymentData, orderId) => {
-
-    try {
-
-      const token = localStorage.getItem('token');
-
-      const response = await apiService.post('/api/payments/razorpay/verify', {
-
-        razorpay_order_id: paymentData.razorpay_order_id,
-
-        razorpay_payment_id: paymentData.razorpay_payment_id,
-
-        razorpay_signature: paymentData.razorpay_signature
-
-      });
-
-
-
-      const result = response.data;
-
-
-
-      if (result.success) {
-
-        setCheckoutStep(3);
-        toast.success('Payment successful! Order confirmed.');
-        setTimeout(() => {
-          setCart([]);
-          clearCart();
-          setCheckoutStep(1);
-          // After successful payment, redirect to order history/downloads
-          window.location.href = buildOrdersUrl(store?.storeSlug || storeSlug, store?.storeType || 'physical');
-        }, 1000);
-
-        setPurchasedItems(prev => [...prev, ...cart.map(item => ({ ...item, purchaseDate: new Date(), downloadUrl: item.downloadUrl || `https://example.com/download/${item._id}` }))]);
-
-
-
-        setTimeout(() => {
-
-          clearCart();
-
-          setCartOpen(false);
-
-          setCheckoutStep(1);
-
-          setShowDownloads(true);
-
-        }, 2000);
-
-      } else {
-
-        toast.error('Payment verification failed');
-
-        setCheckoutStep(1);
-
-      }
-
-
-
-    } catch (error) {
-
-      console.error('Payment verification error:', error);
-
-      toast.error('Payment verification failed');
-
-      setCheckoutStep(1);
-
-    }
-
-  };
 
 
 
@@ -440,100 +332,6 @@ const BoldTemplate = ({
   const [pendingOrderId, setPendingOrderId] = useState(null);
 
 
-
-  const handleCryptoPayment = async () => {
-
-    try {
-
-      setCheckoutStep(2);
-
-
-
-      const orderData = {
-
-        storeId: store._id,
-
-        items: cart.map(i => {
-
-          const price = i.currencyPreference === 'USD' ? (i.priceUSD || 0) : (i.price || 0);
-
-          return { productId: i._id, quantity: i.quantity, price: price };
-
-        }),
-
-        total: finalTotal,
-
-        currency: 'USD',
-
-        paymentMethod: 'crypto',
-
-        customer: {
-
-          name: user?.name || 'Guest',
-
-          email: user?.email || 'guest@example.com'
-
-        }
-
-      };
-
-
-
-      const orderResponse = await apiService.post('/api/orders/create', orderData);
-
-      const orderResult = orderResponse.data;
-
-
-
-      if (!orderResult.success) throw new Error(orderResult.message);
-
-
-
-      // Create NOWPayments invoice
-
-      const npResponse = await apiService.post('/api/crypto/nowpayments/create', {
-
-        orderId: orderResult.data.orderId,
-
-        pay_currency: selectedCrypto.toLowerCase()
-
-      });
-
-
-
-
-
-      if (npResponse.data.success && npResponse.data.data.invoice_url) {
-
-        toast.success('Redirecting to NOWPayments...');
-
-        setTimeout(() => {
-
-          window.location.href = npResponse.data.data.invoice_url;
-
-        }, 1000);
-
-      } else {
-
-        throw new Error(npResponse.data.message || 'Failed to initialize crypto payment');
-
-      }
-
-
-
-    } catch (error) {
-
-      console.error('Crypto initiation error:', error);
-
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to start crypto payment';
-
-      toast.error(errorMessage);
-
-      setCheckoutStep(1);
-
-    }
-
-  };
 
 
 
@@ -571,7 +369,7 @@ const BoldTemplate = ({
 
       await apiService.post(`/api/products/${productId}/like`);
 
-      toast.success('Thanks for the love! â¤ï¸');
+      toast.success('Thanks for the love! ❤️');
 
     } catch (error) {
 
@@ -585,28 +383,6 @@ const BoldTemplate = ({
 
 
 
-  const handleCryptoSuccess = () => {
-
-    setIsCryptoModalOpen(false);
-
-    setCart([]);
-
-    clearCart();
-
-    localStorage.removeItem('neonglow_coupon');
-
-
-
-    // Call completePurchase to update UI state
-
-    // completePurchase logic needs to be checked if it exists or we copy it?
-
-    // BoldTemplate seems to have handlePaymentSuccess?
-
-    handlePaymentSuccess();
-
-  };
-
 
 
   const handlePaymentSuccess = () => {
@@ -617,569 +393,13 @@ const BoldTemplate = ({
 
   };
 
-  // Validate and apply coupon
-
-  const applyCoupon = async () => {
-
-    if (!couponCode.trim() || cart.length === 0) {
-
-      setCouponError('Please enter a coupon code');
-
-      return;
-
-    }
 
 
-
-
-
-
-
-    try {
-
-      const response = await apiService.post('/api/coupons/validate', {
-
-        storeId: store._id || store.id || props.storeId,
-
-        code: couponCode.trim().toUpperCase(),
-
-        cartTotal: cartTotal
-
-      });
-
-
-
-
-
-
-
-      const result = response.data;
-
-
-
-
-
-      if (result.success) {
-
-        setAppliedCoupon(result.data.coupon);
-
-        setCouponDiscount(result.data.discountAmount);
-
-        setFinalTotal(result.data.finalAmount);
-
-        setCouponError('');
-
-        toast.success(`Coupon applied! Saved ${getCurrencySymbol(currency)}${result.data.discountAmount.toFixed(2)}`);
-
-      } else {
-
-        setCouponError(result.error);
-
-        setAppliedCoupon(null);
-
-        setCouponDiscount(0);
-
-        setFinalTotal(cartTotal);
-
-        toast.error(result.error);
-
-      }
-
-    } catch (error) {
-
-      console.error('âŒ Coupon validation error:', error);
-
-      setCouponError('Failed to validate coupon');
-
-      toast.error('Failed to validate coupon');
-
-    }
-
-  };
-
-
-
-  const removeCoupon = () => {
-
-    setAppliedCoupon(null);
-
-    setCouponCode('');
-
-    setCouponDiscount(0);
-
-    setFinalTotal(cartTotal);
-
-    setCouponError('');
-
-    toast.success('Coupon removed');
-
-  };
 
   // Main checkout handler
 
-  const handleCheckout = async () => {
-
-    if (cart.length === 0) {
-
-      toast.error('Cart is empty');
-
-      return;
-
-    }
-
-
-
-    // Add this authentication check
-
-    if (!requireAuth('checkout')) return;
-
-
-
-    if (paymentMethod === 'crypto') {
-
-      await handleCryptoPayment();
-
-    } else if (paymentMethod === 'vip-card') {
-
-      setCheckoutStep(2);
-
-      try {
-
-        // Resolve Store ID
-
-        let storeId = store._id;
-
-        if (!storeId) {
-
-          storeId = store.id || store.storeId;
-
-          if (!storeId) {
-
-            const savedStore = JSON.parse(localStorage.getItem('currentStore'));
-
-            storeId = savedStore?._id || savedStore?.id;
-
-          }
-
-        }
-
-        if (!storeId) {
-
-          toast.error('Store information not found. Please refresh the page.');
-
-          setCheckoutStep(1);
-
-          return;
-
-        }
-
-
-
-        const orderData = {
-
-          storeId: storeId,
-
-          items: cart.map(item => ({
-
-            productId: item._id || item.id,
-
-            quantity: item.quantity || 1,
-
-            price: item.currencyPreference === 'USD' ? (item.priceUSD || 0) : (item.price || 0)
-
-          })),
-
-          total: finalTotal > 0 ? finalTotal : cartTotal,
-
-          currency: currency || 'INR',
-
-          paymentMethod: 'vip-card',
-
-          customer: {
-
-            name: user?.name || 'Guest',
-
-            email: user?.email || 'guest@example.com'
-
-          }
-
-        };
-
-
-
-        const orderResponse = await apiService.post('/api/orders/create', orderData);
-
-        const orderResult = orderResponse.data;
-
-
-
-        if (!orderResult.success) {
-
-          throw new Error(orderResult.message || 'Order creation failed');
-
-        }
-
-
-
-        setVipOrderData({
-
-          orderId: orderResult.data.orderId,
-
-          amount: Math.round(finalTotal > 0 ? finalTotal : cartTotal),
-
-          storeId: storeId,
-
-          currency: currency || 'INR'
-
-        });
-
-        setCheckoutStep(4);
-
-
-
-      } catch (error) {
-
-        console.error('VIP Checkout error:', error);
-
-        toast.error(error.message || 'Checkout failed');
-
-        setCheckoutStep(1);
-
-      }
-
-    } else {
-
-      // Original Razorpay flow
-
-      setCheckoutStep(2);
-
-
-
-      try {
-
-        const token = localStorage.getItem('token');
-
-
-
-        // Debug logs
-
-
-
-
-
-        // Check if store._id exists, if not try store.id or get from localStorage
-
-        let storeId = store._id;
-
-
-
-        if (!storeId) {
-
-          // Try alternative property names
-
-          storeId = store.id || store.storeId;
-
-
-
-          // If still not found, try to get from localStorage
-
-          if (!storeId) {
-
-            const savedStore = JSON.parse(localStorage.getItem('currentStore'));
-
-            storeId = savedStore?._id || savedStore?.id;
-
-          }
-
-        }
-
-
-
-        if (!storeId) {
-
-          toast.error('Store information not found. Please refresh the page.');
-
-          setCheckoutStep(1);
-
-          return;
-
-        }
-
-
-
-        // Prepare customer data
-
-        let customerData = {};
-
-
-
-        if (user) {
-
-          customerData = {
-
-            name: user.name || 'Customer',
-
-            email: user.email || 'customer@example.com',
-
-            phone: user.phone || '',
-
-            address: user.address || ''
-
-          };
-
-        } else {
-
-          // If no user is logged in, create a minimal customer object
-
-          // In a real app, you'd prompt for customer details
-
-          customerData = {
-
-            name: 'Guest Customer',
-
-            email: 'guest@example.com',
-
-            phone: '',
-
-            address: ''
-
-          };
-
-        }
-
-
-
-        const orderItems = cart.map(item => {
-
-          const price = currency === 'USD' ? (item.priceUSD || item.price || 0) : (item.price || item.priceUSD || 0);
-
-          return {
-
-            productId: item._id || item.id,
-
-            name: item.name || 'Product',
-
-            price: price,
-
-            quantity: item.quantity || 1,
-
-            subtotal: price * (item.quantity || 1),
-
-            image: item.images?.[0] || '',
-
-            isDigital: item.isDigital !== false // Default to true for digital products
-
-          };
-
-        });
-
-
-
-        const orderData = {
-
-          storeId: storeId,
-
-          items: orderItems,
-
-          customer: customerData,
-
-          total: finalTotal > 0 ? finalTotal : cartTotal,
-
-          currency: currency || (cart.some(i => i.currencyPreference === 'USD') ? 'USD' : 'INR'),
-
-          paymentMethod: 'razorpay',
-
-          notes: `Order from ${store.storeName || 'Digital Store'}`
-
-        };
-
-
-
-        // Add coupon data if applicable
-
-        if (appliedCoupon) {
-
-          orderData.coupon = {
-
-            code: appliedCoupon.code,
-
-            discountAmount: couponDiscount,
-
-            couponId: appliedCoupon._id || appliedCoupon.id
-
-          };
-
-        }
-
-
-
-
-
-
-
-        const orderResponse = await apiService.post('/api/orders/create', orderData);
-
-        const orderResult = orderResponse.data;
-
-
-
-
-
-        if (!orderResult.success) {
-
-          console.error('âŒ Order creation failed:', orderResult);
-
-          toast.error('Failed to create order: ' + (orderResult.error || 'Unknown error'));
-
-          setCheckoutStep(1);
-
-          return;
-
-        }
-
-
-
-        if (paymentMethod === 'crypto') {
-
-          setCart([]);
-
-          clearCart();
-
-          setCryptoPaymentDetails(orderResult.data);
-
-          setCheckoutStep(3);
-
-          return;
-
-        }
-
-
-
-
-
-
-
-        const paymentResponse = await apiService.post('/api/payments/razorpay/create', {
-
-          orderId: orderResult.data.orderId,
-
-          amount: Math.round(finalTotal),
-
-          storeId: storeId,
-
-          currency: 'INR'
-
-        });
-
-
-
-        const paymentResult = paymentResponse.data;
-
-
-
-
-
-        if (!paymentResult.success) {
-
-          console.error('âŒ Payment initialization failed:', paymentResult);
-
-          toast.error('Payment initialization failed: ' + (paymentResult.error || 'Unknown error'));
-
-          setCheckoutStep(1);
-
-          return;
-
-        }
-
-
-
-        const scriptLoaded = await loadRazorpayScript();
-
-        if (!scriptLoaded) {
-
-          toast.error('Payment service unavailable');
-
-          setCheckoutStep(1);
-
-          return;
-
-        }
-
-
-
-        const options = {
-
-          key: process.env.REACT_APP_RAZORPAY_KEY_ID || paymentResult.key,
-
-          amount: paymentResult.order.amount,
-
-          currency: paymentResult.order.currency,
-
-          name: store.storeName || 'Digital Store',
-
-          description: `Order ${orderResult.data.orderId || orderResult.orderId}`,
-
-          order_id: paymentResult.order.id,
-
-          handler: async function (paymentResponse) {
-
-            await verifyRazorpayPayment(paymentResponse, orderResult.data.orderId);
-
-          },
-
-          prefill: {
-
-            name: customerData.name,
-
-            email: customerData.email,
-
-            contact: customerData.phone || ''
-
-          },
-
-          theme: {
-
-            color: '#EF4444'
-
-          },
-
-          modal: {
-
-            ondismiss: function () {
-
-              toast.error('Payment cancelled');
-
-              setCheckoutStep(1);
-
-            }
-
-          }
-
-        };
-
-
-
-
-
-        const razorpayInstance = new window.Razorpay(options);
-
-        razorpayInstance.open();
-
-
-
-      } catch (error) {
-
-        console.error('âŒ Checkout error:', error);
-
-        toast.error('Checkout failed. Please try again.');
-
-        setCheckoutStep(1);
-
-      }
-
-    }
-
-  };
+  // handleCheckout is now provided by useCheckout hook
+  const handleCheckout = performCheckout;
 
   // Sync props to state if they change
 
@@ -1303,65 +523,6 @@ const BoldTemplate = ({
 
 
 
-  // Calculate cart total
-
-  useEffect(() => {
-
-    const total = cart.reduce((sum, item) => {
-
-      const price = currency === 'USD'
-
-        ? (item.priceUSD || (item.price ? item.price / 82 : 0))
-
-        : (item.price || (item.priceUSD ? item.priceUSD * 82 : 0));
-
-      return sum + (price * item.quantity);
-
-    }, 0);
-
-    setCartTotal(total);
-
-
-
-    // If there's an applied coupon, calculate final total with discount
-
-    if (appliedCoupon) {
-
-      const discount = appliedCoupon.discountType === 'percentage'
-
-        ? (total * appliedCoupon.discountValue) / 100
-
-        : appliedCoupon.discountValue;
-
-
-
-      // Apply max discount limit if exists
-
-      const finalDiscount = appliedCoupon.maxDiscount
-
-        ? Math.min(discount, appliedCoupon.maxDiscount)
-
-        : discount;
-
-
-
-      // Don't discount more than cart total
-
-      const actualDiscount = Math.min(finalDiscount, total);
-
-
-
-      setCouponDiscount(actualDiscount);
-
-      setFinalTotal(total - actualDiscount);
-
-    } else {
-
-      setFinalTotal(total);
-
-    }
-
-  }, [cart, appliedCoupon]);
 
 
 
@@ -1611,7 +772,7 @@ const BoldTemplate = ({
 
     } catch (error) {
 
-      console.error('âŒ Network error:', error);
+      console.error('❌ Network error:', error);
 
       toast.error('Unable to fetch delivery. Please try again.');
 
@@ -1682,94 +843,6 @@ const BoldTemplate = ({
     }
 
   };
-
-  // Check crypto payment status
-
-  useEffect(() => {
-
-    if (cryptoPaymentDetails?.order_id) {
-
-      const checkPaymentStatus = async () => {
-
-        try {
-
-          const token = localStorage.getItem('token');
-
-          const response = await apiService.get(`/payments/crypto/status/${cryptoPaymentDetails.invoice_id}`);
-
-          const result = response.data;
-
-
-
-          if (result.success && result.status === 'completed') {
-
-            toast.success('Crypto payment confirmed!');
-
-            setCheckoutStep(3);
-
-            setPurchasedItems(prev => [...prev, ...cart.map(item => ({
-
-              ...item,
-
-              purchaseDate: new Date(),
-
-              downloadUrl: item.downloadUrl || `https://example.com/download/${item._id}`
-
-            }))]);
-
-
-
-            setTimeout(() => {
-
-              clearCart();
-
-              setCartOpen(false);
-
-              setCheckoutStep(1);
-
-              setShowDownloads(true);
-
-              setCryptoPaymentDetails(null);
-
-            }, 2000);
-
-          }
-
-        } catch (error) {
-
-          console.error('Crypto payment status check error:', error);
-
-        }
-
-      };
-
-
-
-      // Check every 10 seconds for 5 minutes
-
-      const interval = setInterval(checkPaymentStatus, 10000);
-
-      const timeout = setTimeout(() => {
-
-        clearInterval(interval);
-
-      }, 300000); // 5 minutes
-
-
-
-      return () => {
-
-        clearInterval(interval);
-
-        clearTimeout(timeout);
-
-      };
-
-    }
-
-  }, [cryptoPaymentDetails]);
-
-
 
   // Load categories
 
@@ -1990,7 +1063,7 @@ const BoldTemplate = ({
 
 
   // Navigation items
-  const navItems = isDigital 
+  const navItems = isDigital
     ? ['HOME', 'SHOP', 'NEW', 'SALE', 'BRANDS', 'CONTACT', 'ORDERS']
     : ['HOME', 'SHOP', 'SALE', 'CONTACT', 'ORDERS'];
 
@@ -2327,29 +1400,29 @@ const BoldTemplate = ({
 
                       <p className="text-sm text-gray-600">{user.email || 'No email provided'}</p>
 
-                    {!isDigital && (
-                      <CartNavbarItem 
-                        storeSlug={store?.storeSlug || storeSlug} 
+                      {!isDigital && (
+                        <CartNavbarItem
+                          storeSlug={store?.storeSlug || storeSlug}
+                          storeType={store?.storeType}
+                          variant="bold"
+                        />
+                      )}
+                      <OrdersNavbarItem
+                        user={user}
+                        storeSlug={store?.storeSlug || storeSlug}
                         storeType={store?.storeType}
-                        variant="bold" 
+                        variant="bold"
                       />
-                    )}
-                    <OrdersNavbarItem 
-                      user={user} 
-                      storeSlug={store?.storeSlug || storeSlug} 
-                      storeType={store?.storeType}
-                      variant="bold" 
-                    />
 
-                    <button onClick={handleLogout} className="w-full p-3 text-left hover:bg-red-50 flex items-center gap-2 text-red-600">
+                      <button onClick={handleLogout} className="w-full p-3 text-left hover:bg-red-50 flex items-center gap-2 text-red-600">
 
-                      <LogOut className="w-4 h-4" /> Logout
+                        <LogOut className="w-4 h-4" /> Logout
 
-                    </button>
+                      </button>
 
+                    </div>
                   </div>
                 </div>
-              </div>
 
               ) : (
 
@@ -2628,7 +1701,7 @@ const BoldTemplate = ({
                   <div className="flex flex-wrap gap-3 mb-8">
                     {categories.map((category, index) => (
                       <motion.button
-                        key={category.name}
+                        key={`cat-${category.name}-${index}`}
                         initial={{ opacity: 0, scale: 0.8 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: index * 0.05 }}
@@ -2722,7 +1795,7 @@ const BoldTemplate = ({
                             </div>
                           </div>
 
-                          <p className="text-gray-600 text-sm mb-4 line-clamp-2">{product.shortDescription}</p>
+                          <p className="text-gray-600 text-sm mb-4 line-clamp-2">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}</p>
 
                           <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
@@ -3299,7 +2372,7 @@ const BoldTemplate = ({
 
                   <div className="border-t border-gray-800 mt-12 pt-8 text-center">
 
-                    <p className="text-gray-400">Â© {new Date().getFullYear()} {store.storeName}. All Rights Reserved.</p>
+                    <p className="text-gray-400">© {new Date().getFullYear()} {store.storeName}. All Rights Reserved.</p>
 
                     <p className="text-sm text-gray-500 mt-2">Digital Excellence Delivered.</p>
 
@@ -3325,6 +2398,8 @@ const BoldTemplate = ({
 
             <motion.div
 
+              key="cart-overlay"
+
               initial={{ opacity: 0 }}
 
               animate={{ opacity: 1 }}
@@ -3340,6 +2415,8 @@ const BoldTemplate = ({
 
 
             <motion.div
+
+              key="cart-panel"
 
               initial={{ x: '100%' }}
 
@@ -3513,7 +2590,7 @@ const BoldTemplate = ({
 
                               }`}>
 
-                              {checkoutStep > 2 ? 'âœ“' : '1'}
+                              {checkoutStep > 2 ? '✓' : '1'}
 
                             </div>
 
@@ -3604,18 +2681,7 @@ const BoldTemplate = ({
                               </button>
                             )}
 
-                            {store?.settings?.paymentSettings?.enableCrypto && (
-                              <button
-                                onClick={() => setPaymentMethod('crypto')}
-                                className={`py-3 rounded-xl border-2 transition-all flex items-center justify-center gap-2 ${paymentMethod === 'crypto' ? 'bg-orange-50 border-orange-500 text-orange-600' : 'border-gray-200 text-gray-400'
-                                  }`}
-                              >
-                                <Bitcoin className="w-4 h-4" />
-                                <span className="text-xs font-bold uppercase">Crypto</span>
-                              </button>
-                            )}
-
-                            {store?.settings?.paymentSettings?.enableVip !== false && (
+                            {store?.installedPlugins?.includes('vip-cards') && (
                               <button
                                 onClick={() => setPaymentMethod('vip-card')}
                                 className={`py-3 col-span-2 rounded-xl border-2 transition-all flex items-center justify-center gap-2 ${paymentMethod === 'vip-card' ? 'bg-pink-50 border-pink-500 text-pink-600' : 'border-gray-200 text-gray-400'
@@ -3782,40 +2848,6 @@ const BoldTemplate = ({
 
 
 
-      {/* Crypto payment status indicator */}
-
-      {
-
-        cryptoPaymentDetails && (
-
-          <div className="fixed bottom-4 right-4 z-50">
-
-            <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-600 to-yellow-600 text-white rounded-full shadow-lg">
-
-              <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
-
-              <span className="text-sm font-medium">Crypto payment pending...</span>
-
-              <button
-
-                onClick={() => window.open(cryptoInvoiceUrl, '_blank')}
-
-                className="text-xs underline"
-
-              >
-
-                View Invoice
-
-              </button>
-
-            </div>
-
-          </div>
-
-        )
-
-      }
-
       {/* Delivery Details Modal */}
 
 
@@ -3866,6 +2898,8 @@ const BoldTemplate = ({
 
             <motion.div
 
+              key="product-overlay"
+
               initial={{ opacity: 0 }}
 
               animate={{ opacity: 1 }}
@@ -3882,7 +2916,7 @@ const BoldTemplate = ({
 
             {/* Modal */}
 
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 pointer-events-none">
+            <div key="product-modal-wrapper" className="fixed inset-0 z-[70] flex items-center justify-center p-4 pointer-events-none">
 
               <motion.div
 

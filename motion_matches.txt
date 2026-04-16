@@ -1,0 +1,67 @@
+﻿
+> src\components\templates\StorefrontTemplate.jsx:971:              <motion.div initial={{ opacity: 0, y: 20 }} 
+animate={{ opacity: 1, y: 0 }} className="text-white max-w-3xl mx-auto">
+  src\components\templates\StorefrontTemplate.jsx:972:                <h1 className="text-5xl md:text-6xl font-black 
+mb-6">{block.settings?.heading || store.storeName}</h1>
+  src\components\templates\StorefrontTemplate.jsx:973:                <p className="text-xl font-medium 
+mb-8">{block.settings?.subheading || store.shortDescription}</p>
+> src\components\templates\StorefrontTemplate.jsx:996:                  <motion.div key={product._id} layout 
+className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all group overflow-hidden border 
+border-gray-100">
+  src\components\templates\StorefrontTemplate.jsx:997:                    {/* Simplified Product Card for Dynamic View 
+*/}
+  src\components\templates\StorefrontTemplate.jsx:998:                    <div className="relative aspect-[4/3] 
+overflow-hidden bg-gray-100">
+> src\components\templates\StorefrontTemplate.jsx:1127:                <motion.div
+  src\components\templates\StorefrontTemplate.jsx:1128:
+  src\components\templates\StorefrontTemplate.jsx:1129:                  whileHover={{ rotate: 360 }}
+> src\components\templates\StorefrontTemplate.jsx:1179:                <motion.button
+  src\components\templates\StorefrontTemplate.jsx:1180:
+  src\components\templates\StorefrontTemplate.jsx:1181:                  key={item}
+> src\components\templates\StorefrontTemplate.jsx:1241:                    <motion.div
+  src\components\templates\StorefrontTemplate.jsx:1242:                      key="search-bar"
+  src\components\templates\StorefrontTemplate.jsx:1243:                      initial={{ opacity: 0, width: 0 }}
+> src\components\templates\StorefrontTemplate.jsx:1440:          <motion.div
+  src\components\templates\StorefrontTemplate.jsx:1441:            key="mobile-menu"
+  src\components\templates\StorefrontTemplate.jsx:1442:            initial={{ opacity: 0, height: 0 }}
+> src\components\templates\StorefrontTemplate.jsx:1557:                    <motion.div
+  src\components\templates\StorefrontTemplate.jsx:1558:
+  src\components\templates\StorefrontTemplate.jsx:1559:                      initial={{ opacity: 0, scale: 0.9 }}
+> src\components\templates\StorefrontTemplate.jsx:1567:                      <motion.h1
+  src\components\templates\StorefrontTemplate.jsx:1568:
+  src\components\templates\StorefrontTemplate.jsx:1569:                        initial={{ opacity: 0, y: 20 }}
+> src\components\templates\StorefrontTemplate.jsx:1580:                      <motion.p
+  src\components\templates\StorefrontTemplate.jsx:1581:                        initial={{ opacity: 0, y: 20 }}
+  src\components\templates\StorefrontTemplate.jsx:1582:                        animate={{ opacity: 1, y: 0 }}
+> src\components\templates\StorefrontTemplate.jsx:1589:                      <motion.div
+  src\components\templates\StorefrontTemplate.jsx:1590:
+  src\components\templates\StorefrontTemplate.jsx:1591:                        initial={{ opacity: 0, y: 20 }}
+> src\components\templates\StorefrontTemplate.jsx:1768:                        <motion.button
+  src\components\templates\StorefrontTemplate.jsx:1769:
+  src\components\templates\StorefrontTemplate.jsx:1770:                          key={category.name}
+> src\components\templates\StorefrontTemplate.jsx:1903:                        <motion.div
+  src\components\templates\StorefrontTemplate.jsx:1904:
+  src\components\templates\StorefrontTemplate.jsx:1905:                          key={product._id}
+> src\components\templates\StorefrontTemplate.jsx:2268:                        <motion.div
+  src\components\templates\StorefrontTemplate.jsx:2269:
+  src\components\templates\StorefrontTemplate.jsx:2270:                          key={index}
+> src\components\templates\StorefrontTemplate.jsx:2559:            <motion.div
+  src\components\templates\StorefrontTemplate.jsx:2560:              key="cart-overlay"
+  src\components\templates\StorefrontTemplate.jsx:2561:              initial={{ opacity: 0 }}
+> src\components\templates\StorefrontTemplate.jsx:2573:            <motion.div
+  src\components\templates\StorefrontTemplate.jsx:2574:              key="cart-panel"
+  src\components\templates\StorefrontTemplate.jsx:2575:              initial={{ x: '100%' }}
+> src\components\templates\StorefrontTemplate.jsx:3117:          <motion.div
+  src\components\templates\StorefrontTemplate.jsx:3118:
+  src\components\templates\StorefrontTemplate.jsx:3119:            initial={{ scale: 0.9, opacity: 0 }}
+> src\components\templates\StorefrontTemplate.jsx:3235:        <motion.button
+  src\components\templates\StorefrontTemplate.jsx:3236:
+  src\components\templates\StorefrontTemplate.jsx:3237:          initial={{ scale: 0 }}
+> src\components\templates\StorefrontTemplate.jsx:3265:            <motion.div
+  src\components\templates\StorefrontTemplate.jsx:3266:              key="quick-view-modal"
+  src\components\templates\StorefrontTemplate.jsx:3267:              initial={{ opacity: 0 }}
+> src\components\templates\StorefrontTemplate.jsx:3281:            <motion.div
+  src\components\templates\StorefrontTemplate.jsx:3282:
+  src\components\templates\StorefrontTemplate.jsx:3283:              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+
+
