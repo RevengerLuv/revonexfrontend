@@ -2004,7 +2004,7 @@ const ModernTheme = ({
 
                       <motion.button
 
-                        key={category.name}
+                        key={`cat-${category.name || 'cat'}-${index}`}
 
                         initial={{ opacity: 0, y: 30 }}
 
@@ -2776,11 +2776,9 @@ const ModernTheme = ({
 
       {/* Cart Sidebar — Digital stores only */}
 
-      {isDigital && <AnimatePresence>
-
+      {isDigital && <AnimatePresence mode="wait">
         {cartOpen && (
-
-          <>
+          <motion.div key="cart-container">
 
             <motion.div
 
@@ -3160,7 +3158,7 @@ const ModernTheme = ({
 
                     <p className="text-center text-sm text-gray-400">
 
-                      ðŸ”’ Secure checkout • Instant digital delivery
+                      🔒 Secure checkout • Instant digital delivery
 
                     </p>
 
@@ -3210,7 +3208,7 @@ const ModernTheme = ({
 
                       onSuccess={async () => {
 
-                        console.log('ðŸŽ‰ VIP Payment Success Handler Triggered');
+                        console.log('🎉 VIP Payment Success Handler Triggered');
 
                         toast.success('Payment successful! Processing...');
 
@@ -3280,10 +3278,8 @@ const ModernTheme = ({
 
             </motion.div>
 
-          </>
-
+          </motion.div>
         )}
-
       </AnimatePresence>}
 
 

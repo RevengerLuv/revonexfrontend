@@ -2256,7 +2256,7 @@ const ElegantTheme = ({
 
                       <motion.button
 
-                        key={category.name}
+                        key={`cat-${category.name || 'cat'}-${index}`}
 
                         initial={{ opacity: 0, scale: 0.9 }}
 
@@ -2988,11 +2988,9 @@ const ElegantTheme = ({
 
       {/* Cart Sidebar — Digital stores only */}
 
-      {isDigital && <AnimatePresence>
-
+      {isDigital && <AnimatePresence mode="wait">
         {cartOpen && (
-
-          <>
+          <motion.div key="cart-container">
 
             <motion.div
 
@@ -3630,7 +3628,7 @@ const ElegantTheme = ({
 
             </motion.div>
 
-          </>
+          </motion.div>
 
         )}
 

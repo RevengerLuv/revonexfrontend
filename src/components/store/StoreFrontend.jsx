@@ -12,6 +12,7 @@ import { themeStructure } from '../../theme/themeStructure';
 import TemplateWrapper from '../templates/TemplateWrapper';
 import StoreNotFound from '../../pages/StoreNotFound';
 import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/AuthContext';
 import VIPCardPayment from '../checkout/VIPCardPayment';
 
 const ThemeRenderer = (props) => {
@@ -54,7 +55,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   const [viewMode, setViewMode] = useState('grid');
   const [sortBy, setSortBy] = useState('featured');
   const [compareList, setCompareList] = useState([]);
-  const [user, setUser] = useState(null);
+  const { user, setAuthScope } = useAuth();
   const [selectedFilters, setSelectedFilters] = useState({
     priceRange: [0, 1000],
     rating: 0,
@@ -170,6 +171,12 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
             url.searchParams.delete('customer_name');
             window.history.replaceState({}, document.title, url.toString());
             toast.success(`Welcome, ${urlName}! 👋`);
+            
+            // Notify AuthContext
+            setAuthScope({ type: 'store', slug: storeInfo.storeSlug });
+        } else {
+            // Set scope even if no direct URL tokens (it will check localstorage)
+            setAuthScope({ type: 'store', slug: storeInfo.storeSlug });
         }
 
         if (userData) {
@@ -350,12 +357,12 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   };
 
   const handleLogout = () => {
-    setUser(null);
     if (store?.storeSlug) {
       localStorage.removeItem(`customer_token_${store?.storeSlug}`);
       localStorage.removeItem(`customer_user_${store?.storeSlug}`);
     }
     localStorage.removeItem('storeUser'); // Fallback cleanup
+    setAuthScope(null); // Reset scope and trigger check
     toast.success('Logged out');
   };
 

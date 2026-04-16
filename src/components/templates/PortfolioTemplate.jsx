@@ -1017,7 +1017,7 @@ const PortfolioTemplate = ({
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                   {categories.slice(0, 5).map((category, index) => (
                     <motion.button
-                      key={category.name}
+                      key={`cat-${category.name || 'cat'}-${index}`}
                       initial={{ opacity: 0, scale: 0.9 }}
                       whileInView={{ opacity: 1, scale: 1 }}
                       viewport={{ once: true }}
@@ -1947,8 +1947,7 @@ const PortfolioTemplate = ({
         <AnimatePresence>
 
           {cartOpen && (
-
-            <>
+            <motion.div key="cart-container">
 
               <motion.div
 
@@ -2476,8 +2475,7 @@ const PortfolioTemplate = ({
 
               </motion.div>
 
-            </>
-
+            </motion.div>
           )}
 
 
@@ -2492,8 +2490,7 @@ const PortfolioTemplate = ({
       <AnimatePresence>
 
         {showDownloads && isAuthenticated && user && (
-
-          <>
+          <motion.div key="downloads-container">
 
             <motion.div
 
@@ -2743,7 +2740,7 @@ const PortfolioTemplate = ({
 
             </motion.div>
 
-          </>
+          </motion.div>
 
         )}
 

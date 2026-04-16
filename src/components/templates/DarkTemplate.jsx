@@ -1762,7 +1762,7 @@ const DarkTheme = ({
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
                   {categories.map((category, index) => (
                     <motion.button
-                      key={category.name}
+                      key={`cat-${category.name || 'cat'}-${index}`}
                       initial={{ opacity: 0, scale: 0.9 }}
                       whileInView={{ opacity: 1, scale: 1 }}
                       viewport={{ once: true }}

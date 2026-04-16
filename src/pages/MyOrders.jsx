@@ -247,8 +247,8 @@ export default function MyOrders() {
         <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
             <div className="text-center">
                 <ShoppingBag className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <h2 className="text-xl font-black text-gray-900 mb-2">Login to view your orders</h2>
-                <button onClick={() => navigate('/login')} className="px-6 py-3 bg-gray-900 text-white rounded-xl font-bold hover:bg-black transition-colors">Login</button>
+                <h2 className="text-xl font-black text-gray-900 mb-2">No Orders Yet! / Login to view your orders</h2>
+                {/* <button onClick={() => navigate('/login')} className="px-6 py-3 bg-gray-900 text-white rounded-xl font-bold hover:bg-black transition-colors">Login</button> */}
             </div>
         </div>
     );

@@ -1044,7 +1044,7 @@ const StorefrontTemplate = ({
               <h2 className="text-3xl font-black mb-12">What Our Customers Say</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                  <div key={`testimonial-${block.id}-${i}`} className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
                     <div className="flex gap-1 justify-center mb-4"><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /></div>
                     <p className="text-gray-600 mb-6">"Amazing service! Instant delivery and the product works perfectly. Highly recommended."</p>
                     <div className="font-bold">Verified Customer</div>
@@ -1767,7 +1767,7 @@ const StorefrontTemplate = ({
 
                         <motion.button
 
-                          key={category.name}
+                          key={`cat-${category.name || 'cat'}-${index}`}
 
                           initial={{ opacity: 0, scale: 0.8 }}
 
@@ -2552,7 +2552,7 @@ const StorefrontTemplate = ({
 
         {cartOpen && (
 
-          <>
+          <motion.div key="cart-container">
 
             <motion.div
               key="cart-overlay"
@@ -3098,7 +3098,7 @@ const StorefrontTemplate = ({
 
             </motion.div>
 
-          </>
+          </motion.div>
 
         )}
 

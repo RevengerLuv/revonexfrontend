@@ -18,6 +18,7 @@ const StoreBuilder = ({ user, store, onExit }) => {
     const [saving, setSaving] = useState(false);
     const [selectedBlockId, setSelectedBlockId] = useState(null);
     const [previewMode, setPreviewMode] = useState('desktop'); // desktop, tablet, mobile
+    const [mobileSidebar, setMobileSidebar] = useState(null); // 'library', 'properties', null
 
     const themePresetLayouts = {
         modern: [
@@ -87,6 +88,11 @@ const StoreBuilder = ({ user, store, onExit }) => {
                     type: 'HIGHLIGHT_SECTION',
                     payload: selectedBlockId
                 }, '*');
+                
+                // On mobile, automatically switch to properties if something is selected
+                if (window.innerWidth < 1024) {
+                    setMobileSidebar('properties');
+                }
             } else {
                 iframe.contentWindow.postMessage({
                     type: 'DESELECT_SECTION'
@@ -96,38 +102,25 @@ const StoreBuilder = ({ user, store, onExit }) => {
     }, [selectedBlockId]);
 
     // Listen for messages from iframe
-
     useEffect(() => {
-
         const handleMessage = (event) => {
-
             const { type, payload } = event.data;
-
             if (type === 'SELECT_SECTION') {
                 setSelectedBlockId(payload);
-
             }
-
             if (type === 'ADD_SECTION') {
-
                 handleAddSection(payload);
-
+                if (window.innerWidth < 1024) {
+                    setMobileSidebar(null);
+                }
             }
-
             if (type === 'LAYOUT_UPDATED') {
-
                 setDesign(prev => ({ ...prev, overrides: payload }));
-
             }
-
         };
 
-
-
         window.addEventListener('message', handleMessage);
-
         return () => window.removeEventListener('message', handleMessage);
-
     }, []);
 
     const handleSave = async (publish = false) => {
@@ -155,10 +148,6 @@ const StoreBuilder = ({ user, store, onExit }) => {
     };
 
     const handleAddSection = (type) => {
-        // Since the current system is theme-based, "Adding" a section 
-        // would technically mean adding it to a custom sequence.
-        // For now, let's keep it simple: Adding a section that is NOT in the theme
-        // will be added to overrides.
         const id = `${type}-${Date.now()}`;
         setDesign(prev => ({
             ...prev,
@@ -210,8 +199,8 @@ const StoreBuilder = ({ user, store, onExit }) => {
     return (
         <div className="fixed inset-0 z-50 bg-gray-950 flex flex-col text-white">
             {/* Top Bar */}
-            <div className="h-16 border-b border-gray-800 bg-gray-900 px-4 flex items-center justify-between">
-                <div className="flex items-center gap-4">
+            <div className="h-16 border-b border-gray-800 bg-gray-900 px-4 flex items-center justify-between gap-2 overflow-x-auto overflow-y-hidden no-scrollbar">
+                <div className="flex items-center gap-3 min-w-fit">
                     <button
                         onClick={onExit}
                         className="p-2 hover:bg-gray-800 rounded-lg text-gray-400 hover:text-white transition-colors"
@@ -219,73 +208,103 @@ const StoreBuilder = ({ user, store, onExit }) => {
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
-                    <div>
-                        <h1 className="font-bold text-lg">Store Builder</h1>
-                        <p className="text-xs text-gray-400">Editing: {store.storeName}</p>
+                    <div className="hidden sm:block">
+                        <h1 className="font-bold text-base leading-tight">Store Builder</h1>
+                        <p className="text-[10px] text-gray-400 uppercase tracking-wider">{store.storeName}</p>
                     </div>
                 </div>
 
-                {/* Device Preview Controls */}
-                <div className="flex items-center bg-gray-800 rounded-lg p-1">
-                    <button
-                        onClick={() => setPreviewMode('desktop')}
-                        className={`p-2 rounded-md transition-all ${previewMode === 'desktop' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
-                    >
-                        <Monitor className="w-4 h-4" />
-                    </button>
-                    <button
-                        onClick={() => setPreviewMode('tablet')}
-                        className={`p-2 rounded-md transition-all ${previewMode === 'tablet' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
-                    >
-                        <Tablet className="w-4 h-4" />
-                    </button>
-                    <button
-                        onClick={() => setPreviewMode('mobile')}
-                        className={`p-2 rounded-md transition-all ${previewMode === 'mobile' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
-                    >
-                        <Smartphone className="w-4 h-4" />
-                    </button>
+                {/* Device & Sidebar Toggles for Mobile */}
+                <div className="flex items-center gap-2">
+                    <div className="flex items-center bg-gray-800 rounded-lg p-1">
+                        <button
+                            onClick={() => { setPreviewMode('desktop'); setMobileSidebar(null); }}
+                            className={`p-2 rounded-md transition-all ${previewMode === 'desktop' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            <Monitor className="w-4 h-4" />
+                        </button>
+                        <button
+                            onClick={() => setPreviewMode('tablet')}
+                            className={`p-2 rounded-md transition-all ${previewMode === 'tablet' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            <Tablet className="w-4 h-4" />
+                        </button>
+                        <button
+                            onClick={() => { setPreviewMode('mobile'); if(window.innerWidth < 1024) setMobileSidebar(null); }}
+                            className={`p-2 rounded-md transition-all ${previewMode === 'mobile' ? 'bg-gray-700 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            <Smartphone className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    {/* Sidebar Toggles (Mobile Only) */}
+                    <div className="lg:hidden flex items-center bg-gray-800 rounded-lg p-1">
+                        <button
+                            onClick={() => setMobileSidebar(mobileSidebar === 'library' ? null : 'library')}
+                            className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${mobileSidebar === 'library' ? 'bg-purple-600 text-white' : 'text-gray-400'}`}
+                        >
+                            Blocks
+                        </button>
+                        <button
+                            onClick={() => setMobileSidebar(mobileSidebar === 'properties' ? null : 'properties')}
+                            className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${mobileSidebar === 'properties' ? 'bg-purple-600 text-white' : 'text-gray-400'} ${!selectedBlockId ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            disabled={!selectedBlockId}
+                        >
+                            Edit
+                        </button>
+                    </div>
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-fit">
                     <button
-                        onClick={() => window.open(`https://${store.storeSlug}.revonex.store`, '_blank')}
-                        className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-lg transition-colors flex items-center gap-2"
+                        onClick={() => {
+                            const origin = window.location.origin;
+                            window.open(`${origin}/${store.storeSlug}`, '_blank');
+                        }}
+                        className="hidden md:flex px-4 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-lg transition-colors items-center gap-2"
                     >
-                        <Eye className="w-4 h-4" /> Live Preview
+                        <Eye className="w-4 h-4" /> Live
                     </button>
                     <button
                         onClick={() => handleSave(false)}
                         disabled={saving}
-                        className="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm font-medium transition-colors border border-gray-700"
+                        className="px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs sm:text-sm font-medium transition-colors border border-gray-700"
                     >
-                        Save Draft
+                        Draft
                     </button>
                     <button
                         onClick={() => handleSave(true)}
                         disabled={saving}
-                        className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
+                        className="px-3 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1 sm:gap-2 shadow-lg shadow-purple-900/20"
                     >
                         {saving ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                        Publish
+                        <span className="hidden xs:inline">Publish</span>
+                        <span className="xs:hidden">Pub</span>
                     </button>
                 </div>
             </div>
 
             {/* Main Builder Area */}
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 flex overflow-hidden relative">
                 {/* Left Sidebar - Library */}
-                <ElementsLibrary onAddSection={handleAddSection} />
+                <div className={`
+                    lg:relative lg:translate-x-0 transition-transform duration-300 z-30
+                    absolute inset-y-0 left-0 w-72 bg-gray-900 border-r border-gray-800
+                    ${mobileSidebar === 'library' ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+                `}>
+                    <ElementsLibrary onAddSection={handleAddSection} />
+                </div>
 
                 {/* Center - Iframe Preview */}
-                <div className="flex-1 overflow-hidden bg-gray-950 flex justify-center py-8 relative">
+                <div className="flex-1 overflow-hidden bg-gray-950 flex justify-center py-4 sm:py-8 relative">
                     <motion.div
                         layout
-                        className={`bg-white h-full transition-all duration-300 shadow-2xl overflow-hidden flex flex-col relative ${previewMode === 'mobile' ? 'w-[375px] rounded-[3rem] border-8 border-gray-800' :
-                            previewMode === 'tablet' ? 'w-[768px] rounded-2xl border-4 border-gray-800' :
-                                'w-full max-w-[1400px]'
-                            }`}
+                        className={`bg-white h-full transition-all duration-300 shadow-2xl overflow-hidden flex flex-col relative ${
+                            previewMode === 'mobile' ? 'w-[375px] rounded-[2rem] sm:rounded-[3rem] border-4 sm:border-8 border-gray-800 mx-4' :
+                            previewMode === 'tablet' ? 'w-[768px] rounded-xl sm:rounded-2xl border-2 sm:border-4 border-gray-800 mx-4' :
+                            'w-full max-w-[1400px]'
+                        }`}
                     >
                         {loading && (
                             <div className="absolute inset-0 flex items-center justify-center bg-gray-100 z-10">
@@ -308,32 +327,50 @@ const StoreBuilder = ({ user, store, onExit }) => {
                             }}
                         />
                     </motion.div>
+                    
+                    {/* Click Overlay to close sidebar on mobile */}
+                    {mobileSidebar && (
+                        <div 
+                            className="lg:hidden absolute inset-0 bg-black/50 z-20"
+                            onClick={() => setMobileSidebar(null)}
+                        />
+                    )}
                 </div>
 
                 {/* Right Sidebar - Properties */}
-                <PropertiesPanel
-                    selectedBlock={selectedBlock}
-                    onUpdate={(id, updates) => {
-                        setDesign(prev => ({
-                            ...prev,
-                            overrides: {
-                                ...prev.overrides,
-                                [id]: {
-                                    type: selectedBlock?.type, // CRITICAL: Always preserve the type
-                                    ...prev.overrides[id],
-                                    ...updates,
-                                    settings: {
-                                        ...(prev.overrides[id]?.settings || selectedBlock?.settings || {}),
-                                        ...(updates.settings || {})
+                <div className={`
+                    lg:relative lg:translate-x-0 transition-transform duration-300 z-30
+                    absolute inset-y-0 right-0 w-80 bg-gray-900 border-l border-gray-800
+                    ${mobileSidebar === 'properties' ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
+                `}>
+                    <PropertiesPanel
+                        selectedBlock={selectedBlock}
+                        onUpdate={(id, updates) => {
+                            setDesign(prev => ({
+                                ...prev,
+                                overrides: {
+                                    ...prev.overrides,
+                                    [id]: {
+                                        type: selectedBlock?.type, // CRITICAL: Always preserve the type
+                                        ...prev.overrides[id],
+                                        ...updates,
+                                        settings: {
+                                            ...(prev.overrides[id]?.settings || selectedBlock?.settings || {}),
+                                            ...(updates.settings || {})
+                                        }
                                     }
                                 }
-                            }
-                        }));
-                    }}
-                    onClose={() => setSelectedBlockId(null)}
-                />
+                            }));
+                        }}
+                        onClose={() => {
+                            setSelectedBlockId(null);
+                            setMobileSidebar(null);
+                        }}
+                    />
+                </div>
             </div>
         </div>
+
     );
 };
 
