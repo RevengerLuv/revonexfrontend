@@ -81,6 +81,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    // Re-check auth whenever scope changes (e.g., entering/leaving a store)
+    checkAuth();
+  }, [authScope]);
+
+  useEffect(() => {
 
     // Simple delay to ensure everything is loaded
 

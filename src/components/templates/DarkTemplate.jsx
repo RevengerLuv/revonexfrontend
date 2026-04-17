@@ -1024,22 +1024,8 @@ const DarkTheme = ({
 
 
   const handleAuthSuccess = (userData, token) => {
-    if (token) {
-      localStorage.setItem('token', token);
-    }
-    const userToSave = {
-      id: userData.id || userData._id,
-      name: userData.name || userData.username,
-      email: userData.email,
-      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
-      role: userData.role || 'Member',
-      plan: userData.subscription?.planName || 'Basic'
-    };
-    setUser(userToSave);
+    // Auth context now handles scoped storage automatically via AuthModal
     setShowAuthModal(false);
-    setIsAuthenticated(true);
-    localStorage.setItem('user', JSON.stringify(userToSave));
-    localStorage.setItem('isAuthenticated', 'true');
   };
 
   const handleLogout = () => {

@@ -179,11 +179,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
             setAuthScope({ type: 'store', slug: storeInfo.storeSlug });
         }
 
-        if (userData) {
-          try {
-            setUser(JSON.parse(userData));
-          } catch(e) {}
-        }
+        // Auth state will be handled by AuthContext reacting to setAuthScope
 
         // Load recently viewed
         const viewed = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
