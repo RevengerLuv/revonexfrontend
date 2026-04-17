@@ -3624,13 +3624,9 @@ const ModernTheme = ({
 
                 }}
 
-                className="relative w-full max-w-2xl sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden pointer-events-auto rounded-t-3xl sm:rounded-3xl shadow-2xl"
+                className="relative flex flex-col w-full max-w-2xl sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden pointer-events-auto rounded-t-3xl sm:rounded-3xl shadow-2xl bg-white"
 
               >
-
-                {/* Container with proper scrolling */}
-
-                <div className="flex flex-col h-full bg-white">
 
                   {/* Header - Mobile Only */}
 
@@ -3672,7 +3668,7 @@ const ModernTheme = ({
 
                     {/* Image Gallery - Full width on mobile */}
 
-                    <div className="relative aspect-square w-full sm:aspect-[4/3] bg-gray-100">
+                    <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] max-h-[40vh] sm:max-h-[45vh] bg-gray-100 overflow-hidden">
 
                       {/* Main Image */}
 
@@ -4034,8 +4030,6 @@ const ModernTheme = ({
                     </div>
 
                   </div>
-
-                </div>
 
               </motion.div>
 

@@ -3278,11 +3278,11 @@ const StorefrontTemplate = ({
                   stiffness: 300,
                   mass: 0.8
                 }}
-                className="relative w-full max-w-2xl sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden pointer-events-auto rounded-t-3xl sm:rounded-3xl shadow-2xl"
+                className="relative flex flex-col w-full max-w-2xl sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden pointer-events-auto rounded-t-3xl sm:rounded-3xl shadow-2xl bg-white"
               >
-                {/* Container with proper scrolling */}
-                <div className="flex flex-col h-full bg-white">
+
                   {/* Header - Mobile Only */}
+
                   <div className="sm:hidden sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-gray-200 px-4 py-3 flex items-center justify-between">
                     <button
                       onClick={() => setSelectedProduct(null)}
@@ -3302,7 +3302,7 @@ const StorefrontTemplate = ({
                   {/* Scrollable Content */}
                   <div className="flex-1 overflow-y-auto">
                     {/* Image Gallery - Full width on mobile */}
-                    <div className="relative aspect-square w-full sm:aspect-[4/3] bg-gray-100">
+                    <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] max-h-[40vh] sm:max-h-[45vh] bg-gray-100 overflow-hidden">
                       <img
                         src={getProductImages(selectedProduct.images)[0]}
                         alt={selectedProduct.name}
@@ -3504,7 +3504,6 @@ const StorefrontTemplate = ({
                       </div>
                     </div>
                   </div>
-                </div>
               </motion.div>
             </div>
           </>
