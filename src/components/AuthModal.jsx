@@ -88,9 +88,9 @@ const themes = {
 // ─── Helper ───────────────────────────────────────────────────────────────────
 const getGoogleAuthUrl = (storeSlug) => {
   const base = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
-  // Pass the current origin so the server redirects back to the correct host
-  const returnUrl = encodeURIComponent(window.location.origin);
   if (storeSlug) {
+    // Pass current origin so the backend redirects back here, not to production
+    const returnUrl = encodeURIComponent(window.location.origin);
     return `${base}/api/store-auth/${storeSlug}/google?returnUrl=${returnUrl}`;
   }
   return `${base}/api/auth/google`;

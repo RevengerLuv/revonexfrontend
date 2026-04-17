@@ -218,31 +218,16 @@ const BoldTemplate = ({
 
   // Mock API functions for real-time data
 
-  const checkAuth = () => {
-
-    const user = localStorage.getItem('user');
-
-    const authStatus = localStorage.getItem('isAuthenticated');
-
-    if (user && authStatus === 'true') {
-
-      setUser(JSON.parse(user));
-
-      setIsAuthenticated(true);
-
-      return true;
-
-    }
-
-    return false;
-
-  };
-
-
-
+  // Sync user state from AuthContext prop (initialUser comes from useAuth().user)
   useEffect(() => {
-    checkAuth();
-  }, []);
+    if (initialUser || props.user) {
+      setUser(initialUser || props.user);
+      setIsAuthenticated(true);
+    } else {
+      setUser(null);
+      setIsAuthenticated(false);
+    }
+  }, [initialUser, props.user]);
 
   // Sync and normalize categories from props
   useEffect(() => {
@@ -957,8 +942,22 @@ const BoldTemplate = ({
 
 
   const handleAuthSuccess = (userData, token) => {
-    // Auth context now handles scoped storage automatically via AuthModal
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
+      email: userData.email,
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      plan: userData.subscription?.planName || 'Basic'
+    };
+    setUser(userToSave);
     setShowAuthModal(false);
+    setIsAuthenticated(true);
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
   };
 
   const handleLogout = () => {

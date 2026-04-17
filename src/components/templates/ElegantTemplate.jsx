@@ -568,35 +568,16 @@ const ElegantTheme = ({
 
 
 
-  // Auth check on mount
-
-  const checkAuth = () => {
-
-    const user = localStorage.getItem('user');
-
-    const authStatus = localStorage.getItem('isAuthenticated');
-
-    if (user && authStatus === 'true') {
-
-      setUser(JSON.parse(user));
-
-      setIsAuthenticated(true);
-
-      return true;
-
-    }
-
-    return false;
-
-  };
-
-
-
+  // Sync user state from AuthContext prop
   useEffect(() => {
-
-    checkAuth();
-
-  }, []);
+    if (initialUser || props.user) {
+      setUser(initialUser || props.user);
+      setIsAuthenticated(true);
+    } else {
+      setUser(null);
+      setIsAuthenticated(false);
+    }
+  }, [initialUser, props.user]);
 
 
 
@@ -771,7 +752,21 @@ const ElegantTheme = ({
 
 
   const handleLoginSuccess = (userData, token) => {
-    // Auth context now handles scoped storage automatically via AuthModal
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
+      email: userData.email,
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      plan: userData.subscription?.planName || 'Basic'
+    };
+    setIsAuthenticated(true);
+    setUser(userToSave);
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
     setShowAuthModal(false);
   };
 

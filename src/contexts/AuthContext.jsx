@@ -17,73 +17,148 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   const [authError, setAuthError] = useState(null);
-  const [authScope, setAuthScope] = useState(null); // { type: 'store', slug: '...' }
 
 
-  // Dynamic Key Resolver: ensures store customers and platform owners have isolated sessions
-  const getScopedKey = (baseKey) => {
-    // If we're in a store context, use scoped keys for tokens and user data
-    const currentSlug = authScope?.type === 'store' ? authScope.slug : 
-                       (window.location.pathname.split('/')[1] || null);
-    
-    // Ignore platform-reserved path segments
-    if (currentSlug && !['dashboard', 'login', 'register', 'admin', 'api', 'static'].includes(currentSlug)) {
-      return `customer_${baseKey}_${currentSlug}`;
-    }
-    return baseKey; // Default to platform keys
-  };
 
   // Simple storage that always works
 
   const storage = {
 
     setItem: (key, value) => {
+
       try {
-        const scopedKey = getScopedKey(key);
-        localStorage.setItem(scopedKey, value);
-        sessionStorage.setItem(scopedKey, value);
+
+        // Store in multiple places
+
+        localStorage.setItem(key, value);
+
+
+
+        // Also store in sessionStorage as backup
+
+        sessionStorage.setItem(key, value);
+
+
+
+        // And in a global variable as fallback
+
         if (typeof window !== 'undefined') {
-          window[`__auth_${scopedKey}`] = value;
+
+          window[`__auth_${key}`] = value;
+
         }
+
+
+
         return true;
+
       } catch (e) {
-        console.log('Storage error:', e);
+
+        console.log('Storage error, using fallback:', e);
+
+
+
+        // Use global variable as last resort
+
+        if (typeof window !== 'undefined') {
+
+          window[`__auth_${key}`] = value;
+
+        }
+
+
+
         return false;
+
       }
+
     },
+
+
 
     getItem: (key) => {
+
       try {
-        const scopedKey = getScopedKey(key);
-        let value = localStorage.getItem(scopedKey);
-        if (!value) value = sessionStorage.getItem(scopedKey);
-        if (!value && typeof window !== 'undefined') {
-          value = window[`__auth_${scopedKey}`];
+
+        // Try localStorage first
+
+        let value = localStorage.getItem(key);
+
+
+
+        // If not found, try sessionStorage
+
+        if (!value) {
+
+          value = sessionStorage.getItem(key);
+
         }
+
+
+
+        // If still not found, try global variable
+
+        if (!value && typeof window !== 'undefined') {
+
+          value = window[`__auth_${key}`];
+
+        }
+
+
+
         return value;
+
       } catch (e) {
+
+        console.log('Storage read error, using fallback:', e);
+
+
+
+        // Fallback to global variable
+
+        if (typeof window !== 'undefined') {
+
+          return window[`__auth_${key}`];
+
+        }
+
+
+
         return null;
+
       }
+
     },
 
+
+
     removeItem: (key) => {
+
       try {
-        const scopedKey = getScopedKey(key);
-        localStorage.removeItem(scopedKey);
-        sessionStorage.removeItem(scopedKey);
+
+        localStorage.removeItem(key);
+
+        sessionStorage.removeItem(key);
+
+
+
         if (typeof window !== 'undefined') {
-          delete window[`__auth_${scopedKey}`];
+
+          delete window[`__auth_${key}`];
+
         }
+
       } catch (e) {
+
         console.log('Storage remove error:', e);
+
       }
+
     }
+
   };
 
-  useEffect(() => {
-    // Re-check auth whenever scope changes (e.g., entering/leaving a store)
-    checkAuth();
-  }, [authScope]);
+
 
   useEffect(() => {
 
@@ -106,25 +181,27 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
 
     try {
-      const currentSlug = authScope?.type === 'store' ? authScope.slug : 
-                         (window.location.pathname.split('/')[1] || null);
-      
-      const isStoreContext = currentSlug && !['dashboard', 'login', 'register', 'admin', 'api', 'static'].includes(currentSlug);
-      const endpoint = isStoreContext ? `/api/store-auth/${currentSlug}/login` : '/api/auth/login';
 
-      console.log(`🔐 Login attempt for: ${email} at ${endpoint}`);
+      console.log('🔐 Login attempt for:', email);
 
-      // Use the resolved endpoint
+
+
+      // Use the test endpoint first to ensure connection
+
       let response;
+
       try {
-        response = await api.post(endpoint, { email, password });
+
+        response = await api.post('/api/auth/login', { email, password });
+
       } catch (apiError) {
-        if (!isStoreContext) {
-          console.log('Trying debug endpoint...');
-          response = await api.post('/api/auth/debug-login', { email, password });
-        } else {
-          throw apiError;
-        }
+
+        // Try debug endpoint
+
+        console.log('Trying debug endpoint...');
+
+        response = await api.post('/api/auth/debug-login', { email, password });
+
       }
 
 
@@ -134,21 +211,71 @@ export const AuthProvider = ({ children }) => {
 
 
       // Extract token and user data
-      const responseData = response.data?.data || response.data || response;
+
+      const responseData = response.data || response;
+
       const token = responseData.token || responseData.accessToken;
-      let userData = responseData.user || responseData.customer || responseData;
+
+      let userData = responseData.user || responseData;
+
+
 
       if (!token) {
+
+        // Try to get specific error from backend
+
         const backendError = responseData.error || responseData.message;
+
         throw new Error(backendError || 'No token received from server');
+
       }
 
-      // Store in context (storage helper is now scope-aware)
+
+
+
+
+      if (!userData || !userData.email) {
+
+        userData = {
+
+          id: 'temp-id-' + Date.now(),
+
+          name: email.split('@')[0],
+
+          email: email,
+
+          role: 'user',
+
+          subscription: {
+
+            plan: 'free',
+
+            planName: 'Free',
+
+            price: 0,
+
+            status: 'active'
+
+          }
+
+        };
+
+      }
+
+
+
+      // Store in multiple places
+
       storage.setItem('token', token);
+
       storage.setItem('user', JSON.stringify(userData));
 
+
+
       // Also set in memory
+
       window.__auth_token = token;
+
       window.__auth_user = userData;
 
 
@@ -203,45 +330,6 @@ export const AuthProvider = ({ children }) => {
 
     }
 
-  };
-
-  const register = async (name, email, password) => {
-    try {
-      const currentSlug = authScope?.type === 'store' ? authScope.slug : 
-                         (window.location.pathname.split('/')[1] || null);
-      
-      const isStoreContext = currentSlug && !['dashboard', 'login', 'register', 'admin', 'api', 'static'].includes(currentSlug);
-      const endpoint = isStoreContext ? `/api/store-auth/${currentSlug}/signup` : '/api/auth/register';
-
-      console.log(`📝 Register attempt for: ${email} at ${endpoint}`);
-
-      const response = await api.post(endpoint, { name, email, password });
-      const responseData = response.data?.data || response.data || response;
-      const token = responseData.token || responseData.accessToken;
-      const userData = responseData.customer || responseData.user || responseData;
-
-      if (!token) {
-        throw new Error(responseData.error || responseData.message || 'Registration failed');
-      }
-
-      // Store in context (storage helper is scope-aware)
-      storage.setItem('token', token);
-      storage.setItem('user', JSON.stringify(userData));
-
-      window.__auth_token = token;
-      window.__auth_user = userData;
-
-      setUser(userData);
-      setAuthError(null);
-      
-      // Update headers
-      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      
-      return responseData;
-    } catch (error) {
-      console.error('❌ Registration error:', error);
-      throw error;
-    }
   };
 
   const decodeToken = (token) => {
@@ -311,24 +399,15 @@ export const AuthProvider = ({ children }) => {
 
 
     // Get token from any available source
-    let token = storage.getItem('token') || window.__auth_token;
-    let userStr = storage.getItem('user') || window.__auth_user;
 
-    // Check for scoped store token if applicable
-    const currentSlug = authScope?.type === 'store' ? authScope.slug : 
-                       (window.location.pathname.split('/')[1] || null);
+    const token = storage.getItem('token') || window.__auth_token;
 
-    if (currentSlug && !['dashboard', 'login', 'register', 'admin', 'api'].includes(currentSlug)) {
-        const storeToken = storage.getItem(`customer_token_${currentSlug}`);
-        const storeUser = storage.getItem(`customer_user_${currentSlug}`);
-        if (storeToken) {
-            console.log(`🎯 Identified Store Context: ${currentSlug}. Using customer session.`);
-            token = storeToken;
-            userStr = storeUser;
-        }
-    }
+    const userStr = storage.getItem('user') || window.__auth_user;
+
+
 
     console.log('Token found:', token ? 'YES' : 'NO');
+
     console.log('User found:', userStr ? 'YES' : 'NO');
 
 
@@ -373,7 +452,7 @@ export const AuthProvider = ({ children }) => {
 
         const userData = typeof userStr === 'string' ? JSON.parse(userStr) : userStr;
 
-        console.log('User data available:', userData.name || userData.email || 'Anonymous');
+        console.log('User data available:', userData.email);
 
         setUser(userData);
 
@@ -398,20 +477,35 @@ export const AuthProvider = ({ children }) => {
     // Try to verify with backend (but don't wait for it)
 
     const verifyWithBackend = async () => {
+
       try {
+
         console.log('🔐 Verifying with backend...');
 
+
+
         // First check if we have a valid token
+
         if (!token) {
+
           console.log('❌ No token available for verification');
+
           setAuthError('Please login to continue');
+
           setUser(null);
+
           setLoading(false);
+
           return;
+
         }
 
+
+
         // Try initial verification
+
         try {
+
           const currentSlug = authScope?.type === 'store' ? authScope.slug : 
                              (window.location.pathname.split('/')[1] || null);
           
@@ -420,75 +514,155 @@ export const AuthProvider = ({ children }) => {
                            : '/api/auth/me';
 
           console.log(`🛰️ Verifying auth session at: ${endpoint}`);
+
+          console.log('📤 Sending token:', token.substring(0, 30) + '...');
+
           const response = await api.get(endpoint);
+
           const responseData = response.data || response;
+
           let userData = responseData.user || responseData;
 
+
+
           if (userData?.email) {
-            console.log('✅ Backend verification successful:', userData.email);
+
+            console.log('✅ Backend verification successful:', userData.name || userData.email || 'Anonymous');
+
             setUser(userData);
+
             storage.setItem('user', JSON.stringify(userData));
+
             window.__auth_user = userData;
+
             setAuthError(null);
+
             setLoading(false);
+
             return;
+
           }
+
         } catch (initialError) {
+
           console.error('Initial verification failed:', initialError);
 
+
+
           // Handle 401/403 errors with token refresh
+
           if (initialError.status === 401 || initialError.status === 403 || initialError.response?.status === 401 || initialError.response?.status === 403) {
+
             try {
+
               console.log('🔄 Attempting token refresh...');
+
               const refreshResponse = await api.post('/api/auth/refresh-token', {
+
                 refreshToken: token
+
               });
 
+
+
               const refreshData = refreshResponse.data || refreshResponse;
+
               if (refreshData.token || refreshData.accessToken) {
+
                 console.log('✅ Token refreshed successfully');
+
                 const newToken = refreshData.token || refreshData.accessToken;
+
                 storage.setItem('token', newToken);
+
                 window.__auth_token = newToken;
+
                 api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
 
+
+
                 // Retry verification with new token
+                const currentSlug = authScope?.type === 'store' ? authScope.slug : 
+                                   (window.location.pathname.split('/')[1] || null);
+                
+                const endpoint = (currentSlug && !['dashboard', 'login', 'register', 'admin', 'api'].includes(currentSlug)) 
+                                 ? `/api/store-auth/${currentSlug}/me`
+                                 : '/api/auth/me';
+
                 const retryResponse = await api.get(endpoint);
-                const retryData = retryResponse.data?.data || retryResponse.data || retryResponse;
-                const retryUserData = retryData.customer || retryData.user || retryData;
+
+                const retryData = retryResponse.data || retryResponse;
+
+                const retryUserData = retryData.user || retryData;
+
+
 
                 if (retryUserData?.email) {
+
                   console.log('✅ Re-verification successful:', retryUserData.email);
+
                   setUser(retryUserData);
+
                   storage.setItem('user', JSON.stringify(retryUserData));
+
                   setAuthError(null);
+
                   setLoading(false);
+
                   return;
+
                 }
+
               }
+
             } catch (refreshError) {
+
               console.error('❌ Token refresh failed:', refreshError);
+
             }
+
           }
 
+
+
           // If we get here, all attempts failed
+
           console.log('🗑️ Clearing invalid token');
+
           storage.removeItem('token');
+
           delete window.__auth_token;
 
+
+
           setAuthError(
+
             initialError.response?.status === 401 ? 'Session expired. Please login again.' :
+
               initialError.response?.status === 403 ? 'Access denied. Please login again.' :
+
                 'Unable to verify session. Please login again.'
+
           );
+
+
+
           setUser(null);
+
         }
+
       } catch (error) {
+
         console.error('❌ Verification process failed:', error);
+
         setAuthError('Connection error. Please try again.');
+
       } finally {
+
         setLoading(false);
+
       }
+
     };
 
 
@@ -580,14 +754,11 @@ export const AuthProvider = ({ children }) => {
       loading,
 
       authError,
-      authScope,
-      setAuthScope: (scope) => {
-        setAuthScope(scope);
-        setTimeout(() => checkAuth(), 0);
-      },
+
       login,
-      register,
+
       logout,
+
       checkAuth,
 
       updateUser,

@@ -600,17 +600,16 @@ const DarkTheme = ({
 
   // handleCheckout is now provided by useCheckout hook
   const handleCheckout = performCheckout;
-  // Auth functions
-  const checkAuth = () => {
-    const user = localStorage.getItem('user');
-    const authStatus = localStorage.getItem('isAuthenticated');
-    if (user && authStatus === 'true') {
-      setUser(JSON.parse(user));
+  // Sync user state from AuthContext prop
+  useEffect(() => {
+    if (initialUser || props.user) {
+      setUser(initialUser || props.user);
       setIsAuthenticated(true);
-      return true;
+    } else {
+      setUser(null);
+      setIsAuthenticated(false);
     }
-    return false;
-  };
+  }, [initialUser, props.user]);
 
   const requireAuth = (actionName) => {
     if (!isAuthenticated) {
@@ -1024,8 +1023,22 @@ const DarkTheme = ({
 
 
   const handleAuthSuccess = (userData, token) => {
-    // Auth context now handles scoped storage automatically via AuthModal
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
+      email: userData.email,
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      plan: userData.subscription?.planName || 'Basic'
+    };
+    setUser(userToSave);
     setShowAuthModal(false);
+    setIsAuthenticated(true);
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
   };
 
   const handleLogout = () => {

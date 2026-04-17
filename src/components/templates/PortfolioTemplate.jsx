@@ -282,6 +282,17 @@ const PortfolioTemplate = ({
   const [heroVideoPlaying, setHeroVideoPlaying] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  // Sync user state from AuthContext prop
+  useEffect(() => {
+    if (initialUser || props.user) {
+      setUser(initialUser || props.user);
+      setIsAuthenticated(true);
+    } else {
+      setUser(null);
+      setIsAuthenticated(false);
+    }
+  }, [initialUser, props.user]);
   // Payment and coupon states
 
   // -- Checkout hook (all payment logic centralized) --
@@ -655,8 +666,22 @@ const PortfolioTemplate = ({
 
   // Add this new function after handleLogin:
   const handleLoginSuccess = (userData, token) => {
-    // Auth context now handles scoped storage automatically via AuthModal
-    setShowAuthModal(false);
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
+      email: userData.email,
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      joinDate: new Date().getFullYear().toString(),
+      plan: userData.subscription?.planName || 'Basic'
+    };
+    setUser(userToSave);
+    setIsAuthenticated(true);
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
   };
 
   const handleLogout = () => {

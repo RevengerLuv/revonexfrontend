@@ -12,7 +12,6 @@ import { themeStructure } from '../../theme/themeStructure';
 import TemplateWrapper from '../templates/TemplateWrapper';
 import StoreNotFound from '../../pages/StoreNotFound';
 import { useCart } from '../../contexts/CartContext';
-import { useAuth } from '../../contexts/AuthContext';
 import VIPCardPayment from '../checkout/VIPCardPayment';
 
 const ThemeRenderer = (props) => {
@@ -55,7 +54,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   const [viewMode, setViewMode] = useState('grid');
   const [sortBy, setSortBy] = useState('featured');
   const [compareList, setCompareList] = useState([]);
-  const { user, setAuthScope } = useAuth();
+  const [user, setUser] = useState(null);
   const [selectedFilters, setSelectedFilters] = useState({
     priceRange: [0, 1000],
     rating: 0,
@@ -104,7 +103,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
 
     try {
       setLoading(true);
-      
+
       let storeResponse;
       let productsResponse;
 
@@ -150,7 +149,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
         // Check for user session (use store-scoped keys)
         const tokenKey = `customer_token_${storeInfo.storeSlug}`;
         const userKey = `customer_user_${storeInfo.storeSlug}`;
-        
+
         let token = localStorage.getItem(tokenKey);
         let userData = localStorage.getItem(userKey);
 
@@ -158,28 +157,26 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
         const urlParams = new URLSearchParams(window.location.search);
         const urlToken = urlParams.get('customer_token');
         const urlName = urlParams.get('customer_name');
-        
+
         if (urlToken && urlName) {
-            token = urlToken;
-            userData = JSON.stringify({ name: urlName, isGoogleAuth: true });
-            localStorage.setItem(tokenKey, token);
-            localStorage.setItem(userKey, userData);
-            
-            // Clean URL
-            const url = new URL(window.location.href);
-            url.searchParams.delete('customer_token');
-            url.searchParams.delete('customer_name');
-            window.history.replaceState({}, document.title, url.toString());
-            toast.success(`Welcome, ${urlName}! 👋`);
-            
-            // Notify AuthContext
-            setAuthScope({ type: 'store', slug: storeInfo.storeSlug });
-        } else {
-            // Set scope even if no direct URL tokens (it will check localstorage)
-            setAuthScope({ type: 'store', slug: storeInfo.storeSlug });
+          token = urlToken;
+          userData = JSON.stringify({ name: urlName, isGoogleAuth: true });
+          localStorage.setItem(tokenKey, token);
+          localStorage.setItem(userKey, userData);
+
+          // Clean URL
+          const url = new URL(window.location.href);
+          url.searchParams.delete('customer_token');
+          url.searchParams.delete('customer_name');
+          window.history.replaceState({}, document.title, url.toString());
+          toast.success(`Welcome, ${urlName}! 👋`);
         }
 
-        // Auth state will be handled by AuthContext reacting to setAuthScope
+        if (userData) {
+          try {
+            setUser(JSON.parse(userData));
+          } catch (e) { }
+        }
 
         // Load recently viewed
         const viewed = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
@@ -353,12 +350,12 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   };
 
   const handleLogout = () => {
+    setUser(null);
     if (store?.storeSlug) {
       localStorage.removeItem(`customer_token_${store?.storeSlug}`);
       localStorage.removeItem(`customer_user_${store?.storeSlug}`);
     }
     localStorage.removeItem('storeUser'); // Fallback cleanup
-    setAuthScope(null); // Reset scope and trigger check
     toast.success('Logged out');
   };
 

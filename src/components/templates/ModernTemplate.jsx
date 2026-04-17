@@ -426,35 +426,16 @@ const ModernTheme = ({
 
 
 
-  // Auth check on mount
-
-  const checkAuth = () => {
-
-    const user = localStorage.getItem('user');
-
-    const authStatus = localStorage.getItem('isAuthenticated');
-
-    if (user && authStatus === 'true') {
-
-      setUser(JSON.parse(user));
-
-      setIsAuthenticated(true);
-
-      return true;
-
-    }
-
-    return false;
-
-  };
-
-
-
+  // Sync user state from AuthContext prop (initialUser comes from useAuth().user)
   useEffect(() => {
-
-    checkAuth();
-
-  }, []);
+    if (initialUser) {
+      setUser(initialUser);
+      setIsAuthenticated(true);
+    } else {
+      setUser(null);
+      setIsAuthenticated(false);
+    }
+  }, [initialUser]);
 
 
 
@@ -893,9 +874,25 @@ const ModernTheme = ({
   // Add this new function after handleLogin:
 
   const handleLoginSuccess = (userData, token) => {
-    // Auth context now handles scoped storage automatically via AuthModal
-    // Templates just need to close the modal and potentially trigger a re-fetch if needed
-    setShowAuthModal(false);
+    // Save JWT token for API requests
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+
+    const userToSave = {
+      id: userData.id || userData._id,
+      name: userData.name || userData.username,
+      email: userData.email,
+      avatar: userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || 'User')}&background=random&color=fff`,
+      role: userData.role || 'Member',
+      joinDate: new Date().getFullYear().toString(),
+      plan: userData.subscription?.planName || 'Basic'
+    };
+
+    setUser(userToSave);
+    setIsAuthenticated(true);
+    localStorage.setItem('user', JSON.stringify(userToSave));
+    localStorage.setItem('isAuthenticated', 'true');
   };
 
   const handleLogout = () => {
