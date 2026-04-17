@@ -3753,8 +3753,13 @@ const ElegantTheme = ({
 
                 }}
 
-                className="relative flex flex-col w-full max-w-2xl sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden pointer-events-auto rounded-t-3xl sm:rounded-3xl shadow-2xl bg-white"
+                className="relative w-full max-w-2xl sm:max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden pointer-events-auto rounded-t-3xl sm:rounded-3xl shadow-2xl"
+
               >
+
+                {/* Container with proper scrolling */}
+
+                <div className="flex flex-col h-full bg-white">
 
                   {/* Header - Mobile Only */}
 
@@ -3796,7 +3801,7 @@ const ElegantTheme = ({
 
                     {/* Image Gallery - Full width on mobile */}
 
-                    <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] max-h-[40vh] sm:max-h-[45vh] bg-gray-100 overflow-hidden">
+                    <div className="relative aspect-square w-full sm:aspect-[4/3] bg-gray-100">
 
                       {/* Main Image */}
 
@@ -3952,13 +3957,13 @@ const ElegantTheme = ({
 
                         {[
 
-                          { icon: Truck, label: "Free Shipping" },
+                          { icon: Truck, label: "Secured Shipping" },
 
                           { icon: Shield, label: "Secure" },
 
-                          { icon: RefreshCw, label: "30-Day Returns" },
+                          { icon: RefreshCw, label: "Best Price" },
 
-                          { icon: Clock, label: "24/7 Support" }
+                          { icon: Clock, label: "Quality Support" }
 
                         ].map((feature, index) => (
 
@@ -4010,38 +4015,39 @@ const ElegantTheme = ({
 
 
 
-                      {/* Specifications - Only for physical stores with actual data */}
-                      {!isDigital && (selectedProduct.weight || selectedProduct.dimensions) && (
-                        <div className="mb-8">
-                          <h3 className="text-lg font-semibold text-gray-900 mb-3">Specifications</h3>
-                          <div className="space-y-2">
-                            {selectedProduct.weight && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Weight</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.weight}g</span>
-                              </div>
-                            )}
-                            {selectedProduct.dimensions?.length && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Length</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.length} cm</span>
-                              </div>
-                            )}
-                            {selectedProduct.dimensions?.width && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Width</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.width} cm</span>
-                              </div>
-                            )}
-                            {selectedProduct.dimensions?.height && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Height</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.height} cm</span>
-                              </div>
-                            )}
-                          </div>
+                      {/* Specifications */}
+
+                      <div className="mb-8">
+
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Specifications</h3>
+
+                        <div className="space-y-2">
+
+                          {[
+
+                            { label: "Material", value: "Premium Quality" },
+
+                            { label: "Weight", value: "1.2 kg" },
+
+                            { label: "Dimensions", value: "10 x 15 x 5 cm" },
+
+                            { label: "Warranty", value: "2 Years" }
+
+                          ].map((spec, index) => (
+
+                            <div key={index} className="flex justify-between py-2 border-b border-gray-100">
+
+                              <span className="text-gray-500">{spec.label}</span>
+
+                              <span className="text-gray-800 font-medium">{spec.value}</span>
+
+                            </div>
+
+                          ))}
+
                         </div>
-                      )}
+
+                      </div>
 
                     </div>
 
@@ -4151,13 +4157,15 @@ const ElegantTheme = ({
 
                         <Shield className="w-4 h-4 text-blue-600" />
 
-                        <span className="text-xs text-gray-500">1-Year Warranty</span>
+                        <span className="text-xs text-gray-500">Trusted</span>
 
                       </div>
 
                     </div>
 
                   </div>
+
+                </div>
 
               </motion.div>
 

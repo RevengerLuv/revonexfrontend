@@ -359,7 +359,7 @@ const Plans = () => {
 
       icon: <FiHelpCircle />,
 
-      text: '24/7 support',
+      text: 'Quality support',
 
       description: 'Always here to help'
 

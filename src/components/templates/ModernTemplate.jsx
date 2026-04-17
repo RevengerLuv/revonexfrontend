@@ -821,19 +821,21 @@ const ModernTheme = ({
 
 
 
-  const removeFromCart = (productId) => {
+  const removeFromCart = (productId, options = null) => {
 
-    setCart(prev => prev.filter(item => item._id !== productId));
+    setCart(prev => prev.filter(item => 
+      !(item._id === productId || item.productId === productId)
+    ));
 
   };
 
 
 
-  const updateQuantity = (productId, quantity) => {
+  const updateQuantity = (productId, quantity, options = null) => {
 
     if (quantity < 1) {
 
-      removeFromCart(productId);
+      removeFromCart(productId, options);
 
       return;
 
@@ -843,7 +845,7 @@ const ModernTheme = ({
 
       prev.map(item =>
 
-        item._id === productId ? { ...item, quantity } : item
+        (item._id === productId || item.productId === productId) ? { ...item, quantity } : item
 
       )
 
@@ -2693,7 +2695,7 @@ const ModernTheme = ({
 
                         title: 'Expert Support',
 
-                        description: '24/7 support from industry professionals',
+                        description: 'Quality support from industry professionals',
 
                         features: ['Technical assistance', 'Community access', 'Priority support']
 
@@ -3628,97 +3630,129 @@ const ModernTheme = ({
 
               >
 
-                  {/* Header - Mobile Only */}
+                {/* Header - Mobile Only */}
 
-                  <div className="sm:hidden sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+                <div className="sm:hidden sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-gray-200 px-4 py-3 flex items-center justify-between">
 
-                    <button
+                  <button
 
-                      onClick={() => setSelectedProduct(null)}
+                    onClick={() => setSelectedProduct(null)}
 
-                      className="p-2 rounded-full bg-gray-100"
+                    className="p-2 rounded-full bg-gray-100"
 
-                    >
+                  >
 
-                      <ChevronDown className="w-5 h-5 text-gray-600" />
+                    <ChevronDown className="w-5 h-5 text-gray-600" />
 
-                    </button>
+                  </button>
 
-                    <span className="text-sm font-semibold text-gray-700">Product Details</span>
+                  <span className="text-sm font-semibold text-gray-700">Product Details</span>
 
-                    <button
+                  <button
 
-                      onClick={() => setSelectedProduct(null)}
+                    onClick={() => setSelectedProduct(null)}
 
-                      className="p-2 rounded-full bg-gray-100"
+                    className="p-2 rounded-full bg-gray-100"
 
-                    >
+                  >
 
-                      <X className="w-5 h-5 text-gray-600" />
+                    <X className="w-5 h-5 text-gray-600" />
 
-                    </button>
+                  </button>
+
+                </div>
+
+
+
+                {/* Scrollable Content */}
+
+                <div className="flex-1 overflow-y-auto">
+
+                  {/* Image Gallery - Full width on mobile */}
+
+                  <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] max-h-[40vh] sm:max-h-[45vh] bg-gray-100 overflow-hidden">
+
+                    {/* Main Image */}
+
+                    <img
+
+                      src={getProductImages(selectedProduct.images)[0]}
+
+                      alt={selectedProduct.name}
+
+                      className="w-full h-full object-cover"
+
+                    />
+
+
+
+                    {/* Sale Badge */}
+
+                    {selectedProduct.onSale && (
+
+                      <div className="absolute top-4 left-4 z-10">
+
+                        <div className="px-3 py-1.5 bg-gradient-to-r from-red-500 to-orange-500 text-white text-sm font-bold rounded-full shadow-lg flex items-center gap-1">
+
+                          <Zap className="w-3 h-3" />
+
+                          SALE
+
+                        </div>
+
+                      </div>
+
+                    )}
+
+
+
+                    {/* Image Navigation Dots */}
+
+                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
+
+                      {[1, 2, 3].map((_, i) => (
+
+                        <div
+
+                          key={i}
+
+                          className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-white' : 'bg-white/50'}`}
+
+                        />
+
+                      ))}
+
+                    </div>
 
                   </div>
 
 
 
-                  {/* Scrollable Content */}
+                  {/* Content Section */}
 
-                  <div className="flex-1 overflow-y-auto">
+                  <div className="px-4 sm:px-8 py-6">
 
-                    {/* Image Gallery - Full width on mobile */}
+                    {/* Category & Rating */}
 
-                    <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] max-h-[40vh] sm:max-h-[45vh] bg-gray-100 overflow-hidden">
+                    <div className="flex items-center justify-between mb-3">
 
-                      {/* Main Image */}
+                      <span className="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">
 
-                      <img
+                        <Tag className="w-3 h-3" />
 
-                        src={getProductImages(selectedProduct.images)[0]}
+                        {selectedProduct.category || "Product"}
 
-                        alt={selectedProduct.name}
+                      </span>
 
-                        className="w-full h-full object-cover"
+                      <div className="flex items-center gap-1">
 
-                      />
+                        <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
 
+                        <span className="text-sm font-medium text-gray-700">
 
+                          {selectedProduct.rating?.toFixed(1)} ({selectedProduct.reviews || 0})
 
-                      {/* Sale Badge */}
-
-                      {selectedProduct.onSale && (
-
-                        <div className="absolute top-4 left-4 z-10">
-
-                          <div className="px-3 py-1.5 bg-gradient-to-r from-red-500 to-orange-500 text-white text-sm font-bold rounded-full shadow-lg flex items-center gap-1">
-
-                            <Zap className="w-3 h-3" />
-
-                            SALE
-
-                          </div>
-
-                        </div>
-
-                      )}
-
-
-
-                      {/* Image Navigation Dots */}
-
-                      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
-
-                        {[1, 2, 3].map((_, i) => (
-
-                          <div
-
-                            key={i}
-
-                            className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-white' : 'bg-white/50'}`}
-
-                          />
-
-                        ))}
+                        </span>
 
                       </div>
 
@@ -3726,89 +3760,119 @@ const ModernTheme = ({
 
 
 
-                    {/* Content Section */}
+                    {/* Product Name */}
 
-                    <div className="px-4 sm:px-8 py-6">
+                    <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
 
-                      {/* Category & Rating */}
+                      {selectedProduct.name}
 
-                      <div className="flex items-center justify-between mb-3">
+                    </h2>
 
-                        <span className="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600">
 
-                          <Tag className="w-3 h-3" />
 
-                          {selectedProduct.category || "Product"}
+                    {/* Price Section */}
+
+                    <div className="flex items-center gap-3 mb-6">
+
+                      <div className="flex items-baseline gap-2">
+
+                        <span className="text-3xl font-bold text-gray-900">
+
+                          {selectedProduct.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
+
+                          {selectedProduct.currencyPreference === 'USD'
+
+                            ? (selectedProduct.priceUSD || selectedProduct.price || 0).toFixed(2)
+
+                            : (selectedProduct.price || selectedProduct.priceUSD || 0).toFixed(2)}
 
                         </span>
 
-                        <div className="flex items-center gap-1">
+                        {(selectedProduct.comparePrice > selectedProduct.price || selectedProduct.comparePriceUSD > selectedProduct.priceUSD) && (
 
-                          <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                          <>
 
-                          <span className="text-sm font-medium text-gray-700">
+                            <span className="text-lg text-gray-400 line-through">
 
-                            {selectedProduct.rating?.toFixed(1)} ({selectedProduct.reviews || 0})
+                              {selectedProduct.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
 
-                          </span>
+                              {selectedProduct.currencyPreference === 'USD'
 
-                        </div>
+                                ? (selectedProduct.comparePriceUSD || selectedProduct.comparePrice || 0).toFixed(2)
+
+                                : (selectedProduct.comparePrice || selectedProduct.comparePriceUSD || 0).toFixed(2)}
+
+                            </span>
+
+                            <span className="px-2 py-0.5 bg-red-100 text-red-600 text-sm font-bold rounded">
+
+                              Save {Math.round(((selectedProduct.comparePrice - selectedProduct.price) / selectedProduct.comparePrice) * 100)}%
+
+                            </span>
+
+                          </>
+
+                        )}
 
                       </div>
 
-
-
-                      {/* Product Name */}
-
-                      <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-
-                        {selectedProduct.name}
-
-                      </h2>
+                    </div>
 
 
 
-                      {/* Price Section */}
+                    {/* Quick Features */}
 
-                      <div className="flex items-center gap-3 mb-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
 
-                        <div className="flex items-baseline gap-2">
+                      {[
 
-                          <span className="text-3xl font-bold text-gray-900">
+                        { icon: Truck, label: "Secured Shipping" },
 
-                            {selectedProduct.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
+                        { icon: Shield, label: "Secure" },
 
-                            {selectedProduct.currencyPreference === 'USD'
+                        { icon: RefreshCw, label: "Best Price" },
 
-                              ? (selectedProduct.priceUSD || selectedProduct.price || 0).toFixed(2)
+                        { icon: Clock, label: "Quality Support" }
 
-                              : (selectedProduct.price || selectedProduct.priceUSD || 0).toFixed(2)}
+                      ].map((feature, index) => (
 
-                          </span>
+                        <div key={index} className="flex flex-col items-center text-center p-3 bg-gray-50 rounded-xl">
 
-                          {(selectedProduct.comparePrice > selectedProduct.price || selectedProduct.comparePriceUSD > selectedProduct.priceUSD) && (
+                          <feature.icon className="w-5 h-5 text-gray-600 mb-2" />
 
-                            <>
+                          <span className="text-xs text-gray-700 font-medium">{feature.label}</span>
 
-                              <span className="text-lg text-gray-400 line-through">
+                        </div>
 
-                                {selectedProduct.currencyPreference === 'USD' ? '$' : getCurrencySymbol(currency)}
+                      ))}
 
-                                {selectedProduct.currencyPreference === 'USD'
+                    </div>
 
-                                  ? (selectedProduct.comparePriceUSD || selectedProduct.comparePrice || 0).toFixed(2)
 
-                                  : (selectedProduct.comparePrice || selectedProduct.comparePriceUSD || 0).toFixed(2)}
 
-                              </span>
+                    {/* Description */}
 
-                              <span className="px-2 py-0.5 bg-red-100 text-red-600 text-sm font-bold rounded">
+                    <div className="mb-8">
 
-                                Save {Math.round(((selectedProduct.comparePrice - selectedProduct.price) / selectedProduct.comparePrice) * 100)}%
+                      <h3 className="text-lg font-semibold text-gray-900 mb-3">Description</h3>
 
-                              </span>
+                      <div className="text-gray-600 space-y-3">
 
-                            </>
+                        <p>
+
+                          {selectedProduct.shortDescription || "No description available."}
+
+                        </p>
+
+                        <div className="text-sm text-gray-500">
+
+                          {selectedProduct.description ? (
+
+                            <div dangerouslySetInnerHTML={{ __html: selectedProduct.description }} />
+
+                          ) : (
+
+                            <p>This premium product offers excellent quality and value.</p>
 
                           )}
 
@@ -3816,220 +3880,158 @@ const ModernTheme = ({
 
                       </div>
 
-
-
-                      {/* Quick Features */}
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-
-                        {[
-
-                          { icon: Truck, label: "Free Shipping" },
-
-                          { icon: Shield, label: "Secure" },
-
-                          { icon: RefreshCw, label: "30-Day Returns" },
-
-                          { icon: Clock, label: "24/7 Support" }
-
-                        ].map((feature, index) => (
-
-                          <div key={index} className="flex flex-col items-center text-center p-3 bg-gray-50 rounded-xl">
-
-                            <feature.icon className="w-5 h-5 text-gray-600 mb-2" />
-
-                            <span className="text-xs text-gray-700 font-medium">{feature.label}</span>
-
-                          </div>
-
-                        ))}
-
-                      </div>
+                    </div>
 
 
 
-                      {/* Description */}
-
+                    {/* Specifications - Only for physical stores with actual data */}
+                    {!isDigital && (selectedProduct.weight || selectedProduct.dimensions) && (
                       <div className="mb-8">
-
-                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Description</h3>
-
-                        <div className="text-gray-600 space-y-3">
-
-                          <p>
-
-                            {selectedProduct.shortDescription || "No description available."}
-
-                          </p>
-
-                          <div className="text-sm text-gray-500">
-
-                            {selectedProduct.description ? (
-
-                              <div dangerouslySetInnerHTML={{ __html: selectedProduct.description }} />
-
-                            ) : (
-
-                              <p>This premium product offers excellent quality and value.</p>
-
-                            )}
-
-                          </div>
-
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Specifications</h3>
+                        <div className="space-y-2">
+                          {selectedProduct.weight && (
+                            <div className="flex justify-between py-2 border-b border-gray-100">
+                              <span className="text-gray-500">Weight</span>
+                              <span className="text-gray-800 font-medium">{selectedProduct.weight}g</span>
+                            </div>
+                          )}
+                          {selectedProduct.dimensions?.length && (
+                            <div className="flex justify-between py-2 border-b border-gray-100">
+                              <span className="text-gray-500">Length</span>
+                              <span className="text-gray-800 font-medium">{selectedProduct.dimensions.length} cm</span>
+                            </div>
+                          )}
+                          {selectedProduct.dimensions?.width && (
+                            <div className="flex justify-between py-2 border-b border-gray-100">
+                              <span className="text-gray-500">Width</span>
+                              <span className="text-gray-800 font-medium">{selectedProduct.dimensions.width} cm</span>
+                            </div>
+                          )}
+                          {selectedProduct.dimensions?.height && (
+                            <div className="flex justify-between py-2 border-b border-gray-100">
+                              <span className="text-gray-500">Height</span>
+                              <span className="text-gray-800 font-medium">{selectedProduct.dimensions.height} cm</span>
+                            </div>
+                          )}
                         </div>
+                      </div>
+                    )}
+
+                  </div>
+
+                </div>
+
+
+
+                {/* Sticky Bottom Action Bar */}
+
+                <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4 sm:p-6 shadow-lg">
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+
+                    {/* Quantity Selector - Mobile Only */}
+
+                    <div className="sm:hidden mb-3">
+
+                      <div className="flex items-center justify-between bg-gray-100 rounded-xl p-2">
+
+                        <button className="p-2">
+
+                          <Minus className="w-5 h-5 text-gray-600" />
+
+                        </button>
+
+                        <span className="font-semibold">1</span>
+
+                        <button className="p-2">
+
+                          <Plus className="w-5 h-5 text-gray-600" />
+
+                        </button>
 
                       </div>
 
-
-
-                      {/* Specifications - Only for physical stores with actual data */}
-                      {!isDigital && (selectedProduct.weight || selectedProduct.dimensions) && (
-                        <div className="mb-8">
-                          <h3 className="text-lg font-semibold text-gray-900 mb-3">Specifications</h3>
-                          <div className="space-y-2">
-                            {selectedProduct.weight && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Weight</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.weight}g</span>
-                              </div>
-                            )}
-                            {selectedProduct.dimensions?.length && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Length</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.length} cm</span>
-                              </div>
-                            )}
-                            {selectedProduct.dimensions?.width && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Width</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.width} cm</span>
-                              </div>
-                            )}
-                            {selectedProduct.dimensions?.height && (
-                              <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="text-gray-500">Height</span>
-                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.height} cm</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
                     </div>
+
+
+
+                    {/* Add to Cart */}
+
+                    <button
+
+                      onClick={() => addToCart(selectedProduct)}
+
+                      className="flex-1 py-3.5 px-4 bg-white border-2 border-gray-900 text-gray-900 rounded-xl font-bold hover:bg-gray-900 hover:text-white transition-all duration-300 flex items-center justify-center gap-2"
+
+                    >
+
+                      <ShoppingBag className="w-5 h-5" />
+
+                      Add to Cart
+
+                    </button>
+
+
+
+                    {/* Buy Now - Primary Action */}
+
+                    <button
+
+                      onClick={() => {
+
+                        addToCart(selectedProduct);
+
+                        setCartOpen(true);
+
+                        setSelectedProduct(null);
+
+                      }}
+
+                      className="flex-1 py-3.5 px-4 bg-gradient-to-r from-gray-900 to-black text-white rounded-xl font-bold hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 relative overflow-hidden group"
+
+                    >
+
+                      {/* Animated gradient overlay */}
+
+                      <div className="absolute inset-0 bg-gradient-to-r from-gray-800 via-gray-900 to-black opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                      <span className="relative z-10 flex items-center gap-2">
+
+                        <CreditCard className="w-5 h-5" />
+
+                        Buy Now
+
+                      </span>
+
+                    </button>
 
                   </div>
 
 
 
-                  {/* Sticky Bottom Action Bar */}
+                  {/* Trust Badges */}
 
-                  <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4 sm:p-6 shadow-lg">
+                  <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-gray-100">
 
-                    <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex items-center gap-2">
 
-                      {/* Quantity Selector - Mobile Only */}
+                      <Lock className="w-4 h-4 text-green-600" />
 
-                      <div className="sm:hidden mb-3">
-
-                        <div className="flex items-center justify-between bg-gray-100 rounded-xl p-2">
-
-                          <button className="p-2">
-
-                            <Minus className="w-5 h-5 text-gray-600" />
-
-                          </button>
-
-                          <span className="font-semibold">1</span>
-
-                          <button className="p-2">
-
-                            <Plus className="w-5 h-5 text-gray-600" />
-
-                          </button>
-
-                        </div>
-
-                      </div>
-
-
-
-                      {/* Add to Cart */}
-
-                      <button
-
-                        onClick={() => addToCart(selectedProduct)}
-
-                        className="flex-1 py-3.5 px-4 bg-white border-2 border-gray-900 text-gray-900 rounded-xl font-bold hover:bg-gray-900 hover:text-white transition-all duration-300 flex items-center justify-center gap-2"
-
-                      >
-
-                        <ShoppingBag className="w-5 h-5" />
-
-                        Add to Cart
-
-                      </button>
-
-
-
-                      {/* Buy Now - Primary Action */}
-
-                      <button
-
-                        onClick={() => {
-
-                          addToCart(selectedProduct);
-
-                          setCartOpen(true);
-
-                          setSelectedProduct(null);
-
-                        }}
-
-                        className="flex-1 py-3.5 px-4 bg-gradient-to-r from-gray-900 to-black text-white rounded-xl font-bold hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 relative overflow-hidden group"
-
-                      >
-
-                        {/* Animated gradient overlay */}
-
-                        <div className="absolute inset-0 bg-gradient-to-r from-gray-800 via-gray-900 to-black opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                        <span className="relative z-10 flex items-center gap-2">
-
-                          <CreditCard className="w-5 h-5" />
-
-                          Buy Now
-
-                        </span>
-
-                      </button>
+                      <span className="text-xs text-gray-500">Secure Payment</span>
 
                     </div>
 
+                    <div className="flex items-center gap-2">
 
+                      <Shield className="w-4 h-4 text-blue-600" />
 
-                    {/* Trust Badges */}
-
-                    <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-gray-100">
-
-                      <div className="flex items-center gap-2">
-
-                        <Lock className="w-4 h-4 text-green-600" />
-
-                        <span className="text-xs text-gray-500">Secure Payment</span>
-
-                      </div>
-
-                      <div className="flex items-center gap-2">
-
-                        <Shield className="w-4 h-4 text-blue-600" />
-
-                        <span className="text-xs text-gray-500">1-Year Warranty</span>
-
-                      </div>
+                      <span className="text-xs text-gray-500">Trusted</span>
 
                     </div>
 
                   </div>
+
+                </div>
 
               </motion.div>
 

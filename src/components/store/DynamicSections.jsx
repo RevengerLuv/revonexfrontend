@@ -161,7 +161,7 @@ export const ProductGridSection = memo(({ settings = {}, products = [], addToCar
 export const FeaturesSection = memo(({ settings = {} }) => {
     const {
         features = [
-            { title: 'Free Shipping', desc: 'On all orders over $50' },
+            { title: 'Secured Shipping', desc: 'On all orders over $50' },
             { title: 'Secure Payment', desc: '100% secure payment' },
             { title: '24/7 Support', desc: 'Dedicated support' }
         ],

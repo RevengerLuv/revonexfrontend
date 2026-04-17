@@ -657,7 +657,7 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                                                 <motion.button
                                                     initial={{ opacity: 0 }}
                                                     whileHover={{ scale: 1.1 }}
-                                                    onClick={() => removeFromCart(item.productId, item.options)}
+                                                    onClick={() => removeFromCart(item.productId, item.variantId || item.options)}
                                                     className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-all duration-300 p-2.5 rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white shadow-sm z-10"
                                                 >
                                                     <Trash2 size={14} />
@@ -696,7 +696,7 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                                                             <div className="flex items-center rounded-2xl overflow-hidden bg-white shadow-[0_2px_8px_rgb(0,0,0,0.04)] border border-gray-100">
                                                                 <motion.button 
                                                                     whileTap={{ scale: 0.9 }}
-                                                                    onClick={() => updateQuantity(item.productId, item.quantity - 1, item.options)}
+                                                                    onClick={() => updateQuantity(item.productId, item.quantity - 1, item.variantId || item.options)}
                                                                     className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
                                                                 >
                                                                     <Minus size={14} />
@@ -711,7 +711,7 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                                                                 </motion.span>
                                                                 <motion.button 
                                                                     whileTap={{ scale: 0.9 }}
-                                                                    onClick={() => updateQuantity(item.productId, item.quantity + 1, item.options)}
+                                                                    onClick={() => updateQuantity(item.productId, item.quantity + 1, item.variantId || item.options)}
                                                                     className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
                                                                 >
                                                                     <Plus size={14} />

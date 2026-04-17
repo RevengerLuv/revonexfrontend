@@ -102,7 +102,8 @@ export const CartProvider = ({ children }) => {
         setCart(prev => {
             const existingItemIndex = prev.findIndex(item =>
                 item.productId === product._id &&
-                JSON.stringify(item.options) === JSON.stringify(options)
+                (JSON.stringify(item.options || null) === JSON.stringify(options || null) ||
+                 (item.variantId && item.variantId === options))
             );
 
             if (existingItemIndex >= 0) {
@@ -118,6 +119,7 @@ export const CartProvider = ({ children }) => {
                 image: product.images?.[0] || product.image,
                 quantity,
                 options,
+                variantId: typeof options === 'string' ? options : undefined,
                 storeId: product.store || product.storeId || product.store_id || null,
                 productType: product.type || 'DIGITAL'
             }];
@@ -127,7 +129,9 @@ export const CartProvider = ({ children }) => {
 
     const removeFromCart = (productId, options = null) => {
         setCart(prev => prev.filter(item =>
-            !(item.productId === productId && JSON.stringify(item.options) === JSON.stringify(options))
+            !(item.productId === productId && 
+             (JSON.stringify(item.options || null) === JSON.stringify(options || null) || 
+              (item.variantId && item.variantId === options)))
         ));
     };
 
@@ -137,7 +141,9 @@ export const CartProvider = ({ children }) => {
             return;
         }
         setCart(prev => prev.map(item =>
-            (item.productId === productId && JSON.stringify(item.options) === JSON.stringify(options))
+            (item.productId === productId && 
+             (JSON.stringify(item.options || null) === JSON.stringify(options || null) || 
+              (item.variantId && item.variantId === options)))
                 ? { ...item, quantity }
                 : item
         ));
