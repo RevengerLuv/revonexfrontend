@@ -373,7 +373,7 @@ export const AuthProvider = ({ children }) => {
 
         const userData = typeof userStr === 'string' ? JSON.parse(userStr) : userStr;
 
-        console.log('User data available:', userData.email);
+        console.log('User data available:', userData.name || userData.email || 'Anonymous');
 
         setUser(userData);
 
