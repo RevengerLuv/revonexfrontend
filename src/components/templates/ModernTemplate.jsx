@@ -275,9 +275,9 @@ const ModernTheme = ({
 
   const [showAllProducts, setShowAllProducts] = useState(false);
 
-  const cart = props.cart || [];
+  const cart = propCart || [];
 
-  const setCart = props.setCart || (() => { });
+  const setCart = propSetCart || (() => { });
 
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -3886,39 +3886,38 @@ const ModernTheme = ({
 
 
 
-                      {/* Specifications */}
-
-                      <div className="mb-8">
-
-                        <h3 className="text-lg font-semibold text-gray-900 mb-3">Specifications</h3>
-
-                        <div className="space-y-2">
-
-                          {[
-
-                            { label: "Material", value: "Premium Quality" },
-
-                            { label: "Weight", value: "1.2 kg" },
-
-                            { label: "Dimensions", value: "10 x 15 x 5 cm" },
-
-                            { label: "Warranty", value: "2 Years" }
-
-                          ].map((spec, index) => (
-
-                            <div key={index} className="flex justify-between py-2 border-b border-gray-100">
-
-                              <span className="text-gray-500">{spec.label}</span>
-
-                              <span className="text-gray-800 font-medium">{spec.value}</span>
-
-                            </div>
-
-                          ))}
-
+                      {/* Specifications - Only for physical stores with actual data */}
+                      {!isDigital && (selectedProduct.weight || selectedProduct.dimensions) && (
+                        <div className="mb-8">
+                          <h3 className="text-lg font-semibold text-gray-900 mb-3">Specifications</h3>
+                          <div className="space-y-2">
+                            {selectedProduct.weight && (
+                              <div className="flex justify-between py-2 border-b border-gray-100">
+                                <span className="text-gray-500">Weight</span>
+                                <span className="text-gray-800 font-medium">{selectedProduct.weight}g</span>
+                              </div>
+                            )}
+                            {selectedProduct.dimensions?.length && (
+                              <div className="flex justify-between py-2 border-b border-gray-100">
+                                <span className="text-gray-500">Length</span>
+                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.length} cm</span>
+                              </div>
+                            )}
+                            {selectedProduct.dimensions?.width && (
+                              <div className="flex justify-between py-2 border-b border-gray-100">
+                                <span className="text-gray-500">Width</span>
+                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.width} cm</span>
+                              </div>
+                            )}
+                            {selectedProduct.dimensions?.height && (
+                              <div className="flex justify-between py-2 border-b border-gray-100">
+                                <span className="text-gray-500">Height</span>
+                                <span className="text-gray-800 font-medium">{selectedProduct.dimensions.height} cm</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
-
-                      </div>
+                      )}
 
                     </div>
 
