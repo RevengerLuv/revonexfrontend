@@ -521,7 +521,7 @@ export const AuthProvider = ({ children }) => {
           
           const currentSlug = domainSlug || pathSlug;
           
-          const endpoint = (currentSlug && !['dashboard', 'login', 'register', 'admin', 'api'].includes(currentSlug)) 
+          const endpoint = (currentSlug && !['dashboard', 'login', 'register', 'admin', 'api', 'auth', 'signup', 'plans', 'contact', 'cart', 'terms', 'privacy', 'profile', 'create-store', 'orders', 'owner', 'preview', 'store-preview', 'forgot-password', 'reset-password', 'subscription-checkout', 'order', 'refunds-and-cancelletion', 'account-delete', 'disclaimer'].includes(currentSlug)) 
                            ? `/api/store-auth/${currentSlug}/me`
                            : '/api/auth/me';
 
@@ -610,7 +610,7 @@ export const AuthProvider = ({ children }) => {
                 
                 const currentSlugRetry = domainSlugRetry || pathSlugRetry;
                 
-                const endpoint = (currentSlugRetry && !['dashboard', 'login', 'register', 'admin', 'api'].includes(currentSlugRetry)) 
+                const endpoint = (currentSlugRetry && !['dashboard', 'login', 'register', 'admin', 'api', 'auth', 'signup', 'plans', 'contact', 'cart', 'terms', 'privacy', 'profile', 'create-store', 'orders', 'owner', 'preview', 'store-preview', 'forgot-password', 'reset-password', 'subscription-checkout', 'order', 'refunds-and-cancelletion', 'account-delete', 'disclaimer'].includes(currentSlugRetry)) 
                                  ? `/api/store-auth/${currentSlugRetry}/me`
                                  : '/api/auth/me';
 

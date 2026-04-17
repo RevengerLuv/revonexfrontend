@@ -31,8 +31,10 @@ const GoogleCallback = () => {
 
         console.log('✅ Google OAuth token received');
 
-        // Store token in localStorage
+        // Store token in all storage locations for reliability
         localStorage.setItem('token', token);
+        sessionStorage.setItem('token', token);
+        window.__auth_token = token;
 
         // Fetch user data with the token
         const response = await fetch(`${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}/api/auth/me`, {
@@ -44,8 +46,10 @@ const GoogleCallback = () => {
         if (response.ok) {
           const data = await response.json();
           if (data.success && data.user) {
-            // Store user data
+            // Store user data in all storage locations
             localStorage.setItem('user', JSON.stringify(data.user));
+            sessionStorage.setItem('user', JSON.stringify(data.user));
+            window.__auth_user = data.user;
 
             console.log('✅ User authenticated:', data.user.email);
             toast.success(`Welcome, ${data.user.name}! 🎉`);

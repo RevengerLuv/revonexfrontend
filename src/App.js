@@ -801,6 +801,8 @@ const OAuthHandler = () => {
     if (token) {
       console.log('✅ Google OAuth token detected at root');
       localStorage.setItem('token', token);
+      sessionStorage.setItem('token', token);
+      window.__auth_token = token;
       navigate(`/auth/callback?token=${token}`, { replace: true });
     }
   }, [searchParams, navigate]);
