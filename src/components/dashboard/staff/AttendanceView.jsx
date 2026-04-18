@@ -18,6 +18,7 @@ const AttendanceView = ({ storeId }) => {
     const [stats, setStats] = useState({ present: 0, late: 0, absent: 0 });
 
     useEffect(() => {
+        if (!storeId) return;
         fetchAttendance();
     }, [storeId, selectedDate, viewMode]);
 

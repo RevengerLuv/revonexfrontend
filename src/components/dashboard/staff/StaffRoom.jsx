@@ -78,6 +78,7 @@ const StaffRoom = ({ storeId }) => {
     };
 
     useEffect(() => {
+        if (!storeId) return;
         fetchData();
         // Notifications will be fetched from API if available
         // For now keeping empty until notification API is implemented
@@ -92,8 +93,8 @@ const StaffRoom = ({ storeId }) => {
                 const now = new Date().getTime();
                 const diff = now - start;
 
-                // Auto-checkout if > 24 hours (86400000 ms)
-                if (diff > 86400000) {
+                // Auto-checkout if > 12 hours (43200000 ms)
+                if (diff > 43200000) {
                     handleCheckInOut(); // Trigger checkout
                     return;
                 }
@@ -190,6 +191,10 @@ const StaffRoom = ({ storeId }) => {
     };
 
     const handleCheckInOut = async () => {
+        if (!storeId) {
+            toast.error('Store not selected properly. Please refresh the page.');
+            return;
+        }
         try {
             setCheckingInOut(true);
             // Import API service

@@ -36,6 +36,7 @@ const StaffAnalytics = ({ storeId }) => {
     const [stats, setStats] = useState(null);
 
     useEffect(() => {
+        if (!storeId) return;
         fetchAnalytics();
     }, [storeId]);
 

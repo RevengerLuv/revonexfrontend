@@ -33,6 +33,7 @@ const RoleManager = ({ storeId }) => {
     const [formData, setFormData] = useState(initialFormState);
 
     useEffect(() => {
+        if (!storeId) return;
         fetchRoles();
     }, [storeId]);
 

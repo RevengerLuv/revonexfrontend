@@ -13,6 +13,7 @@ const StaffList = ({ storeId, onViewProfile }) => {
     const [selectedStaff, setSelectedStaff] = useState(null);
 
     useEffect(() => {
+        if (!storeId) return;
         fetchStaff();
         fetchRoles();
     }, [storeId]);

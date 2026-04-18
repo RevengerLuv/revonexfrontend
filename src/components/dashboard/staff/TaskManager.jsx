@@ -27,6 +27,7 @@ const TaskManager = ({ storeId }) => {
     const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
+        if (!storeId) return;
         fetchData();
     }, [storeId]);
 
