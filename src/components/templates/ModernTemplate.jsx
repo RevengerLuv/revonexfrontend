@@ -3505,56 +3505,58 @@ const ModernTheme = ({
 
 
                     {[
-
                       {
-
                         title: 'Products',
-
                         links: ['Design Systems', '3D Assets', 'UI Kits', 'Fonts', 'Templates', 'Plugins']
-
                       },
-
                       {
-
                         title: 'Company',
-
                         links: ['About', 'Careers', 'Press', 'Blog', 'Contact', 'Partners']
-
-                      },
-
-                      {
-
-                        title: 'Support',
-
-                        links: ['Help Center', 'Documentation', 'Community', 'API', 'Status', 'Security']
-
                       }
-
                     ].map((column, i) => (
-
                       <div key={i}>
-
                         <h4 className="font-medium text-white mb-4">{column.title}</h4>
-
                         <ul className="space-y-3">
-
                           {column.links.map((link, j) => (
-
                             <li key={j}>
-
                               <a href="#" className="text-gray-400 hover:text-cyan-300 transition-colors">
-
                                 {link}
-
                               </a>
-
                             </li>
-
                           ))}
-
                         </ul>
                       </div>
                     ))}
+                    <div>
+                      <h4 className="font-medium text-white mb-4">Contact</h4>
+                      <ul className="space-y-3">
+                        {store?.contactEmail && (
+                          <li>
+                            <a href={`mailto:${store.contactEmail}`} className="flex items-center gap-2 text-gray-400 hover:text-cyan-300 transition-colors">
+                              <Mail className="w-4 h-4" />
+                              {store.contactEmail}
+                            </a>
+                          </li>
+                        )}
+                        {store?.phone && (
+                          <li>
+                            <a href={`tel:${store.phone}`} className="flex items-center gap-2 text-gray-400 hover:text-cyan-300 transition-colors">
+                              <Phone className="w-4 h-4" />
+                              {store.phone}
+                            </a>
+                          </li>
+                        )}
+                        {(!store?.contactEmail && !store?.phone) && (
+                          ['Help Center', 'Documentation', 'Community', 'API', 'Status'].map((link, j) => (
+                            <li key={j}>
+                              <a href="#" className="text-gray-400 hover:text-cyan-300 transition-colors">
+                                {link}
+                              </a>
+                            </li>
+                          ))
+                        )}
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </footer>

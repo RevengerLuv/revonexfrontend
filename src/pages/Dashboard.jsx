@@ -172,7 +172,7 @@ const Sidebar = ({
   const { user } = useAuth();
   const navigate = useNavigate();
   const pluginCtx = React.useContext(PluginContext);
-  const isPluginInstalled = pluginCtx ? pluginCtx.isInstalled : () => true;
+  const isPluginInstalled = pluginCtx ? pluginCtx.isInstalled : () => false;
 
   // Deduplicate stores by _id
   const uniqueStores = React.useMemo(() => {

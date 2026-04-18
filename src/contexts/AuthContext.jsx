@@ -533,7 +533,7 @@ export const AuthProvider = ({ children }) => {
 
           const responseData = response.data || response;
 
-          let userData = responseData.user || responseData;
+          let userData = responseData.user || responseData.data?.customer || responseData.customer || responseData;
 
 
 
@@ -618,7 +618,7 @@ export const AuthProvider = ({ children }) => {
 
                 const retryData = retryResponse.data || retryResponse;
 
-                const retryUserData = retryData.user || retryData;
+                const retryUserData = retryData.user || retryData.data?.customer || retryData.customer || retryData;
 
 
 
