@@ -53,11 +53,39 @@ api.interceptors.request.use(
 
     // Attempt to inject store-scoped token if we can determine the store from the URL path
     try {
+      let storeSlug = null;
       const pathParts = window.location.pathname.split('/').filter(Boolean);
-      // If we are on /storeSlug/...
+      
       if (pathParts.length > 0) {
-        const potentialSlug = pathParts[0];
-        const storeToken = localStorage.getItem(`customer_token_${potentialSlug}`);
+        const firstSegment = pathParts[0];
+        const platformRoutes = [
+            'login', 'register', 'signup', 'dashboard', 'admin', 'owner',
+            'create-store', 'add-product', 'profile', 'plans', 'cart',
+            'contact', 'terms', 'privacy', 'disclaimer', 'refunds-and-cancelletion',
+            'account-delete', 'auth', 'order', 'orders', 'downloads',
+            'preview', 'store-preview', 'subscription-checkout',
+            'rich-text-editor', 'forgot-password', 'reset-password',
+            'pages', 'api'
+        ];
+        if (!platformRoutes.includes(firstSegment)) {
+            storeSlug = firstSegment;
+        }
+      }
+
+      // Check subdomain if path-based slug is not found
+      if (!storeSlug) {
+        const hostname = window.location.hostname;
+        const mainDomain = 'revonex.com'; // Adjust to your actual domain logic
+        if (hostname.includes('.') && !hostname.startsWith('www.') && !hostname.includes('localhost')) {
+          const parts = hostname.split('.');
+          if (parts.length > 0) storeSlug = parts[0];
+        } else if (hostname.includes('localhost') && hostname.includes('.')) {
+          storeSlug = hostname.split('.')[0];
+        }
+      }
+
+      if (storeSlug) {
+        const storeToken = localStorage.getItem(`customer_token_${storeSlug}`);
         if (storeToken) {
           // Send via custom header to avoid overriding platform token, backend will check this
           config.headers['x-customer-token'] = storeToken;
