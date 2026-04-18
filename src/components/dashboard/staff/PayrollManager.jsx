@@ -22,10 +22,12 @@ const PayrollManager = ({ storeId }) => {
     const [storeInfo, setStoreInfo] = useState(null);
 
     useEffect(() => {
-        if (storeId) {
-            fetchPayrolls();
-            fetchStoreInfo();
+        if (!storeId) {
+            setLoading(false);
+            return;
         }
+        fetchPayrolls();
+        fetchStoreInfo();
     }, [storeId]);
 
     const fetchStoreInfo = async () => {

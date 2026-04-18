@@ -78,7 +78,10 @@ const StaffRoom = ({ storeId }) => {
     };
 
     useEffect(() => {
-        if (!storeId) return;
+        if (!storeId) {
+            setLoading(false);
+            return;
+        }
         fetchData();
         // Notifications will be fetched from API if available
         // For now keeping empty until notification API is implemented
