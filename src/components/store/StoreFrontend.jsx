@@ -12,6 +12,7 @@ import { themeStructure } from '../../theme/themeStructure';
 import TemplateWrapper from '../templates/TemplateWrapper';
 import StoreNotFound from '../../pages/StoreNotFound';
 import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/AuthContext';
 import VIPCardPayment from '../checkout/VIPCardPayment';
 
 const ThemeRenderer = (props) => {
@@ -33,6 +34,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   const isBuilder = searchParams.get('builder') === 'true';
   const isPreviewMode = isPreview || !!storeId;
   const { cart, setCart, cartOpen, setCartOpen, removeFromCart, updateQuantity, cartTotal } = useCart();
+  const { checkAuth: authCheckAuth } = useAuth();
 
   // ── Builder live state (receives real-time edits from parent StoreBuilder via postMessage) ──
   const [liveOverrides, setLiveOverrides] = useState(null);
@@ -164,12 +166,24 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
           localStorage.setItem(tokenKey, token);
           localStorage.setItem(userKey, userData);
 
+          // Also persist to generic keys so AuthContext can find them
+          localStorage.setItem('token', token);
+          sessionStorage.setItem('token', token);
+          window.__auth_token = token;
+          localStorage.setItem('user', userData);
+          window.__auth_user = JSON.parse(userData);
+
           // Clean URL
           const url = new URL(window.location.href);
           url.searchParams.delete('customer_token');
           url.searchParams.delete('customer_name');
           window.history.replaceState({}, document.title, url.toString());
           toast.success(`Welcome, ${urlName}! 👋`);
+
+          // Re-check auth so AuthContext picks up the new token
+          if (authCheckAuth) {
+            authCheckAuth();
+          }
         }
 
         if (userData) {

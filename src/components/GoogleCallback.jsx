@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../contexts/AuthContext';
 
 const GoogleCallback = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { checkAuth } = useAuth();
 
   useEffect(() => {
     const handleCallback = async () => {
@@ -83,6 +85,11 @@ const GoogleCallback = () => {
               localStorage.setItem('user', JSON.stringify(userObj));
               sessionStorage.setItem('user', JSON.stringify(userObj));
               window.__auth_user = userObj;
+            }
+
+            // Sync the external token changes with the global React AuthContext
+            if (checkAuth) {
+              checkAuth();
             }
 
             console.log('✅ User authenticated:', userObj.email);

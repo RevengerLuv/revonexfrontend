@@ -393,430 +393,239 @@ export const AuthProvider = ({ children }) => {
   };
 
   const checkAuth = () => {
-
     console.log('🔍 Checking authentication...');
 
+    // ── Detect store context ──
+    const platformRoutes = ['dashboard', 'login', 'register', 'admin', 'api', 'auth', 'signup', 'plans', 'contact', 'cart', 'terms', 'privacy', 'profile', 'create-store', 'orders', 'owner', 'preview', 'store-preview', 'forgot-password', 'reset-password', 'subscription-checkout', 'order', 'refunds-and-cancelletion', 'account-delete', 'disclaimer'];
 
+    const hostname = window.location.hostname;
+    const isLocalhost = hostname.endsWith('localhost') || hostname === 'localhost';
+    const isMainDomain = hostname === 'revonex.store' || hostname.startsWith('www.');
 
-    // Get token from any available source
-
-    const token = storage.getItem('token') || window.__auth_token;
-
-    const userStr = storage.getItem('user') || window.__auth_user;
-
-
-
-    console.log('Token found:', token ? 'YES' : 'NO');
-
-    console.log('User found:', userStr ? 'YES' : 'NO');
-
-
-
-    // DECODE AND DEBUG TOKEN
-
-    if (token) {
-
-      console.log('🔑 Token first 30 chars:', token.substring(0, 30) + '...');
-
-      decodeToken(token);
-
+    let domainSlug = null;
+    if (!isMainDomain && !isLocalhost && hostname.endsWith('.revonex.store')) {
+      domainSlug = hostname.replace('.revonex.store', '');
+    } else if (isLocalhost && hostname.split('.').length > 1 && hostname.split('.')[0] !== 'www') {
+      domainSlug = hostname.split('.')[0];
     }
 
+    const pathnameParts = window.location.pathname.split('/');
+    const pathSlug = pathnameParts[1] === 'store' ? pathnameParts[2] : (pathnameParts[1] || null);
+    const currentSlug = domainSlug || pathSlug;
+    const isStoreContext = currentSlug && !platformRoutes.includes(currentSlug);
 
+    // ── Resolve the correct token ──
+    // On store pages, prefer the store-scoped customer token
+    let token = null;
+    let userStr = null;
+
+    if (isStoreContext) {
+      const storeToken = storage.getItem(`customer_token_${currentSlug}`);
+      const storeUser = storage.getItem(`customer_user_${currentSlug}`);
+      if (storeToken) {
+        token = storeToken;
+        userStr = storeUser || storage.getItem('user') || window.__auth_user;
+        console.log(`🏪 Store context detected (${currentSlug}), using store customer token`);
+      }
+    }
+
+    // Fallback to the generic platform token
+    if (!token) {
+      token = storage.getItem('token') || window.__auth_token;
+      userStr = storage.getItem('user') || window.__auth_user;
+    }
+
+    console.log('Token found:', token ? 'YES' : 'NO');
+    console.log('User found:', userStr ? 'YES' : 'NO');
+
+    // DECODE AND DEBUG TOKEN
+    if (token) {
+      console.log('🔑 Token first 30 chars:', token.substring(0, 30) + '...');
+      decodeToken(token);
+    }
 
     if (!token) {
-
       console.log('No token found, requiring login');
-
       setUser(null);
-
       setAuthError('Please login to continue');
-
       setLoading(false);
-
       return;
-
     }
 
     // Set authorization header
-
     api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-
-
     // If we have user data, use it immediately
-
     if (userStr) {
-
       try {
-
         const userData = typeof userStr === 'string' ? JSON.parse(userStr) : userStr;
-
         console.log('User data available:', userData.email);
-
         setUser(userData);
-
         setAuthError(null);
-
       } catch (e) {
-
         console.error('Error parsing user data:', e);
-
         setUser(null);
-
         setAuthError('Session expired');
-
       }
-
     }
 
-
-
     // Try to verify with backend (but don't wait for it)
-
-    // Try to verify with backend (but don't wait for it)
-
     const verifyWithBackend = async () => {
-
       try {
-
         console.log('🔐 Verifying with backend...');
 
-
-
-        // First check if we have a valid token
-
         if (!token) {
-
           console.log('❌ No token available for verification');
-
           setAuthError('Please login to continue');
-
           setUser(null);
-
           setLoading(false);
-
           return;
-
         }
 
-
-
         // Try initial verification
-
         try {
-          const hostname = window.location.hostname;
-          const isLocalhost = hostname.endsWith('localhost') || hostname === 'localhost';
-          const isMainDomain = hostname === 'revonex.store' || hostname.startsWith('www.');
-          
-          let domainSlug = null;
-          if (!isMainDomain && !isLocalhost && hostname.endsWith('.revonex.store')) {
-             domainSlug = hostname.replace('.revonex.store', '');
-          } else if (isLocalhost && hostname.split('.').length > 1 && hostname.split('.')[0] !== 'www') {
-             domainSlug = hostname.split('.')[0];
-          }
-
-          const pathnameParts = window.location.pathname.split('/');
-          const pathSlug = pathnameParts[1] === 'store' ? pathnameParts[2] : (pathnameParts[1] || null);
-          
-          const currentSlug = domainSlug || pathSlug;
-          
-          const endpoint = (currentSlug && !['dashboard', 'login', 'register', 'admin', 'api', 'auth', 'signup', 'plans', 'contact', 'cart', 'terms', 'privacy', 'profile', 'create-store', 'orders', 'owner', 'preview', 'store-preview', 'forgot-password', 'reset-password', 'subscription-checkout', 'order', 'refunds-and-cancelletion', 'account-delete', 'disclaimer'].includes(currentSlug)) 
-                           ? `/api/store-auth/${currentSlug}/me`
-                           : '/api/auth/me';
+          const endpoint = isStoreContext
+            ? `/api/store-auth/${currentSlug}/me`
+            : '/api/auth/me';
 
           console.log(`🛰️ Verifying auth session at: ${endpoint}`);
-
           console.log('📤 Sending token:', token.substring(0, 30) + '...');
 
-          const response = await api.get(endpoint);
+          // For store context, also send the customer token via custom header
+          const reqConfig = {};
+          if (isStoreContext) {
+            reqConfig.headers = { 'x-customer-token': token };
+          }
 
+          const response = await api.get(endpoint, reqConfig);
           const responseData = response.data || response;
-
           let userData = responseData.user || responseData.data?.customer || responseData.customer || responseData;
 
-
-
           if (userData?.email) {
-
             console.log('✅ Backend verification successful:', userData.name || userData.email || 'Anonymous');
-
             setUser(userData);
-
             storage.setItem('user', JSON.stringify(userData));
-
             window.__auth_user = userData;
-
             setAuthError(null);
-
             setLoading(false);
-
             return;
-
           }
 
         } catch (initialError) {
-
           console.error('Initial verification failed:', initialError);
 
-
-
-          // Handle 401/403 errors with token refresh
-
-          if (initialError.status === 401 || initialError.status === 403 || initialError.response?.status === 401 || initialError.response?.status === 403) {
-
+          // Handle 401/403 errors with token refresh (only for platform tokens)
+          if (!isStoreContext && (initialError.status === 401 || initialError.status === 403 || initialError.response?.status === 401 || initialError.response?.status === 403)) {
             try {
-
               console.log('🔄 Attempting token refresh...');
-
               const refreshResponse = await api.post('/api/auth/refresh-token', {
-
                 refreshToken: token
-
               });
 
-
-
               const refreshData = refreshResponse.data || refreshResponse;
-
               if (refreshData.token || refreshData.accessToken) {
-
                 console.log('✅ Token refreshed successfully');
-
                 const newToken = refreshData.token || refreshData.accessToken;
-
                 storage.setItem('token', newToken);
-
                 window.__auth_token = newToken;
-
                 api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
 
-
-
-                // Retry verification with new token
-                const hostnameRetry = window.location.hostname;
-                const isLocalhostRetry = hostnameRetry.endsWith('localhost') || hostnameRetry === 'localhost';
-                const isMainDomainRetry = hostnameRetry === 'revonex.store' || hostnameRetry.startsWith('www.');
-                
-                let domainSlugRetry = null;
-                if (!isMainDomainRetry && !isLocalhostRetry && hostnameRetry.endsWith('.revonex.store')) {
-                   domainSlugRetry = hostnameRetry.replace('.revonex.store', '');
-                } else if (isLocalhostRetry && hostnameRetry.split('.').length > 1 && hostnameRetry.split('.')[0] !== 'www') {
-                   domainSlugRetry = hostnameRetry.split('.')[0];
-                }
-
-                const pathnamePartsRetry = window.location.pathname.split('/');
-                const pathSlugRetry = pathnamePartsRetry[1] === 'store' ? pathnamePartsRetry[2] : (pathnamePartsRetry[1] || null);
-                
-                const currentSlugRetry = domainSlugRetry || pathSlugRetry;
-                
-                const endpoint = (currentSlugRetry && !['dashboard', 'login', 'register', 'admin', 'api', 'auth', 'signup', 'plans', 'contact', 'cart', 'terms', 'privacy', 'profile', 'create-store', 'orders', 'owner', 'preview', 'store-preview', 'forgot-password', 'reset-password', 'subscription-checkout', 'order', 'refunds-and-cancelletion', 'account-delete', 'disclaimer'].includes(currentSlugRetry)) 
-                                 ? `/api/store-auth/${currentSlugRetry}/me`
-                                 : '/api/auth/me';
-
-                const retryResponse = await api.get(endpoint);
-
+                const retryResponse = await api.get('/api/auth/me');
                 const retryData = retryResponse.data || retryResponse;
-
                 const retryUserData = retryData.user || retryData.data?.customer || retryData.customer || retryData;
-
-
-
                 if (retryUserData?.email) {
-
                   console.log('✅ Re-verification successful:', retryUserData.email);
-
                   setUser(retryUserData);
-
                   storage.setItem('user', JSON.stringify(retryUserData));
-
                   setAuthError(null);
-
                   setLoading(false);
-
                   return;
-
                 }
-
               }
-
             } catch (refreshError) {
-
               console.error('❌ Token refresh failed:', refreshError);
-
             }
-
           }
 
-
-
-          // If we get here, all attempts failed
+          // If we get here, all attempts failed — clear only the relevant token
           console.log('🗑️ Clearing invalid token and user data');
-          storage.removeItem('token');
+          if (isStoreContext) {
+            storage.removeItem(`customer_token_${currentSlug}`);
+            storage.removeItem(`customer_user_${currentSlug}`);
+          } else {
+            storage.removeItem('token');
+          }
           storage.removeItem('user');
           delete window.__auth_token;
           delete window.__auth_user;
 
           setAuthError(
-
             initialError.response?.status === 401 ? 'Session expired. Please login again.' :
-
               initialError.response?.status === 403 ? 'Access denied. Please login again.' :
-
                 'Unable to verify session. Please login again.'
-
           );
-
-
-
           setUser(null);
-
         }
-
       } catch (error) {
-
         console.error('❌ Verification process failed:', error);
-
         setAuthError('Connection error. Please try again.');
-
       } finally {
-
         setLoading(false);
-
       }
-
     };
-
-
-
     verifyWithBackend();
-
   };
-
-
-
   const logout = () => {
-
     console.log('👋 Logging out...');
-
-
-
     // Clear all storage
-
     storage.removeItem('token');
-
     storage.removeItem('user');
-
-
-
     // Clear global variables
-
     if (typeof window !== 'undefined') {
-
       delete window.__auth_token;
-
       delete window.__auth_user;
-
     }
-
-
-
     // Clear API headers
-
     delete api.defaults.headers.common['Authorization'];
-
-
-
     setUser(null);
-
     setAuthError(null);
-
   };
-
-
-
   const updateUser = (updatedUserData) => {
-
     const mergedUser = user ? { ...user, ...updatedUserData } : updatedUserData;
-
     setUser(mergedUser);
-
     storage.setItem('user', JSON.stringify(mergedUser));
-
-
-
     if (typeof window !== 'undefined') {
-
       window.__auth_user = mergedUser;
-
     }
-
   };
-
-
-
   // Simple computed values
-
   const isAdmin = user && (user.role === 'admin' || user.role === 'owner');
-
   const isOwner = user && user.role === 'owner';
-
   const isStoreOwner = user && (user.role === 'store_owner' || user.role === 'owner');
-
   const isAuthenticated = !!user;
-
-
-
   return (
-
     <AuthContext.Provider value={{
-
       user,
-
       loading,
-
       authError,
-
       login,
-
       logout,
-
       checkAuth,
-
       updateUser,
-
       isAdmin,
-
       isOwner,
-
       isStoreOwner,
-
       isAuthenticated,
-
       clearAuthError: () => setAuthError(null)
-
     }}>
-
       {children}
-
     </AuthContext.Provider>
-
   );
-
 };
-
-
-
 export const useAuth = () => {
-
   const context = useContext(AuthContext);
-
   if (!context) {
-
     throw new Error('useAuth must be used within an AuthProvider');
-
   }
-
   return context;
-
 };

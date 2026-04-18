@@ -42,18 +42,9 @@ api.interceptors.request.use(
 
   (config) => {
 
-    const token = localStorage.getItem('token');
-
-    // We should also check if we are making a request for a specific store that might need a customer token
-    // Since we don't have store slug directly in config, we can extract it from localStorage keys or URL if needed.
-    // For now, let's just pass the platform token if it exists on the main auth header:
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    // Attempt to inject store-scoped token if we can determine the store from the URL path
+    // ── Detect store context to resolve the correct token ──
+    let storeSlug = null;
     try {
-      let storeSlug = null;
       const pathParts = window.location.pathname.split('/').filter(Boolean);
       
       if (pathParts.length > 0) {
@@ -75,7 +66,6 @@ api.interceptors.request.use(
       // Check subdomain if path-based slug is not found
       if (!storeSlug) {
         const hostname = window.location.hostname;
-        const mainDomain = 'revonex.com'; // Adjust to your actual domain logic
         if (hostname.includes('.') && !hostname.startsWith('www.') && !hostname.includes('localhost')) {
           const parts = hostname.split('.');
           if (parts.length > 0) storeSlug = parts[0];
@@ -83,15 +73,28 @@ api.interceptors.request.use(
           storeSlug = hostname.split('.')[0];
         }
       }
-
-      if (storeSlug) {
-        const storeToken = localStorage.getItem(`customer_token_${storeSlug}`);
-        if (storeToken) {
-          // Send via custom header to avoid overriding platform token, backend will check this
-          config.headers['x-customer-token'] = storeToken;
-        }
-      }
     } catch (e) { }
+
+    // ── Resolve the best token: prefer store-scoped customer token on store pages ──
+    let bestToken = null;
+
+    if (storeSlug) {
+      const storeToken = localStorage.getItem(`customer_token_${storeSlug}`);
+      if (storeToken) {
+        bestToken = storeToken;
+        // Set as both Authorization and x-customer-token for full compatibility
+        config.headers.Authorization = `Bearer ${storeToken}`;
+        config.headers['x-customer-token'] = storeToken;
+      }
+    }
+
+    // Fallback to the generic platform token
+    if (!bestToken) {
+      const token = localStorage.getItem('token');
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    }
 
 
     // Ensure url doesn't start with a slash if baseURL ends with one (though we stripped it above)
