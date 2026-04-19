@@ -762,13 +762,13 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
       }
 
-      formDataToSend.append('storeId', store._id);
+      formDataToSend.append('storeId', store._id || store.id);
 
 
 
       // Add store field as well
 
-      formDataToSend.append('store', store._id);
+      formDataToSend.append('store', store._id || store.id);
 
 
 
@@ -866,14 +866,20 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
 
-      console.log('📤 Submitting form data...');
+      const resolvedStoreId = store._id || store.id;
+      console.log('📤 Submitting form data...', { storeId: resolvedStoreId, storeName: store.storeName });
 
-
+      if (!resolvedStoreId) {
+        toast.error('Store ID is missing. Please re-select your store.');
+        setUploading(false);
+        clearTimeout(timeoutId);
+        return;
+      }
 
       const response = await api({
         url: productToEdit
-          ? `/api/products/${productToEdit._id}?storeId=${store._id}`
-          : `/api/products/`,
+          ? `/api/products/${productToEdit._id}?storeId=${resolvedStoreId}`
+          : `/api/products/?storeId=${resolvedStoreId}`,
         method: productToEdit ? 'PUT' : 'POST',
         data: formDataToSend
       });
