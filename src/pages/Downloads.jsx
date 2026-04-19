@@ -15,9 +15,7 @@ function CredentialRenderer({ credentials, productId, onReveal, revealedItems, o
     if (!credentials) return null;
 
     const renderItem = (key, value) => {
-        const isSensitive = ['password', 'key', 'license'].includes(key.toLowerCase());
         const itemId = `${productId}-${key}`;
-        const isRevealed = revealedItems[itemId];
         const isCopied = copiedItems[itemId];
 
         return (
@@ -25,17 +23,9 @@ function CredentialRenderer({ credentials, productId, onReveal, revealedItems, o
                 <div className="flex-1 min-w-0 pr-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{key.replace('_', ' ')}</p>
                     <div className="relative">
-                        <p className={`font-mono text-sm font-bold text-gray-900 break-all transition-all duration-300 ${isSensitive && !isRevealed ? 'filter blur-md select-none' : ''}`}>
+                        <p className="font-mono text-sm font-bold text-gray-900 break-all transition-all duration-300">
                             {String(value)}
                         </p>
-                        {isSensitive && !isRevealed && (
-                            <button 
-                                onClick={() => onReveal(itemId)}
-                                className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-white/40 backdrop-blur-[2px] rounded text-[10px] font-black text-blue-600 uppercase tracking-tighter"
-                            >
-                                Tap to Reveal
-                            </button>
-                        )}
                     </div>
                 </div>
                 <button 
@@ -143,9 +133,8 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <h4 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                                                <Shield size={18} className="text-blue-500" /> Secure Access
+                                                <Shield size={18} className="text-blue-500" /> Access Details
                                             </h4>
-                                            <p className="text-[10px] font-bold text-gray-400 italic">Credentials shown once for security</p>
                                         </div>
                                         
                                         <CredentialRenderer 
