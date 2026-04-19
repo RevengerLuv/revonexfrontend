@@ -23,9 +23,10 @@ function CredentialRenderer({ credentials, productId, onReveal, revealedItems, o
                 <div className="flex-1 min-w-0 pr-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{key.replace('_', ' ')}</p>
                     <div className="relative">
-                        <p className="font-mono text-sm font-bold text-gray-900 break-all transition-all duration-300">
-                            {String(value)}
-                        </p>
+                        <div 
+                            className="text-sm text-gray-900 prose prose-sm max-w-none prose-blue"
+                            dangerouslySetInnerHTML={{ __html: String(value) }}
+                        />
                     </div>
                 </div>
                 <button 

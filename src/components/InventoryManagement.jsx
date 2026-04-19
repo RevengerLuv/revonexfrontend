@@ -1162,7 +1162,7 @@ const InventoryManagement = ({ store }) => {
                                     <div className="text-xs font-medium text-gray-300">{key}:</div>
 
                                     <div
-                                      className="text-xs font-mono bg-gray-900/50 px-2 py-1 rounded max-w-[200px] truncate"
+                                      className="text-xs text-gray-300 bg-gray-900/50 px-3 py-2 rounded max-w-sm max-h-32 overflow-y-auto custom-scrollbar prose prose-invert prose-sm"
                                       dangerouslySetInnerHTML={{ __html: value }}
                                     />
 
