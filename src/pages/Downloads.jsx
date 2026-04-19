@@ -103,7 +103,12 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                 <div className="flex gap-2">
                     {item.fileUrl && (
                         <button 
-                            onClick={() => window.open(item.fileUrl, '_blank')}
+                            onClick={() => {
+                                const url = item.fileUrl.startsWith('http') 
+                                    ? item.fileUrl 
+                                    : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.fileUrl.replace('/uploads/', '')}`;
+                                window.open(url, '_blank');
+                            }}
                             className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gray-900 text-white rounded-2xl text-sm font-black hover:bg-black transition-all hover:shadow-lg hover:shadow-gray-950/20 active:scale-95"
                         >
                             <Cloud size={18} /> Download Asset
@@ -136,6 +141,35 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                                                 <Shield size={18} className="text-blue-500" /> Access Details
                                             </h4>
                                         </div>
+
+                                        {/* Display specific inventory photo and color if present */}
+                                        {(item.photoUrl || item.color) && (
+                                            <div className="flex flex-wrap gap-4 items-center bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                                {item.photoUrl && (
+                                                    <div className="flex items-center gap-3">
+                                                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Logo / Image</span>
+                                                        <div className="w-16 h-16 rounded-xl overflow-hidden border border-gray-200">
+                                                            <img 
+                                                                src={item.photoUrl.startsWith('http') ? item.photoUrl : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.photoUrl.replace('/uploads/', '')}`} 
+                                                                alt="Inventory asset" 
+                                                                className="w-full h-full object-cover" 
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                
+                                                {item.color && (
+                                                    <div className="flex items-center gap-3 ml-2">
+                                                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Color</span>
+                                                        <div 
+                                                            className="w-10 h-10 rounded-full shadow-sm border-4 border-white ring-1 ring-gray-200" 
+                                                            style={{ backgroundColor: item.color }} 
+                                                            title={item.color}
+                                                        ></div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
                                         
                                         <CredentialRenderer 
                                             credentials={item.credentials} 
