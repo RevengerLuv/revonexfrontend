@@ -1226,39 +1226,26 @@ const InventoryManagement = ({ store }) => {
                           </td>
 
                           <td className="px-6 py-4">
-
                             <div className="flex flex-col gap-2">
-
                               <span className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-2 w-fit ${getStatusColor(item.status)}`}>
-
                                 {getStatusIcon(item.status)}
-
                                 {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-
                               </span>
-
-                              {item.status === 'sold' && item.soldAt && (
-
+                              {item.soldAt && (
                                 <div className="text-xs text-gray-400">
-
                                   Sold: {new Date(item.soldAt).toLocaleDateString()}
-
                                 </div>
-
                               )}
-
-                              {item.status === 'reserved' && item.reservedAt && (
-
-                                <div className="text-xs text-yellow-400">
-
-                                  Reserved: {new Date(item.reservedAt).toLocaleDateString()}
-
+                              {item.color && (
+                                <div className="flex items-center gap-2">
+                                  <div 
+                                    className="w-4 h-4 rounded-full border border-gray-600" 
+                                    style={{ backgroundColor: item.color }}
+                                  />
+                                  <span className="text-xs text-gray-400">{item.color}</span>
                                 </div>
-
                               )}
-
                             </div>
-
                           </td>
 
                           <td className="px-6 py-4">
