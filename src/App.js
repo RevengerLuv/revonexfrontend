@@ -32,6 +32,11 @@ const Cart = lazy(() => import('./pages/Cart'));
 
 const AboutUs = lazy(() => import('./pages/AboutUs'));
 const Blog = lazy(() => import('./pages/Blog'));
+const Blog1 = lazy(() => import('./pages/blogs/Blog1'));
+const Blog2 = lazy(() => import('./pages/blogs/Blog2'));
+const Blog3 = lazy(() => import('./pages/blogs/Blog3'));
+const Blog4 = lazy(() => import('./pages/blogs/Blog4'));
+const Blog5 = lazy(() => import('./pages/blogs/Blog5'));
 const FAQ = lazy(() => import('./pages/FAQ'));
 
 const Admin = lazy(() => import('./pages/Admin'));
@@ -943,6 +948,12 @@ const App = () => {
                           <Blog />
                         </>
                       } />
+
+                      <Route path="/blog/how-to-build-store" element={<><Navigation /><Blog1 /></>} />
+                      <Route path="/blog/best-ecommerce-digital-products" element={<><Navigation /><Blog2 /></>} />
+                      <Route path="/blog/website-builder-features" element={<><Navigation /><Blog3 /></>} />
+                      <Route path="/blog/custom-domain-name-sales" element={<><Navigation /><Blog4 /></>} />
+                      <Route path="/blog/payment-gateways-guide" element={<><Navigation /><Blog5 /></>} />
 
                       <Route path="/faq" element={
                         <>
