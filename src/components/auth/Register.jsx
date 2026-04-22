@@ -8,7 +8,7 @@ import { toast } from 'react-hot-toast';
 
 import api from '../../services/api';
 
-
+import { useAuth } from '../../contexts/AuthContext';
 
 import { motion } from 'framer-motion';
 
@@ -34,6 +34,7 @@ const Register = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const { checkAuth } = useAuth();
 
 
 
@@ -124,6 +125,11 @@ const Register = () => {
 
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(user));
+      window.__auth_token = token;
+      window.__auth_user = user;
+
+      // Update auth context state to reflect the new login
+      checkAuth();
 
       toast.success('Registration successful! Welcome to Revonex! 🎉', {
         style: { background: '#10b981', color: '#ffffff' },
