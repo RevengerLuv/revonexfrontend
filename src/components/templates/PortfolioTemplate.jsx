@@ -1627,7 +1627,7 @@ const PortfolioTemplate = ({
 
                       icon: <Shield className="w-10 h-10" />,
 
-                      title: 'Enterprise Security',
+                      title: 'Empire Security',
 
                       description: 'Military-grade encryption and secure downloads',
 

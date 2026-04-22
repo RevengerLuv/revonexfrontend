@@ -76,11 +76,11 @@ const SubscriptionCheckout = () => {
 
       name: 'Starter',
 
-      basePrice: 149,
+      basePrice: 249,
 
       features: [
 
-        'Add Up to 30 products',
+        'Add Up to 50 products',
 
         'Run 15 Fully-Managed Stores',
 
@@ -118,15 +118,15 @@ const SubscriptionCheckout = () => {
 
       name: 'Pro',
 
-      basePrice: 349,
+      basePrice: 549,
 
       features: [
 
-        'Add Upto 30 products',
+        'Add Upto 80 products',
 
         'Manage up to 15 stores',
 
-        'Custom domain',
+        'Integrated DDoS Protection',
 
         '0% Transaction Fee',
 
@@ -154,21 +154,21 @@ const SubscriptionCheckout = () => {
 
     },
 
-    enterprise: {
+    empire: {
 
-      name: 'Enterprise',
+      name: 'Empire',
 
-      basePrice: 799,
+      basePrice: 1499,
 
       features: [
 
         'Everything in Pro +',
 
-        'Add Up to 80 Products',
+        'Add Up to 200 Products',
 
         'Manage up to 50 stores',
 
-        'Custom domain',
+        'Integrated DDoS Protection',
 
         '0% Transaction Fee',
 
@@ -286,7 +286,7 @@ const SubscriptionCheckout = () => {
 
       billingCycle: billing,
 
-      price: planId === 'enterprise' ? 'Custom' : priceCalc.totalPrice,
+      price: planId === 'empire' ? 'Custom' : priceCalc.totalPrice,
 
       basePrice: selectedPlan.basePrice
 
@@ -1146,7 +1146,7 @@ const SubscriptionCheckout = () => {
 
               {/* Validity Selector */}
 
-              {plan.id !== 'enterprise' && <ValiditySelector />}
+              {plan.id !== 'empire' && <ValiditySelector />}
 
 
 
@@ -1198,7 +1198,7 @@ const SubscriptionCheckout = () => {
 
                   </div>
 
-                  {plan.id !== 'enterprise' && (
+                  {plan.id !== 'empire' && (
 
                     <>
 

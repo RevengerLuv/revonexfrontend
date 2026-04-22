@@ -83,7 +83,7 @@ const Plans = () => {
 
         { text: 'Community support', icon: <FiServer />, included: true },
 
-        { text: 'Larger file upload: 15B', icon: <FiDatabase />, included: true },
+        { text: 'Larger file upload: 15MB', icon: <FiDatabase />, included: true },
 
         { text: '0% Transaction Fee', icon: <FiCreditCard />, included: true },
 
@@ -115,11 +115,11 @@ const Plans = () => {
 
       subtitle: 'For growing businesses',
 
-      price: '₹149',
+      price: '₹249',
 
-      monthlyPrice: 149,
+      monthlyPrice: 249,
 
-      yearlyPrice: 149 * 12 * 0.75, // 25% discount
+      yearlyPrice: 249 * 12 * 0.75, // 25% discount
 
       period: '/month',
 
@@ -135,7 +135,7 @@ const Plans = () => {
 
         { text: 'Billed monthly', icon: <FiClock />, included: true },
 
-        { text: 'Up to 30 products', icon: <FiDatabase />, included: true },
+        { text: 'Up to 50 products', icon: <FiDatabase />, included: true },
 
         { text: 'Run 15 Fully-Managed Stores', icon: <FiBarChart2 />, included: true },
 
@@ -177,11 +177,11 @@ const Plans = () => {
 
       subtitle: 'Scale your business',
 
-      price: '₹349',
+      price: '₹549',
 
-      monthlyPrice: 349,
+      monthlyPrice: 549,
 
-      yearlyPrice: 349 * 12 * 0.75, // 25% discount
+      yearlyPrice: 549 * 12 * 0.75, // 25% discount
 
       period: '/month',
 
@@ -197,13 +197,13 @@ const Plans = () => {
 
         { text: 'Billed monthly', icon: <FiClock />, included: true },
 
-        { text: 'Unlock 50 Premium Products', icon: <FiDatabase />, included: true },
+        { text: 'Unlock 80 Premium Products', icon: <FiDatabase />, included: true },
 
         { text: 'Manage up to 30 stores', icon: <FiBarChart2 />, included: true },
 
         { text: 'Larger file upload: 60MB', icon: <FiDatabase />, included: true },
 
-        { text: 'Custom Domain', icon: <FiHelpCircle />, included: true },
+        { text: 'Integrated DDoS Protection', icon: <FiHelpCircle />, included: true },
 
         { text: 'Advanced Analytics Dashboard', icon: <FiServer />, included: true },
 
@@ -213,7 +213,7 @@ const Plans = () => {
 
         { text: 'Priority support (24/7)', icon: <FiMail />, included: true },
 
-        { text: 'Custom Domain integrations', icon: <FiCpu />, included: true },
+        { text: 'Custom integrations', icon: <FiCpu />, included: true },
 
       ],
 
@@ -229,23 +229,23 @@ const Plans = () => {
 
     {
 
-      id: 'enterprise',
+      id: 'empire',
 
-      title: 'Enterprise',
+      title: 'Empire',
 
       subtitle: 'Advanced features for teams',
 
-      price: '₹799',
+      price: '₹1,499',
 
-      monthlyPrice: 799,
+      monthlyPrice: 1499,
 
-      yearlyPrice: 799 * 12 * 0.70, // 30% discount
+      yearlyPrice: 1499 * 12 * 0.70, // 30% discount
 
       period: '/month',
 
       yearlyPeriod: '/year',
 
-      cta: 'Buy Enterprise', // Changed from 'Contact Sales'
+      cta: 'Buy Empire', // Changed from 'Contact Sales'
 
       ctaStyle: 'gradient', // Changed from 'outline'
 
@@ -255,15 +255,15 @@ const Plans = () => {
 
         { text: 'Billed monthly', icon: <FiClock />, included: true },
 
-        { text: 'Unlock 80 Premium Products', icon: <FiDatabase />, included: true },
+        { text: 'Unlock 200 Premium Products', icon: <FiDatabase />, included: true },
 
-        { text: 'Enterprise analytics dashboard', icon: <FiBarChart2 />, included: true },
+        { text: 'Empire analytics dashboard', icon: <FiBarChart2 />, included: true },
 
         { text: 'Manage up to 50 stores', icon: <FiUsers />, included: true },
 
         { text: 'Larger file upload: 200MB', icon: <FiDatabase />, included: true },
 
-        { text: 'Custom Domain', icon: <FiServer />, included: true },
+        { text: 'Integrated DDoS Protection', icon: <FiServer />, included: true },
 
         { text: '0% Transaction Fee', icon: <FiGlobeIcon />, included: true },
 
@@ -313,7 +313,7 @@ const Plans = () => {
 
       features: [
 
-        { text: 'Everything in Enterprise +', icon: <FiCheck />, included: true },
+        { text: 'Everything in Empire +', icon: <FiCheck />, included: true },
 
         { text: 'Unlimited storage & bandwidth', icon: <FiServer />, included: true },
 
@@ -323,7 +323,7 @@ const Plans = () => {
 
         { text: 'Custom SLA agreements', icon: <FiShield />, included: true },
 
-        { text: 'Enterprise-grade security', icon: <FiLock />, included: true },
+        { text: 'Empire-grade security', icon: <FiLock />, included: true },
 
         { text: 'On-premise deployment', icon: <FiDatabase />, included: true },
 
@@ -333,7 +333,7 @@ const Plans = () => {
 
       gradient: 'from-gray-50 to-gray-100',
 
-      badge: 'ENTERPRISE',
+      badge: 'EMPIRE',
 
       savings: 'Volume discounts available'
 
@@ -371,7 +371,7 @@ const Plans = () => {
 
       text: '99.9% uptime',
 
-      description: 'Enterprise reliability'
+      description: 'Empire reliability'
 
     }
 
@@ -380,7 +380,7 @@ const Plans = () => {
   const handlePlanSelect = (planId) => {
     if (planId === 'free') {
       navigate('/dashboard');
-    } else if (planId === 'custom') { // Changed from 'enterprise' to 'custom'
+    } else if (planId === 'custom') { // Changed from 'empire' to 'custom'
       navigate('/contact');
     } else {
       // Get plan details
@@ -680,9 +680,9 @@ const Plans = () => {
 
 
 
-              {/* Premium Badge for Enterprise */}
+              {/* Premium Badge for Empire */}
 
-              {plan.id === 'enterprise' && (
+              {plan.id === 'empire' && (
 
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
 
@@ -704,7 +704,7 @@ const Plans = () => {
 
                 ? 'border-purple-500 shadow-xl'
 
-                : plan.id === 'enterprise'
+                : plan.id === 'empire'
 
                   ? 'border-amber-500 shadow-xl'
 
@@ -716,13 +716,13 @@ const Plans = () => {
 
                 <div className={`p-8 ${plan.popular ? 'bg-gradient-to-br from-purple-50 to-pink-50' :
 
-                  plan.id === 'enterprise' ? 'bg-gradient-to-br from-amber-50 to-orange-50' :
+                  plan.id === 'empire' ? 'bg-gradient-to-br from-amber-50 to-orange-50' :
 
                     'bg-white'
 
                   }`}>
 
-                  {plan.badge && !plan.popular && plan.id !== 'enterprise' && (
+                  {plan.badge && !plan.popular && plan.id !== 'empire' && (
 
                     <span className="inline-block px-3 py-1 mb-4 text-xs font-semibold bg-blue-100 text-blue-700 rounded-full">
 
@@ -830,7 +830,7 @@ const Plans = () => {
 
                     className={`group w-full py-4 px-6 rounded-xl font-semibold mb-6 transition-all duration-300 transform ${plan.ctaStyle === 'gradient'
 
-                      ? plan.id === 'enterprise'
+                      ? plan.id === 'empire'
 
                         ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 hover:shadow-lg hover:scale-[1.02]'
 
@@ -972,7 +972,7 @@ const Plans = () => {
 
                       <span>Custom solution for your business</span>
 
-                    ) : plan.id === 'enterprise' ? (
+                    ) : plan.id === 'empire' ? (
 
                       <span>Advanced features for teams</span>
 
@@ -1110,15 +1110,15 @@ const Plans = () => {
 
               {
 
-                q: 'What\'s the difference between Enterprise and Custom plans?',
+                q: 'What\'s the difference between Empire and Custom plans?',
 
-                a: 'Enterprise (₹799) includes advanced team features. Custom is for large businesses needing personalized solutions.'
+                a: 'Empire (₹799) includes advanced team features. Custom is for large businesses needing personalized solutions.'
 
               },
 
               {
 
-                q: 'Can I upgrade from Enterprise to Custom later?',
+                q: 'Can I upgrade from Empire to Custom later?',
 
                 a: 'Yes, you can upgrade to a Custom plan anytime. Contact our sales team for custom pricing.'
 
@@ -1196,7 +1196,7 @@ const Plans = () => {
 
               <button
 
-                onClick={() => handlePlanSelect('enterprise')}
+                onClick={() => handlePlanSelect('empire')}
 
                 className="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold rounded-lg hover:from-amber-600 hover:to-orange-700 transition-colors duration-300 flex items-center justify-center gap-2"
 
@@ -1204,7 +1204,7 @@ const Plans = () => {
 
                 <FiAward />
 
-                Buy Enterprise
+                Buy Empire
 
               </button>
 

@@ -1144,7 +1144,7 @@ const VIPCardsPage = () => {
 
                                     To maintain your elite VIP access and unfreeze this artifact,
 
-                                    a valid <span className="text-purple-400 font-bold">Pro or Enterprise</span> subscription is required.
+                                    a valid <span className="text-purple-400 font-bold">Pro or Empire</span> subscription is required.
 
                                 </p>
 

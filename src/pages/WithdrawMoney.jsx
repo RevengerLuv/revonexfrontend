@@ -112,9 +112,9 @@ const WithdrawMoney = ({ store, stats, onWithdrawSuccess }) => {
   const calculateWithdrawal = (amount) => {
     const requestedAmount = parseFloat(amount) || 0;
 
-    // Standard 20% service fee (unless Pro/Enterprise)
+    // Standard 20% service fee (unless Pro/Empire)
     let feeRate = 20;
-    if (userPlan === 'pro' || userPlan === 'enterprise') {
+    if (userPlan === 'pro' || userPlan === 'empire') {
       feeRate = 0;
     }
 

@@ -740,7 +740,7 @@ const CreateVIPCardModal = ({ onClose, onCardCreated }) => {
 
                                                         {cardLimits.subscription === 'free'
 
-                                                            ? 'VIP Cards require Pro or Enterprise subscription'
+                                                            ? 'VIP Cards require Pro or Empire subscription'
 
                                                             : `You've reached your limit of ${cardLimits.maxCards} cards`
 
@@ -758,7 +758,7 @@ const CreateVIPCardModal = ({ onClose, onCardCreated }) => {
 
 
 
-                                    {/* Card Limit Info for Pro/Enterprise */}
+                                    {/* Card Limit Info for Pro/Empire */}
 
                                     {!isInputDisabled && cardLimits.maxCards > 0 && (
 

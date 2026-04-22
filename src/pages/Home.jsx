@@ -304,7 +304,7 @@ const Home = () => {
 
         'Dedicated Support',
 
-        'Enterprise Features'
+        'Empire Features'
 
       ],
 

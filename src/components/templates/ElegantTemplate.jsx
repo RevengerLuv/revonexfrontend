@@ -2715,7 +2715,7 @@ const ElegantTheme = ({
 
                         title: 'Secure & Trusted',
 
-                        description: 'Enterprise-grade security and encryption',
+                        description: 'Empire-grade security and encryption',
 
                         gradient: 'from-emerald-500 to-green-500'
 

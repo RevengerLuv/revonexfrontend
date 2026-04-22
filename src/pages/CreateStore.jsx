@@ -891,7 +891,7 @@ const CreateStore = () => {
 
             pro: 50,
 
-            enterprise: 100
+            empire: 100
 
           };
 

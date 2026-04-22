@@ -118,7 +118,7 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
     { id: 'pro', name: 'Pro', price: 349, features: ['Advanced Store', 'Unlimited Products', 'Priority Support'] },
 
-    { id: 'enterprise', name: 'Enterprise', price: 999, features: ['Multi-Store', 'Custom Domain', '24/7 Support'] }
+    { id: 'empire', name: 'Empire', price: 999, features: ['Multi-Store', 'Custom Domain', '24/7 Support'] }
 
   ]);
 
@@ -840,7 +840,7 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
         { id: 'pro', name: 'Pro', price: 349 },
 
-        { id: 'enterprise', name: 'Enterprise', price: 999 }
+        { id: 'empire', name: 'Empire', price: 999 }
 
       ];
 
@@ -1640,7 +1640,7 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
       { id: 'pro', name: 'Pro', price: 349, color: 'purple' },
 
-      { id: 'enterprise', name: 'Enterprise', price: 999, color: 'green' }
+      { id: 'empire', name: 'Empire', price: 999, color: 'green' }
 
     ];
 

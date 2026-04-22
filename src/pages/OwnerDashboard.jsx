@@ -3641,7 +3641,7 @@ const PremiumUsersManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
       case 'pro': return 'bg-purple-100 text-purple-700 border-purple-200';
 
-      case 'enterprise': return 'bg-green-100 text-green-700 border-green-200';
+      case 'empire': return 'bg-green-100 text-green-700 border-green-200';
 
       default: return 'bg-gray-100 text-gray-700 border-gray-200';
 
@@ -3659,7 +3659,7 @@ const PremiumUsersManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
       case 'pro': return '𖤐';
 
-      case 'enterprise': return '👑';
+      case 'empire': return '👑';
 
       default: return '👤';
 
@@ -3805,11 +3805,11 @@ const PremiumUsersManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
               <div>
 
-                <p className="text-sm text-emerald-700 font-medium">Enterprise Users</p>
+                <p className="text-sm text-emerald-700 font-medium">Empire Users</p>
 
                 <p className="text-2xl font-bold text-emerald-800">
 
-                  {summary.byPlan.find(p => p._id === 'enterprise')?.count || 0}
+                  {summary.byPlan.find(p => p._id === 'empire')?.count || 0}
 
                 </p>
 
@@ -3857,7 +3857,7 @@ const PremiumUsersManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
               <option value="pro">Pro</option>
 
-              <option value="enterprise">Enterprise</option>
+              <option value="empire">Empire</option>
 
             </select>
 

@@ -30,6 +30,10 @@ const Plans = lazy(() => import('./pages/Plans'));
 
 const Cart = lazy(() => import('./pages/Cart'));
 
+const AboutUs = lazy(() => import('./pages/AboutUs'));
+const Blog = lazy(() => import('./pages/Blog'));
+const FAQ = lazy(() => import('./pages/FAQ'));
+
 const Admin = lazy(() => import('./pages/Admin'));
 
 const StoreFrontend = lazy(() => import('./components/store/StoreFrontend'));
@@ -926,6 +930,27 @@ const App = () => {
 
                       } />
 
+                      <Route path="/about-us" element={
+                        <>
+                          <Navigation />
+                          <AboutUs />
+                        </>
+                      } />
+
+                      <Route path="/blog" element={
+                        <>
+                          <Navigation />
+                          <Blog />
+                        </>
+                      } />
+
+                      <Route path="/faq" element={
+                        <>
+                          <Navigation />
+                          <FAQ />
+                        </>
+                      } />
+
 
 
                       <Route path="/cart" element={
@@ -1266,6 +1291,10 @@ const App = () => {
                           <li><Link to="/" className="text-gray-300 hover:text-white">Home</Link></li>
 
                           <li><Link to="/plans" className="text-gray-300 hover:text-white">Pricing</Link></li>
+
+                          <li><Link to="/about-us" className="text-gray-300 hover:text-white">About Us</Link></li>
+                          <li><Link to="/blog" className="text-gray-300 hover:text-white">Blog</Link></li>
+                          <li><Link to="/faq" className="text-gray-300 hover:text-white">FAQs</Link></li>
 
                           <li><Link to="/contact" className="text-gray-300 hover:text-white">Contact</Link></li>
 

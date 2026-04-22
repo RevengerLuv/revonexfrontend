@@ -1322,7 +1322,7 @@ const ProfileManagement = () => {
 
         'pro': { name: 'Pro', price: 349, basePrice: 349 },
 
-        'enterprise': { name: 'Enterprise', price: 999, basePrice: 999 }
+        'empire': { name: 'Empire', price: 999, basePrice: 999 }
 
       };
 
