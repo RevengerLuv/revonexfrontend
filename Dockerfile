@@ -34,7 +34,7 @@ EXPOSE 5000
 
 # Health check (optional but recommended for Render)
 # HEALTHCHECK --interval=30s --timeout=3s \
-#   CMD wget --quiet --tries=1 --spider http://localhost:3000/health || exit 1
+#   CMD wget --quiet --tries=1 --spider https://revonex.store/health || exit 1
 
 # Start the application
 CMD ["npm", "start"]

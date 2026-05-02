@@ -140,7 +140,7 @@ const PageManager = ({ store }) => {
                                         <td className="px-6 py-4 flex items-center justify-end gap-3" onClick={e => e.stopPropagation()}>
                                             {page.isPublished && (
                                                 <a
-                                                    href={`http://localhost:3000/${store.storeSlug}/pages/${page.slug}`}
+                                                    href={`https://revonex.store/${store.storeSlug}/pages/${page.slug}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="text-gray-400 hover:text-white transition-colors p-1"

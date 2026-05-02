@@ -192,7 +192,7 @@ const PageEditor = ({ store, pageId, onClose }) => {
                                         {formData.title || 'Page Title'} - {store?.storeName || 'My Store'}
                                     </div>
                                     <div className="text-sm text-[#006621] dark:text-[#81c995] truncate">
-                                        http://localhost:3000/{store?.storeSlug}/pages/{generateHandle(formData.title)}
+                                        https://revonex.store/{store?.storeSlug}/pages/{generateHandle(formData.title)}
                                     </div>
                                     <div className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
                                         {formData.content ? formData.content.replace(/<[^>]+>/g, '').substring(0, 160) : 'Add a description to see how this page might appear in a search engine listing.'}
@@ -216,7 +216,7 @@ const PageEditor = ({ store, pageId, onClose }) => {
                                         <label className="block text-sm font-medium text-gray-300 mb-1">URL and handle</label>
                                         <div className="flex items-center">
                                             <span className="px-3 py-2 bg-gray-800 border border-r-0 border-gray-700 rounded-l-lg text-gray-400 text-sm whitespace-nowrap overflow-hidden text-ellipsis max-w-xs">
-                                                http://localhost:3000/{store?.storeSlug}/pages/
+                                                https://revonex.store/{store?.storeSlug}/pages/
                                             </span>
                                             <input type="text" value={generateHandle(formData.title)} readOnly className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-r-lg text-gray-300 opacity-70" />
                                         </div>
