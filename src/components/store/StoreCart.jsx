@@ -193,6 +193,9 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
     /* ── placing order ── */
     const [placing, setPlacing] = useState(false);
 
+    /* ── pricing rules discounts ── */
+    const [pricingDiscounts, setPricingDiscounts] = useState({});
+
     /* ── announcement banner dismissed ── */
     const bannerKey = `banner_dismissed_${effectiveStoreId || storeSlug}`;
     const [bannerDismissed, setBannerDismissed] = useState(() => {
@@ -203,7 +206,11 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
     const hasPhysical = cart.some(i => i.productType === 'PHYSICAL' || !i.productType);
 
     /* ── financials ── */
-    const subtotal = cartTotal;
+    const subtotal = cart.reduce((sum, item) => {
+        const pd = pricingDiscounts[item.productId || item.id || item._id];
+        const effectivePrice = pd ? pd.finalPrice : item.price;
+        return sum + effectivePrice * item.quantity;
+    }, 0);
     const taxAmt = (subtotal * settings.taxPercentage) / 100;
     const shippingFee = (!hasPhysical || subtotal >= settings.freeThreshold) ? 0 : settings.baseFee;
     const total = (Number(subtotal) || 0) + (Number(taxAmt) || 0) + (Number(shippingFee) || 0) - (Number(discount.amount) || 0);
@@ -246,6 +253,24 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
             setRecs(all.filter(p => !cartIds.has(p._id)).slice(0, 4));
         }).catch(() => { });
     }, [storeSlug]);
+
+    /* ── fetch pricing rule discounts ── */
+    useEffect(() => {
+        if (!effectiveStoreId || cart.length === 0) return;
+        if (!store?.installedPlugins?.includes('advanced-pricing')) return;
+        apiService.post('/api/plugins/advanced-pricing/calculate', {
+            storeId: effectiveStoreId,
+            items: cart.map(i => ({ productId: i.productId || i.id || i._id, quantity: i.quantity, price: i.price }))
+        }).then(r => {
+            if (r.data?.success) {
+                const map = {};
+                (r.data.data?.prices || []).forEach(p => {
+                    if (p.hasDiscount) map[p.productId] = p;
+                });
+                setPricingDiscounts(map);
+            }
+        }).catch(() => {});
+    }, [effectiveStoreId, cart, store?.installedPlugins]);
 
     /* ── set default payment ── */
     useEffect(() => {

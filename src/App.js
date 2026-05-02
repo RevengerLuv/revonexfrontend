@@ -51,6 +51,8 @@ const OrderCancelPage = lazy(() => import('./pages/OrderCancelPage'));
 
 const OrderConfirmationPage = lazy(() => import('./pages/OrderConfirmationPage'));
 
+const TemplatePreviewPage = lazy(() => import('./components/preview/TemplatePreviewPage'));
+
 const OwnerDashboard = lazy(() => import('./pages/OwnerDashboard'));
 
 const InventoryPage = lazy(() => import('./pages/InventoryPage'));
@@ -60,6 +62,7 @@ const EnhancedOrdersDashboard = lazy(() => import('./components/dashboard/Enhanc
 const SubscriptionCheckout = lazy(() => import('./components/SubscriptionCheckout'));
 
 const CustomDomainPage = lazy(() => import('./components/CustomDomainPage'));
+const ConnectDomainPage = lazy(() => import('./components/dashboard/ConnectDomainPage'));
 
 const AddProduct = lazy(() => import('./components/AddProduct'));
 
@@ -90,6 +93,9 @@ const HireStaff = lazy(() => import('./components/dashboard/marketplace/HireStaf
 const MyRequests = lazy(() => import('./components/dashboard/marketplace/MyRequests'));
 const NotificationsTab = lazy(() => import('./components/dashboard/NotificationsTab'));
 const StoreBuilder = lazy(() => import('./components/builder/StoreBuilder'));
+const AdvancedPricingPlugin = lazy(() => import('./components/dashboard/plugins/AdvancedPricingPlugin'));
+const CodeEditorPlugin = lazy(() => import('./components/dashboard/plugins/CodeEditorPlugin'));
+const AICustomizePlugin = lazy(() => import('./components/dashboard/plugins/AICustomizePlugin'));
 
 const Login = lazy(() => import('./components/auth/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -140,6 +146,11 @@ const SYSTEM_SUBDOMAINS = [
 const CustomDomainPageWrapper = () => {
   const { selectedStore } = useOutletContext();
   return <CustomDomainPage store={selectedStore} />;
+};
+
+const ConnectDomainPageWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <ConnectDomainPage store={selectedStore} />;
 };
 
 const AdsManagerPageWrapper = () => {
@@ -310,6 +321,21 @@ const StoreBuilderWrapper = () => {
   return <StoreBuilder user={user} store={selectedStore} onExit={() => setActiveTab('dashboard')} />;
 };
 
+const AdvancedPricingPluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <AdvancedPricingPlugin store={selectedStore} />;
+};
+
+const CodeEditorPluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <CodeEditorPlugin store={selectedStore} />;
+};
+
+const AICustomizePluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <AICustomizePlugin store={selectedStore} />;
+};
+
 const useStoreDetection = () => {
 
   const [storeData, setStoreData] = useState(null);
@@ -320,7 +346,7 @@ const useStoreDetection = () => {
 
   useEffect(() => {
 
-    const detectStore = () => {
+    const detectStore = async () => {
 
       const hostname = window.location.hostname;
 
@@ -379,10 +405,32 @@ const useStoreDetection = () => {
 
 
       // Check for Render/Other: store-name.onrender.com logic if needed
-
       // Currently assuming render is mainly for backend or main dev site
 
-      // If the user uses a custom domain, handling might differ.
+      // Check for Custom Domain
+      else if (hostname !== MAIN_DOMAIN && !hostname.endsWith(`.${MAIN_DOMAIN}`) && hostname !== 'localhost' && !hostname.endsWith('onrender.com')) {
+        try {
+          const cleanHostname = hostname.toLowerCase().replace(/^www\./, '');
+          const res = await fetch(`/api/public/stores/domain/${cleanHostname}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && data.storeSlug) {
+              isSubdomain = true;
+              storeSlug = data.storeSlug;
+            } else {
+              window.location.href = `https://${MAIN_DOMAIN}`;
+              return;
+            }
+          } else {
+            window.location.href = `https://${MAIN_DOMAIN}`;
+            return;
+          }
+        } catch (e) {
+          console.error("Failed to resolve custom domain", e);
+          window.location.href = `https://${MAIN_DOMAIN}`;
+          return;
+        }
+      }
 
 
 
@@ -1084,6 +1132,11 @@ const App = () => {
 
 
 
+                      {/* Template Preview Route for Live Editor (iframe target) */}
+                      <Route path="/template-preview/:storeId" element={
+                        <TemplatePreviewPage />
+                      } />
+
                       {/* Store Preview Route for Builder */}
                       <Route path="/preview/:slug" element={
                         <CartProvider>
@@ -1105,6 +1158,7 @@ const App = () => {
                       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
                         <Route index element={null} />
                         <Route path="store/domain-settings" element={<CustomDomainPageWrapper />} />
+                        <Route path="store/connect-domain" element={<ConnectDomainPageWrapper />} />
                         <Route path="ads/create" element={<AdsManagerPageWrapper />} />
                         <Route path="ads" element={<MyAdsPageWrapper />} />
                         <Route path="ads/:id" element={<CampaignDetailPageWrapper />} />
@@ -1137,6 +1191,9 @@ const App = () => {
                         <Route path="requests" element={<MyRequestsWrapper />} />
                         <Route path="notifications" element={<NotificationsTabWrapper />} />
                         <Route path="builder" element={<StoreBuilderWrapper />} />
+                        <Route path="advanced-pricing" element={<AdvancedPricingPluginWrapper />} />
+                        <Route path="code-editor" element={<CodeEditorPluginWrapper />} />
+                        <Route path="ai-customize" element={<AICustomizePluginWrapper />} />
                         <Route path="*" element={null} />
                       </Route>
 

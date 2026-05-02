@@ -1,0 +1,589 @@
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import * as LucideIcons from 'lucide-react';
+import apiService from '../../services/api';
+
+// ── localStorage Cache Management ──
+const CACHE_PREFIX = 'templateCode_';
+const MAX_CACHED_STORES = 5;
+const MAX_CACHE_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
+
+function getCacheKey(storeId, version) {
+  return `${CACHE_PREFIX}${storeId}_v${version}`;
+}
+
+function getTemplateCacheEntries() {
+  const entries = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(CACHE_PREFIX)) {
+      try {
+        const value = localStorage.getItem(key);
+        entries.push({
+          key,
+          size: value ? value.length * 2 : 0, // JS strings are UTF-16, ~2 bytes per char
+          lastAccessed: JSON.parse(value)?.lastAccessed || 0
+        });
+      } catch (e) {
+        entries.push({ key, size: 0, lastAccessed: 0 });
+      }
+    }
+  }
+  return entries;
+}
+
+function evictOldCacheEntries(currentStoreId) {
+  try {
+    const entries = getTemplateCacheEntries();
+
+    // Sort by lastAccessed, oldest first
+    entries.sort((a, b) => a.lastAccessed - b.lastAccessed);
+
+    // Remove entries if over MAX_CACHED_STORES
+    while (entries.length > MAX_CACHED_STORES) {
+      const oldest = entries.shift();
+      if (oldest) {
+        localStorage.removeItem(oldest.key);
+      }
+    }
+
+    // Check total size and evict if over limit
+    let totalSize = entries.reduce((sum, e) => sum + e.size, 0);
+    while (totalSize > MAX_CACHE_SIZE_BYTES && entries.length > 1) {
+      const oldest = entries.shift();
+      if (oldest) {
+        localStorage.removeItem(oldest.key);
+        totalSize -= oldest.size;
+      }
+    }
+  } catch (e) {
+    console.warn('[DynamicRenderer] Cache eviction error:', e);
+  }
+}
+
+function getCachedTemplate(storeId, version) {
+  try {
+    const key = getCacheKey(storeId, version);
+    const cached = localStorage.getItem(key);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      // Update last accessed time
+      parsed.lastAccessed = Date.now();
+      localStorage.setItem(key, JSON.stringify(parsed));
+      return parsed.code;
+    }
+  } catch (e) {
+    console.warn('[DynamicRenderer] Cache read error:', e);
+  }
+  return null;
+}
+
+function setCachedTemplate(storeId, version, code) {
+  try {
+    // Clear old versions for this store
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(`${CACHE_PREFIX}${storeId}_`) && key !== getCacheKey(storeId, version)) {
+        localStorage.removeItem(key);
+      }
+    }
+
+    // Evict other stores if needed
+    evictOldCacheEntries(storeId);
+
+    // Save new cache entry
+    const key = getCacheKey(storeId, version);
+    const entry = JSON.stringify({
+      code,
+      lastAccessed: Date.now(),
+      version
+    });
+    localStorage.setItem(key, entry);
+  } catch (e) {
+    console.warn('[DynamicRenderer] Cache write error:', e);
+  }
+}
+
+// ── In-memory compilation cache ──
+const compilationCache = new Map();
+
+// ── Lazy-loaded real modules for mock require ──
+// These are loaded once and cached. Using require() so they resolve through webpack.
+let _realModules = null;
+function getRealModules() {
+  if (_realModules) return _realModules;
+  try {
+    _realModules = {
+      toast: require('react-hot-toast').toast,
+      toastModule: require('react-hot-toast'),
+      imageHelpers: require('../../utils/imageHelpers'),
+      apiService: require('../../services/api'),
+      orderWindowUtils: require('../../utils/orderWindowUtils'),
+    };
+  } catch (e) {
+    console.warn('[DynamicRenderer] Failed to load some real modules:', e);
+    _realModules = {
+      toast: () => {},
+      toastModule: { toast: () => {}, Toaster: () => null },
+      imageHelpers: { getImageUrl: (url) => url, getProductImages: () => [] },
+      apiService: { default: { get: () => Promise.resolve({ data: {} }), post: () => Promise.resolve({ data: {} }) } },
+      orderWindowUtils: { buildOrdersUrl: () => '#' },
+    };
+  }
+  return _realModules;
+}
+
+/**
+ * Create a stub React component that renders its children or nothing.
+ * Used for UI components that don't need to render in preview/dynamic mode.
+ */
+function stubComponent(name) {
+  const Stub = (props) => {
+    if (props.children) return React.createElement('div', { 'data-stub': name }, props.children);
+    return null;
+  };
+  Stub.displayName = `Stub(${name})`;
+  return Stub;
+}
+
+/**
+ * Create a stub hook that returns sensible defaults.
+ */
+function stubHook(name, defaults = {}) {
+  return () => defaults;
+}
+
+/**
+ * Compile JSX string into a React component using @babel/standalone.
+ * Returns the component function or null on error.
+ */
+function compileTemplate(codeString) {
+  try {
+    // Dynamic import to avoid loading @babel/standalone until needed
+    const Babel = require('@babel/standalone');
+
+    // Transform JSX + ES modules to CommonJS JS
+    const transformed = Babel.transform(codeString, {
+      presets: [
+        'react',
+        ['env', { modules: 'commonjs' }]
+      ],
+      filename: 'template.jsx',
+      plugins: []
+    });
+
+    const compiledCode = transformed.code;
+
+    // Build sandbox context with all the libraries templates use
+    const sandbox = {
+      React,
+      useState,
+      useEffect,
+      useCallback,
+      useMemo,
+      useRef,
+      motion,
+      AnimatePresence,
+      // JS globals that new Function() doesn't inherit
+      Infinity,
+      NaN,
+      undefined,
+      console,
+      window: typeof window !== 'undefined' ? new Proxy(window, {
+        get(target, prop) {
+          // Ensure viewport dimensions always return sensible values
+          if (prop === 'innerWidth') return target.innerWidth || 1440;
+          if (prop === 'innerHeight') return target.innerHeight || 900;
+          const val = target[prop];
+          return typeof val === 'function' ? val.bind(target) : val;
+        }
+      }) : { innerWidth: 1440, innerHeight: 900 },
+      document: typeof document !== 'undefined' ? document : {},
+      setTimeout,
+      setInterval,
+      clearTimeout,
+      clearInterval,
+      JSON,
+      Math,
+      Date,
+      Array,
+      Object,
+      Promise,
+      parseInt,
+      parseFloat,
+      isNaN,
+      isFinite,
+      Infinity,
+      NaN,
+      undefined,
+      encodeURIComponent,
+      decodeURIComponent,
+      console,
+      RegExp,
+      Map,
+      Set,
+      Symbol,
+      Error,
+      TypeError,
+      URL,
+      Number,
+      String,
+      Boolean,
+      // Spread all lucide-react icons into scope
+      ...LucideIcons
+    };
+
+    // The template files use ES module syntax (import/export default).
+    // After Babel transforms, imports become require() calls and exports become exports.default.
+    // We need to provide a mock require and capture the default export.
+    const moduleExports = {};
+    const moduleObj = { exports: moduleExports };
+
+    // Create a function that provides the sandbox globals + module system
+    const paramNames = Object.keys(sandbox);
+    const paramValues = Object.values(sandbox);
+
+    // Replace import statements that Babel may have left or transformed
+    // and provide a mock require that returns our sandbox modules
+    let processedCode = compiledCode.replace(/repeat:\s*Infinity/g, 'repeat: 99999');
+
+    // Load real modules for require resolution
+    const realMods = getRealModules();
+
+    // Create comprehensive mock require function
+    // NOTE: All returns must include __esModule: true so Babel's
+    // _interopRequireDefault() passes them through correctly.
+    const esm = (obj) => ({ __esModule: true, ...obj });
+
+    const mockRequire = (moduleName) => {
+      // ── NPM packages ──
+      if (moduleName === 'react') return React;
+      if (moduleName === 'framer-motion') return esm({ default: { motion, AnimatePresence }, motion, AnimatePresence });
+      if (moduleName === 'lucide-react') return esm(LucideIcons);
+      if (moduleName === 'react-hot-toast') return esm({ default: realMods.toastModule, toast: realMods.toast });
+
+      // ── Utility modules (provide real implementations) ──
+      if (moduleName.includes('imageHelpers') || moduleName.includes('utils/imageHelpers')) {
+        return esm(realMods.imageHelpers);
+      }
+      if (moduleName.includes('services/api') || moduleName.endsWith('/api')) {
+        const api = realMods.apiService;
+        return esm({ default: api.default || api, ...api });
+      }
+      if (moduleName.includes('orderWindowUtils')) {
+        return esm(realMods.orderWindowUtils);
+      }
+
+      // ── Hooks (provide functional stubs with correct return shapes) ──
+      if (moduleName.includes('useCheckout') || moduleName.includes('hooks/useCheckout')) {
+        const hook = stubHook('useCheckout', {
+          checkoutStep: 1,
+          setCheckoutStep: () => {},
+          paymentMethod: 'razorpay',
+          setPaymentMethod: () => {},
+          selectedCrypto: null,
+          setSelectedCrypto: () => {},
+          couponCode: '',
+          setCouponCode: () => {},
+          appliedCoupon: null,
+          couponDiscount: 0,
+          couponError: null,
+          setCouponError: () => {},
+          cartTotal: 0,
+          finalTotal: 0,
+          vipOrderData: null,
+          isProcessing: false,
+          handleCheckout: () => {},
+          applyCoupon: () => {},
+          removeCoupon: () => {},
+          handleVipPaymentSuccess: () => {},
+          handleVipPaymentFailure: () => {},
+        });
+        return esm({ default: hook, useCheckout: hook });
+      }
+      if (moduleName.includes('useEcommerceSettings')) {
+        const hook = stubHook('useEcommerceSettings', { settings: {}, loading: false });
+        return esm({ default: hook, useEcommerceSettings: hook });
+      }
+
+      // ── UI Components (provide stub components) ──
+      const componentStubs = {
+        'DeliveryModal': 'DeliveryModal',
+        'AuthModal': 'AuthModal',
+        'OrdersModal': 'OrdersModal',
+        'BuilderSection': 'BuilderSection',
+        'MaintenancePage': 'MaintenancePage',
+        'VIPCardPayment': 'VIPCardPayment',
+        'OrdersNavbarItem': 'OrdersNavbarItem',
+        'CartNavbarItem': 'CartNavbarItem',
+        'OrderActionButtons': 'OrderActionButtons',
+        'StoreCart': 'StoreCart',
+      };
+
+      for (const [pattern, name] of Object.entries(componentStubs)) {
+        if (moduleName.includes(pattern)) {
+          const comp = stubComponent(name);
+          return esm({ default: comp });
+        }
+      }
+
+      // ── Fallback: return a proxy that returns stubs for any property access ──
+      console.warn(`[DynamicRenderer] Unknown import: "${moduleName}"`);
+      return new Proxy({}, {
+        get: (target, prop) => {
+          if (prop === 'default') return stubComponent(moduleName);
+          if (prop === '__esModule') return true;
+          return stubComponent(`${moduleName}.${String(prop)}`);
+        }
+      });
+    };
+
+    // Execute the compiled code in a sandboxed context
+    const execFn = new Function(
+      'require', 'module', 'exports', ...paramNames,
+      `"use strict";\n${processedCode}`
+    );
+
+    execFn(mockRequire, moduleObj, moduleExports, ...paramValues);
+
+    // Extract the default export (the React component)
+    const Component = moduleExports.default || moduleExports;
+
+    if (typeof Component === 'function' || (typeof Component === 'object' && Component !== null)) {
+      return Component;
+    }
+
+    console.error('[DynamicRenderer] Compiled code did not export a valid component');
+    return null;
+  } catch (error) {
+    console.error('[DynamicRenderer] Compilation error:', error);
+    return null;
+  }
+}
+
+/**
+ * DynamicTemplateRenderer
+ * 
+ * Fetches the stored template code for a store, compiles it with @babel/standalone,
+ * and renders it as a React component. Falls back to the hardcoded template on any error.
+ * 
+ * Props:
+ *   storeId        — The store's MongoDB _id
+ *   fallbackRender — Function that returns the hardcoded template JSX (called on failure)
+ *   ...templateProps — All props that get passed to the rendered template component
+ */
+const DynamicTemplateRenderer = ({ storeId, liveCode, fallbackRender, onDynamicFailed, onRenderSuccess, ...templateProps }) => {
+  const [DynamicComponent, setDynamicComponent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // ── Live code path: compile liveCode directly (used by preview page) ──
+  useEffect(() => {
+    if (!liveCode) return;
+
+    try {
+      const Component = compileTemplate(liveCode);
+      if (Component) {
+        setDynamicComponent(() => Component);
+        setError(null);
+        setLoading(false);
+        if (onRenderSuccess) onRenderSuccess();
+      } else {
+        throw new Error('Template compilation returned null');
+      }
+    } catch (err) {
+      console.error('[DynamicRenderer] Live code compilation error:', err);
+      setError(err.message || 'Compilation failed');
+      setLoading(false);
+      if (onDynamicFailed) onDynamicFailed(err);
+    }
+  }, [liveCode, onDynamicFailed, onRenderSuccess]);
+
+  // ── API fetch path: load from database (used by storefront) ──
+  useEffect(() => {
+    // Skip API fetch if liveCode is provided (live preview mode)
+    if (liveCode || !storeId) return;
+
+    let cancelled = false;
+
+    async function loadTemplate() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        // 1. Fetch template code from the public API
+        const response = await apiService.get(`/api/template-code/${storeId}/public`);
+        const data = response?.data?.data || response?.data;
+
+        if (!data || !data.publishedCode) {
+          throw new Error('No published template code found');
+        }
+
+        const { publishedCode, publishedCSS, codeVersion } = data;
+
+        if (cancelled) return;
+
+        // 2. Check in-memory cache first
+        const memoryCacheKey = `${storeId}_v${codeVersion}`;
+        let Component = compilationCache.get(memoryCacheKey);
+
+        if (!Component) {
+          // 3. Check localStorage cache
+          const cachedCode = getCachedTemplate(storeId, codeVersion);
+
+          if (cachedCode) {
+            // Compile from cache
+            Component = compileTemplate(cachedCode);
+          }
+
+          if (!Component) {
+            // 4. Compile fresh from API response
+            Component = compileTemplate(publishedCode);
+
+            // Cache in localStorage for next page load
+            if (Component) {
+              setCachedTemplate(storeId, codeVersion, publishedCode);
+            }
+          }
+
+          // Store in memory cache
+          if (Component) {
+            compilationCache.set(memoryCacheKey, Component);
+          }
+        }
+
+        if (cancelled) return;
+
+        if (Component) {
+          // 5. Inject custom CSS if present
+          if (publishedCSS) {
+            const styleId = `dynamic-css-${storeId}`;
+            let styleEl = document.getElementById(styleId);
+            if (!styleEl) {
+              styleEl = document.createElement('style');
+              styleEl.id = styleId;
+              document.head.appendChild(styleEl);
+            }
+            styleEl.textContent = publishedCSS;
+          }
+
+          setDynamicComponent(() => Component);
+          setLoading(false);
+          if (onRenderSuccess) onRenderSuccess();
+        } else {
+          throw new Error('Template compilation failed');
+        }
+      } catch (err) {
+        console.error('[DynamicRenderer] Failed to load dynamic template:', err);
+        if (!cancelled) {
+          setError(err.message || 'Unknown error');
+          setLoading(false);
+          // Notify parent to use fallback
+          if (onDynamicFailed) {
+            onDynamicFailed(err);
+          }
+        }
+      }
+    }
+
+    loadTemplate();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [storeId, liveCode, onDynamicFailed, onRenderSuccess]);
+
+  // Cleanup injected CSS on unmount
+  useEffect(() => {
+    return () => {
+      const styleEl = document.getElementById(`dynamic-css-${storeId}`);
+      if (styleEl) {
+        styleEl.remove();
+      }
+    };
+  }, [storeId]);
+
+  // Loading state
+  if (loading) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#f8fafc'
+      }}>
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
+          style={{
+            width: 48,
+            height: 48,
+            border: '4px solid #6366f1',
+            borderTopColor: 'transparent',
+            borderRadius: '50%'
+          }}
+        />
+      </div>
+    );
+  }
+
+  // Error state — fall back to hardcoded template
+  if (error || !DynamicComponent) {
+    console.warn(`[DynamicRenderer] Using fallback for store ${storeId}: ${error}`);
+    if (fallbackRender) {
+      return fallbackRender();
+    }
+    return null;
+  }
+
+  // Render the dynamically compiled component inside an ErrorBoundary
+  // so runtime crashes in the template don't tear down the whole React tree
+  return (
+    <DynamicErrorBoundary
+      fallbackRender={fallbackRender}
+      onError={(err) => {
+        console.error('[DynamicRenderer] Runtime render error caught by boundary:', err);
+        if (onDynamicFailed) onDynamicFailed(err);
+      }}
+    >
+      <DynamicComponent {...templateProps} />
+    </DynamicErrorBoundary>
+  );
+};
+
+/**
+ * ErrorBoundary for dynamically compiled templates.
+ * Catches runtime render errors that try/catch cannot.
+ */
+class DynamicErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('[DynamicErrorBoundary] Caught render error:', error, errorInfo);
+    if (this.props.onError) {
+      this.props.onError(error);
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      if (this.props.fallbackRender) {
+        return this.props.fallbackRender();
+      }
+      return null;
+    }
+    return this.props.children;
+  }
+}
+
+export { compileTemplate };
+export default DynamicTemplateRenderer;
+

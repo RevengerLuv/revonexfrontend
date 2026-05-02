@@ -23,13 +23,13 @@ function CredentialRenderer({ credentials, productId, onReveal, revealedItems, o
                 <div className="flex-1 min-w-0 pr-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{key.replace('_', ' ')}</p>
                     <div className="relative">
-                        <div 
+                        <div
                             className="text-sm text-gray-900 prose prose-sm max-w-none prose-blue"
                             dangerouslySetInnerHTML={{ __html: String(value) }}
                         />
                     </div>
                 </div>
-                <button 
+                <button
                     onClick={() => onCopy(String(value), itemId)}
                     className={`p-2 rounded-lg transition-all ${isCopied ? 'bg-green-500 text-white' : 'bg-white text-gray-400 hover:text-blue-600 hover:bg-blue-50 border border-gray-100'}`}
                 >
@@ -42,7 +42,7 @@ function CredentialRenderer({ credentials, productId, onReveal, revealedItems, o
     if (typeof credentials === 'string') {
         return <div className="space-y-2">{renderItem('Content', credentials)}</div>;
     }
-    
+
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {Object.entries(credentials).map(([k, v]) => renderItem(k, v))}
@@ -103,11 +103,11 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
 
                 <div className="flex gap-2">
                     {item.fileUrl && (
-                        <button 
+                        <button
                             onClick={() => {
-                                const url = item.fileUrl.startsWith('http') 
-                                    ? item.fileUrl 
-                                    : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.fileUrl.replace('/uploads/', '')}`;
+                                const url = item.fileUrl.startsWith('http')
+                                    ? item.fileUrl
+                                    : `${apiService.defaults.baseURL || 'http://localhost:5000'}/uploads/${item.fileUrl.replace('/uploads/', '')}`;
                                 window.open(url, '_blank');
                             }}
                             className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gray-900 text-white rounded-2xl text-sm font-black hover:bg-black transition-all hover:shadow-lg hover:shadow-gray-950/20 active:scale-95"
@@ -115,11 +115,10 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                             <Cloud size={18} /> Download Asset
                         </button>
                     )}
-                    <button 
+                    <button
                         onClick={() => setExpanded(!expanded)}
-                        className={`px-6 py-3.5 rounded-2xl text-sm font-black transition-all flex items-center justify-center gap-2 ${
-                            expanded ? 'bg-gray-100 text-gray-600' : 'bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-100/50'
-                        } ${!item.fileUrl ? 'w-full' : ''}`}
+                        className={`px-6 py-3.5 rounded-2xl text-sm font-black transition-all flex items-center justify-center gap-2 ${expanded ? 'bg-gray-100 text-gray-600' : 'bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-100/50'
+                            } ${!item.fileUrl ? 'w-full' : ''}`}
                     >
                         {expanded ? 'Hide Details' : item.credentials ? 'Reveal Credentials' : 'Manage Item'}
                         <ChevronDown size={18} className={`transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} />
@@ -128,10 +127,10 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
 
                 <AnimatePresence>
                     {expanded && (
-                        <motion.div 
-                            initial={{ height: 0, opacity: 0 }} 
-                            animate={{ height: 'auto', opacity: 1 }} 
-                            exit={{ height: 0, opacity: 0 }} 
+                        <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
                             className="overflow-hidden"
                         >
                             <div className="mt-6 pt-6 border-t border-dashed border-gray-100 space-y-5">
@@ -150,30 +149,30 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                                                     <div className="flex items-center gap-3">
                                                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Logo / Image</span>
                                                         <div className="w-16 h-16 rounded-xl overflow-hidden border border-gray-200">
-                                                            <img 
-                                                                src={item.photoUrl.startsWith('http') ? item.photoUrl : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.photoUrl.replace('/uploads/', '')}`} 
-                                                                alt="Inventory asset" 
-                                                                className="w-full h-full object-cover" 
+                                                            <img
+                                                                src={item.photoUrl.startsWith('http') ? item.photoUrl : `${apiService.defaults.baseURL || 'http://localhost:5000'}/uploads/${item.photoUrl.replace('/uploads/', '')}`}
+                                                                alt="Inventory asset"
+                                                                className="w-full h-full object-cover"
                                                             />
                                                         </div>
                                                     </div>
                                                 )}
-                                                
+
                                                 {item.color && (
                                                     <div className="flex items-center gap-3 ml-2">
                                                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Color</span>
-                                                        <div 
-                                                            className="w-10 h-10 rounded-full shadow-sm border-4 border-white ring-1 ring-gray-200" 
-                                                            style={{ backgroundColor: item.color }} 
+                                                        <div
+                                                            className="w-10 h-10 rounded-full shadow-sm border-4 border-white ring-1 ring-gray-200"
+                                                            style={{ backgroundColor: item.color }}
                                                             title={item.color}
                                                         ></div>
                                                     </div>
                                                 )}
                                             </div>
                                         )}
-                                        
-                                        <CredentialRenderer 
-                                            credentials={item.credentials} 
+
+                                        <CredentialRenderer
+                                            credentials={item.credentials}
                                             productId={item._id}
                                             revealedItems={revealedItems}
                                             onReveal={onReveal}
@@ -221,10 +220,10 @@ export default function Downloads() {
             if (r.data?.success) {
                 setDownloads(r.data.data || []);
             }
-        } catch { 
-            toast.error('Failed to load your digital purchases'); 
-        } finally { 
-            setLoading(false); 
+        } catch {
+            toast.error('Failed to load your digital purchases');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -251,9 +250,9 @@ export default function Downloads() {
         if (!d) return false;
         const name = d.name || d.productName || 'Unnamed Asset';
         const orderId = d.orderId || d._id || '';
-        return search ? 
-                 name.toLowerCase().includes(search.toLowerCase()) ||
-                 orderId.toLowerCase().includes(search.toLowerCase()) : true;
+        return search ?
+            name.toLowerCase().includes(search.toLowerCase()) ||
+            orderId.toLowerCase().includes(search.toLowerCase()) : true;
     });
 
     if (!user) return (
@@ -266,8 +265,8 @@ export default function Downloads() {
                     <h2 className="text-3xl font-black text-gray-900 mb-2">Login Required</h2>
                     <p className="text-gray-400 font-medium">Please sign in to access your digital vault and past purchases.</p>
                 </div>
-                <button 
-                    onClick={() => navigate('/login')} 
+                <button
+                    onClick={() => navigate('/login')}
                     className="w-full py-4 bg-gray-900 text-white rounded-3xl font-black hover:bg-black transition-all hover:shadow-2xl hover:shadow-gray-950/20 active:scale-95"
                 >
                     Login to Continue
@@ -305,11 +304,11 @@ export default function Downloads() {
                     <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none text-gray-400">
                         <Search size={20} className="group-focus-within:text-blue-500 transition-colors" />
                     </div>
-                    <input 
-                        value={search} 
-                        onChange={e => setSearch(e.target.value)} 
+                    <input
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
                         placeholder="Search assets, products, or order IDs..."
-                        className="w-full pl-14 pr-6 py-5 bg-white border border-gray-100 rounded-[2rem] text-sm font-bold focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none placeholder-gray-400 shadow-sm transition-all" 
+                        className="w-full pl-14 pr-6 py-5 bg-white border border-gray-100 rounded-[2rem] text-sm font-bold focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none placeholder-gray-400 shadow-sm transition-all"
                     />
                 </div>
 
@@ -340,9 +339,9 @@ export default function Downloads() {
                 ) : (
                     <div className="grid grid-cols-1 gap-6 pb-20">
                         {filtered.map((item, idx) => (
-                            <DownloadCard 
-                                key={item._id || idx} 
-                                item={item} 
+                            <DownloadCard
+                                key={item._id || idx}
+                                item={item}
                                 revealedItems={revealedItems}
                                 onReveal={handleReveal}
                                 copiedItems={copiedItems}

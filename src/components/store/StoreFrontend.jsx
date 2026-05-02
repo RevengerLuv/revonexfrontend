@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -10,6 +10,7 @@ import { HeroSection, ProductGridSection, FeaturesSection, FooterSection } from 
 import { themeStructure } from '../../theme/themeStructure';
 
 import TemplateWrapper from '../templates/TemplateWrapper';
+import DynamicTemplateRenderer from './DynamicTemplateRenderer';
 import StoreNotFound from '../../pages/StoreNotFound';
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -26,7 +27,7 @@ const ThemeRenderer = (props) => {
   );
 };
 
-const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
+const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = true }) => {
   const { slug: pathSlug, storeId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -66,6 +67,12 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
   const [productReviews, setProductReviews] = useState({});
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [checkoutStep, setCheckoutStep] = useState(1);
+
+  // ── Dynamic Template Rendering ──
+  // hasTemplateCode: null = not checked yet, true = TemplateCode doc exists, false = no doc
+  const [hasTemplateCode, setHasTemplateCode] = useState(null);
+  const [dynamicFailed, setDynamicFailed] = useState(false);
+  const templateCheckRef = useRef(false);
 
   // Refs
   const searchRef = useRef(null);
@@ -390,6 +397,31 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
     }
   };
 
+  // ── DB-level check: does this store have a TemplateCode document? ──
+  useEffect(() => {
+    if (!store?._id || templateCheckRef.current || !useDynamicTemplate) return;
+    templateCheckRef.current = true;
+
+    apiService.get(`/api/template-code/${store._id}/public`)
+      .then(response => {
+        const data = response?.data?.data || response?.data;
+        if (data && data.publishedCode) {
+          setHasTemplateCode(true);
+        } else {
+          setHasTemplateCode(false);
+        }
+      })
+      .catch(() => {
+        setHasTemplateCode(false);
+      });
+  }, [store?._id, useDynamicTemplate]);
+
+  // Callback when dynamic rendering fails — silently revert to hardcoded
+  const handleDynamicFailed = useCallback(() => {
+    console.warn('[StoreFrontend] Dynamic template failed, using hardcoded fallback');
+    setDynamicFailed(true);
+  }, []);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -408,65 +440,98 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview }) => {
 
   const design = store?.storeDesign;
 
+
+
+  // Determine if we should use the dynamic renderer:
+  // 1. useDynamicTemplate prop must be true (defaults to false — emergency off switch)
+  // 2. DB check confirmed TemplateCode document exists (hasTemplateCode === true)
+  // 3. Dynamic rendering hasn't failed for this session
+  // 4. Not in builder mode (builder uses its own rendering)
+  const shouldUseDynamic = useDynamicTemplate
+    && hasTemplateCode === true
+    && !dynamicFailed
+    && !isBuilder;
+
+  // Shared template props object
+  const sharedTemplateProps = {
+    store,
+    products,
+    categories,
+    cart,
+    setCart,
+    wishlist,
+    setWishlist,
+    cartOpen,
+    setCartOpen,
+    quickViewOpen,
+    setQuickViewOpen,
+    selectedProduct,
+    setSelectedProduct,
+    searchQuery,
+    setSearchQuery,
+    selectedCategory,
+    setSelectedCategory,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    toggleWishlist,
+    toggleCompare,
+    openQuickView,
+    shareProduct,
+    cartTotal,
+    cartDiscount,
+    applyCoupon,
+    themeColors,
+    themeMode,
+    toggleTheme,
+    user,
+    handleLogin,
+    handleLogout,
+    currency,
+    setCurrency,
+    viewMode,
+    setViewMode,
+    sortBy,
+    setSortBy,
+    selectedFilters,
+    setSelectedFilters,
+    showFilters,
+    setShowFilters,
+    filteredProducts,
+    recentlyViewed,
+    setRecentlyViewed,
+    isBuilder,
+    isPreview: isPreviewMode,
+    overrides: liveOverrides || design?.overrides || {},
+    globalStyles: liveGlobalStyles || design?.globalStyles || {},
+    selectedSectionId
+  };
+
+  // Fallback renderer — returns the hardcoded ThemeRenderer
+  const renderFallback = () => (
+    <ThemeRenderer
+      {...sharedTemplateProps}
+      storeLogo={store?.logo}
+    />
+  );
+
   return (
     <div
       onClickCapture={handleGlobalClick}
     >
-      <ThemeRenderer
-        store={store}
-        products={products}
-        categories={categories}
-        cart={cart}
-        setCart={setCart}
-        wishlist={wishlist}
-        setWishlist={setWishlist}
-        cartOpen={cartOpen}
-        setCartOpen={setCartOpen}
-        quickViewOpen={quickViewOpen}
-        setQuickViewOpen={setQuickViewOpen}
-        selectedProduct={selectedProduct}
-        setSelectedProduct={setSelectedProduct}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-        addToCart={addToCart}
-        removeFromCart={removeFromCart}
-        updateQuantity={updateQuantity}
-        toggleWishlist={toggleWishlist}
-        toggleCompare={toggleCompare}
-        openQuickView={openQuickView}
-        shareProduct={shareProduct}
-        cartTotal={cartTotal}
-        cartDiscount={cartDiscount}
-        applyCoupon={applyCoupon}
-        themeColors={themeColors}
-        themeMode={themeMode}
-        toggleTheme={toggleTheme}
-        user={user}
-        handleLogin={handleLogin}
-        handleLogout={handleLogout}
-        currency={currency}
-        setCurrency={setCurrency}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        sortBy={sortBy}
-        setSortBy={setSortBy}
-        selectedFilters={selectedFilters}
-        setSelectedFilters={setSelectedFilters}
-        showFilters={showFilters}
-        setShowFilters={setShowFilters}
-        filteredProducts={filteredProducts}
-        recentlyViewed={recentlyViewed}
-        setRecentlyViewed={setRecentlyViewed}
-
-        // Strict V2 Props — use live builder overrides when available, fall back to DB
-        isBuilder={isBuilder}
-        isPreview={isPreviewMode}
-        overrides={liveOverrides || design?.overrides || {}}
-        globalStyles={liveGlobalStyles || design?.globalStyles || {}}
-        selectedSectionId={selectedSectionId}
-      />
+      {shouldUseDynamic ? (
+        <DynamicTemplateRenderer
+          storeId={store._id}
+          fallbackRender={renderFallback}
+          onDynamicFailed={handleDynamicFailed}
+          {...sharedTemplateProps}
+        />
+      ) : (
+        <ThemeRenderer
+          {...sharedTemplateProps}
+          storeLogo={store?.logo}
+        />
+      )}
     </div>
   );
 };

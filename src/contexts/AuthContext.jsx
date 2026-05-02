@@ -1,6 +1,6 @@
 // src/contexts/AuthContext.jsx - SIMPLIFIED WORKING VERSION
 
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef, useCallback } from 'react';
 
 import api from '../services/api';
 
@@ -17,6 +17,24 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   const [authError, setAuthError] = useState(null);
+
+  // Guard against checkAuth running multiple times (React StrictMode, remounts, etc.)
+  const authCheckedRef = useRef(false);
+
+  // Smart setUser that only triggers re-render when data actually changes
+  const safeSetUser = useCallback((newUser) => {
+    setUser(prev => {
+      // If both null/undefined, no change
+      if (!prev && !newUser) return prev;
+      // If one is null and other isn't, update
+      if (!prev || !newUser) return newUser;
+      // If same email, don't re-render (most common case during verify)
+      if (prev.email === newUser.email && prev.name === newUser.name && prev.role === newUser.role) {
+        return prev; // Return same reference → no re-render
+      }
+      return newUser;
+    });
+  }, []);
 
 
 
@@ -162,7 +180,22 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
 
-    // Simple delay to ensure everything is loaded
+    // Guard: only run checkAuth once per page load, even if React tree
+    // is destroyed and recreated (which resets useRef).
+    // Using window-level flag that survives tree destruction.
+    if (window.__authCheckInProgress || window.__authCheckCompleted) {
+      // If auth was already completed, restore from storage immediately
+      const storedUser = storage.getItem('user');
+      if (storedUser && !user) {
+        try {
+          const userData = typeof storedUser === 'string' ? JSON.parse(storedUser) : storedUser;
+          safeSetUser(userData);
+        } catch (e) { /* ignore */ }
+      }
+      setLoading(false);
+      return;
+    }
+    window.__authCheckInProgress = true;
 
     const timer = setTimeout(() => {
 
@@ -418,6 +451,7 @@ export const AuthProvider = ({ children }) => {
     // On store pages, prefer the store-scoped customer token
     let token = null;
     let userStr = null;
+    let usingStoreToken = false; // Track if we're actually using a store-scoped token
 
     if (isStoreContext) {
       const storeToken = storage.getItem(`customer_token_${currentSlug}`);
@@ -425,6 +459,7 @@ export const AuthProvider = ({ children }) => {
       if (storeToken) {
         token = storeToken;
         userStr = storeUser || storage.getItem('user') || window.__auth_user;
+        usingStoreToken = true;
         console.log(`🏪 Store context detected (${currentSlug}), using store customer token`);
       }
     }
@@ -441,12 +476,26 @@ export const AuthProvider = ({ children }) => {
     // DECODE AND DEBUG TOKEN
     if (token) {
       console.log('🔑 Token first 30 chars:', token.substring(0, 30) + '...');
-      decodeToken(token);
+      const decoded = decodeToken(token);
+      // If the token is expired, clear it and skip verification
+      if (!decoded) {
+        console.log('⏰ Token expired or invalid, clearing...');
+        if (usingStoreToken) {
+          storage.removeItem(`customer_token_${currentSlug}`);
+          storage.removeItem(`customer_user_${currentSlug}`);
+        } else {
+          storage.removeItem('token');
+          storage.removeItem('user');
+          delete window.__auth_token;
+          delete window.__auth_user;
+        }
+        token = null;
+      }
     }
 
     if (!token) {
       console.log('No token found, requiring login');
-      setUser(null);
+      safeSetUser(null);
       setAuthError('Please login to continue');
       setLoading(false);
       return;
@@ -460,11 +509,11 @@ export const AuthProvider = ({ children }) => {
       try {
         const userData = typeof userStr === 'string' ? JSON.parse(userStr) : userStr;
         console.log('User data available:', userData.email);
-        setUser(userData);
+        safeSetUser(userData);
         setAuthError(null);
       } catch (e) {
         console.error('Error parsing user data:', e);
-        setUser(null);
+        safeSetUser(null);
         setAuthError('Session expired');
       }
     }
@@ -477,14 +526,17 @@ export const AuthProvider = ({ children }) => {
         if (!token) {
           console.log('❌ No token available for verification');
           setAuthError('Please login to continue');
-          setUser(null);
+          safeSetUser(null);
           setLoading(false);
           return;
         }
 
         // Try initial verification
         try {
-          const endpoint = isStoreContext
+          // Only use the store-auth endpoint if we have an actual store customer token.
+          // If we fell back to the platform token, always use /api/auth/me.
+          const useStoreEndpoint = isStoreContext && usingStoreToken;
+          const endpoint = useStoreEndpoint
             ? `/api/store-auth/${currentSlug}/me`
             : '/api/auth/me';
 
@@ -493,7 +545,7 @@ export const AuthProvider = ({ children }) => {
 
           // For store context, also send the customer token via custom header
           const reqConfig = {};
-          if (isStoreContext) {
+          if (useStoreEndpoint) {
             reqConfig.headers = { 'x-customer-token': token };
           }
 
@@ -503,7 +555,7 @@ export const AuthProvider = ({ children }) => {
 
           if (userData?.email) {
             console.log('✅ Backend verification successful:', userData.name || userData.email || 'Anonymous');
-            setUser(userData);
+            safeSetUser(userData);
             storage.setItem('user', JSON.stringify(userData));
             window.__auth_user = userData;
             setAuthError(null);
@@ -515,7 +567,7 @@ export const AuthProvider = ({ children }) => {
           console.error('Initial verification failed:', initialError);
 
           // Handle 401/403 errors with token refresh (only for platform tokens)
-          if (!isStoreContext && (initialError.status === 401 || initialError.status === 403 || initialError.response?.status === 401 || initialError.response?.status === 403)) {
+          if (!usingStoreToken && (initialError.status === 401 || initialError.status === 403 || initialError.response?.status === 401 || initialError.response?.status === 403)) {
             try {
               console.log('🔄 Attempting token refresh...');
               const refreshResponse = await api.post('/api/auth/refresh-token', {
@@ -535,7 +587,7 @@ export const AuthProvider = ({ children }) => {
                 const retryUserData = retryData.user || retryData.data?.customer || retryData.customer || retryData;
                 if (retryUserData?.email) {
                   console.log('✅ Re-verification successful:', retryUserData.email);
-                  setUser(retryUserData);
+                  safeSetUser(retryUserData);
                   storage.setItem('user', JSON.stringify(retryUserData));
                   setAuthError(null);
                   setLoading(false);
@@ -549,28 +601,59 @@ export const AuthProvider = ({ children }) => {
 
           // If we get here, all attempts failed — clear only the relevant token
           console.log('🗑️ Clearing invalid token and user data');
-          if (isStoreContext) {
+          if (usingStoreToken) {
+            // Only clear the store-scoped customer tokens — do NOT touch the
+            // platform user/token, otherwise we'll bounce between authenticated
+            // and unauthenticated and cause an infinite re-render loop.
             storage.removeItem(`customer_token_${currentSlug}`);
             storage.removeItem(`customer_user_${currentSlug}`);
+            console.log(`🏪 Cleared stale customer token for store: ${currentSlug}`);
+
+            // Fall back to platform auth instead of wiping everything
+            const platformToken = storage.getItem('token');
+            if (platformToken) {
+              console.log('🔄 Store token invalid, falling back to platform auth');
+              api.defaults.headers.common['Authorization'] = `Bearer ${platformToken}`;
+              try {
+                const platformRes = await api.get('/api/auth/me');
+                const platformData = platformRes.data || platformRes;
+                const platformUser = platformData.user || platformData.data?.customer || platformData;
+                if (platformUser?.email) {
+                  safeSetUser(platformUser);
+                  storage.setItem('user', JSON.stringify(platformUser));
+                  setAuthError(null);
+                  setLoading(false);
+                  return;
+                }
+              } catch (platformErr) {
+                console.warn('Platform auth also failed:', platformErr.message);
+              }
+            }
+            // If platform auth also failed, just set loading false but don't
+            // clear platform tokens — they may work on non-store pages
+            setLoading(false);
+            return;
           } else {
             storage.removeItem('token');
+            storage.removeItem('user');
+            delete window.__auth_token;
+            delete window.__auth_user;
           }
-          storage.removeItem('user');
-          delete window.__auth_token;
-          delete window.__auth_user;
 
           setAuthError(
             initialError.response?.status === 401 ? 'Session expired. Please login again.' :
               initialError.response?.status === 403 ? 'Access denied. Please login again.' :
                 'Unable to verify session. Please login again.'
           );
-          setUser(null);
+          safeSetUser(null);
         }
       } catch (error) {
         console.error('❌ Verification process failed:', error);
         setAuthError('Connection error. Please try again.');
       } finally {
         setLoading(false);
+        window.__authCheckCompleted = true;
+        window.__authCheckInProgress = false;
       }
     };
     verifyWithBackend();

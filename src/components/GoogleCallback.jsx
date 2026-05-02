@@ -41,25 +41,25 @@ const GoogleCallback = () => {
         const hostname = window.location.hostname;
         const isLocalhost = hostname.endsWith('localhost') || hostname === 'localhost';
         const isMainDomain = hostname === 'revonex.store' || hostname.startsWith('www.');
-        
+
         let domainSlug = null;
         if (!isMainDomain && !isLocalhost && hostname.endsWith('.revonex.store')) {
-           domainSlug = hostname.replace('.revonex.store', '');
+          domainSlug = hostname.replace('.revonex.store', '');
         } else if (isLocalhost && hostname.split('.').length > 1 && hostname.split('.')[0] !== 'www') {
-           domainSlug = hostname.split('.')[0];
+          domainSlug = hostname.split('.')[0];
         }
 
         const pathnameParts = window.location.pathname.split('/');
         const pathSlug = pathnameParts[1] === 'store' ? pathnameParts[2] : (pathnameParts[1] || null);
-        
+
         const currentSlug = domainSlug || pathSlug;
         const isStoreAuth = currentSlug && !['dashboard', 'login', 'register', 'admin', 'api', 'auth', 'signup', 'plans', 'contact', 'cart', 'terms', 'privacy', 'profile', 'create-store', 'orders', 'owner', 'preview', 'store-preview', 'forgot-password', 'reset-password', 'subscription-checkout', 'order', 'refunds-and-cancelletion', 'account-delete', 'disclaimer'].includes(currentSlug);
 
-        const endpoint = isStoreAuth 
-                         ? `/api/store-auth/${currentSlug}/me`
-                         : '/api/auth/me';
+        const endpoint = isStoreAuth
+          ? `/api/store-auth/${currentSlug}/me`
+          : '/api/auth/me';
 
-        const baseUrl = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
+        const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
         // Fetch user data with the token
         const response = await fetch(`${baseUrl}${endpoint}`, {
@@ -71,13 +71,13 @@ const GoogleCallback = () => {
         if (response.ok) {
           const data = await response.json();
           const userObj = data.user || data.data?.customer || data.customer;
-          
+
           if (data.success && userObj) {
             // Store user data in all storage locations
             if (isStoreAuth) {
               localStorage.setItem(`customer_token_${currentSlug}`, token);
               localStorage.setItem(`customer_user_${currentSlug}`, JSON.stringify(userObj));
-              
+
               // Also keep base token for AuthContext compatibility
               localStorage.setItem('user', JSON.stringify(userObj));
               window.__auth_user = userObj;

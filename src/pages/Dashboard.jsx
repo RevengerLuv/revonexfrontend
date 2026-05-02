@@ -54,7 +54,7 @@ import {
   LogOut, HelpCircle, CheckCircle, Clock, AlertCircle, TrendingUp, Trash2,
   Eye, Download, Wallet, Activity, TrendingDown, AlertTriangle, Star,
   History, Edit, Loader, Copy, ExternalLink, ChevronLeft, Menu, User, Bell, Layout, Shield, Coffee, Briefcase,
-  UserCheck, Link2
+  UserCheck, Link2, Code2
 } from 'lucide-react';
 
 
@@ -149,7 +149,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${imagePath}`;
 
 };
 
@@ -375,27 +375,27 @@ const Sidebar = ({
       onClick: () => handleNavigation({ id: 'staff-invitations', path: '/dashboard/staff/invitations' })
     }] : []),
 
-    // {
-    //   id: 'domains',
-    //   label: 'Domains',
-    //   icon: Globe,
-    //   subItems: [
-    //     {
-    //       id: 'domain-settings',
-    //       label: 'Buy Domain',
-    //       icon: ShoppingCart,
-    //       path: '/dashboard/store/domain-settings',
-    //       onClick: () => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })
-    //     },
-    //     {
-    //       id: 'connect-domain',
-    //       label: 'Connect Domain',
-    //       icon: Link2,
-    //       path: '/dashboard/store/connect-domain',
-    //       onClick: () => handleSubNavigation({ id: 'connect-domain', path: '/dashboard/store/connect-domain' })
-    //     }
-    //   ]
-    // },
+    {
+      id: 'domains',
+      label: 'Domains',
+      icon: Globe,
+      subItems: [
+        {
+          id: 'domain-settings',
+          label: 'Buy Domain',
+          icon: ShoppingCart,
+          path: '/dashboard/store/domain-settings',
+          onClick: () => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })
+        },
+        {
+          id: 'connect-domain',
+          label: 'Connect Domain',
+          icon: Link2,
+          path: '/dashboard/store/connect-domain',
+          onClick: () => handleSubNavigation({ id: 'connect-domain', path: '/dashboard/store/connect-domain' })
+        }
+      ]
+    },
 
     {
 
@@ -608,6 +608,27 @@ const Sidebar = ({
     },
 
     {
+      id: 'advanced-pricing',
+      label: 'Pricing Rules',
+      icon: Tag,
+      path: '/dashboard/advanced-pricing',
+      onClick: () => handleNavigation({ id: 'advanced-pricing', path: '/dashboard/advanced-pricing' })
+    },
+    {
+      id: 'code-editor',
+      label: 'Code Editor',
+      icon: Code2,
+      path: '/dashboard/code-editor',
+      onClick: () => handleNavigation({ id: 'code-editor', path: '/dashboard/code-editor' })
+    },
+    {
+      id: 'ai-customize',
+      label: 'AI Customize',
+      icon: Sparkles,
+      path: '/dashboard/ai-customize',
+      onClick: () => handleNavigation({ id: 'ai-customize', path: '/dashboard/ai-customize' })
+    },
+    {
       id: 'plugin-store',
       label: 'Plugin Store',
       icon: Sparkles,
@@ -700,7 +721,10 @@ const Sidebar = ({
         'my-requests': 'hire-staff',
         'ads-manager': 'ads-manager',
         'store-funds': 'account-funds',
-        'revenue-manager': 'revenue-manager'
+        'revenue-manager': 'revenue-manager',
+        'advanced-pricing': 'advanced-pricing',
+        'code-editor': 'code-editor',
+        'ai-customize': 'ai-customize'
       };
       const pluginId = pluginSidebarMap[item.id];
       if (pluginId) return isPluginInstalled(pluginId);
@@ -4050,7 +4074,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `https://revonex-backend.onrender.com/dashboard`;
+        window.location.href = `http://localhost:5000/dashboard`;
 
         return null;
 

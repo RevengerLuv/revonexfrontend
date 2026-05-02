@@ -6,7 +6,7 @@
 // The backend uses these for conflict detection; the frontend uses them for UI grouping.
 
 import {
-  CreditCard, Users, Coffee, User, Briefcase, ExternalLink, Wallet, TrendingUp
+  CreditCard, Users, Coffee, User, Briefcase, ExternalLink, Wallet, TrendingUp, Tag, Code2, Sparkles
 } from 'lucide-react';
 
 const pluginRegistry = [
@@ -176,6 +176,85 @@ const pluginRegistry = [
         label: 'Revenue Manager',
         icon: TrendingUp,
         path: '/dashboard/revenue'
+      }
+    ]
+  },
+  {
+    id: 'advanced-pricing',
+    name: 'Advanced Pricing',
+    description: 'Create automated pricing rules — percentage, fixed, bulk, scheduled, and flash sale discounts applied automatically.',
+    icon: Tag,
+    color: 'from-rose-500 to-red-600',
+    category: 'marketing',
+    capabilities: ['pricing', 'marketing'],
+    previewDescription: 'Advanced Pricing lets you automate product discounts with powerful rules. Set percentage, fixed-amount, bulk-quantity, scheduled, or flash-sale discounts that apply automatically at checkout.',
+    features: [
+      'Percentage & fixed-amount discounts',
+      'Bulk quantity pricing tiers',
+      'Scheduled sale campaigns',
+      'Flash sale with auto-expiry',
+      'Priority-based rule stacking',
+      'Target by category, tag, or specific products'
+    ],
+    sidebar: [
+      {
+        id: 'advanced-pricing',
+        label: 'Pricing Rules',
+        icon: Tag,
+        path: '/dashboard/advanced-pricing'
+      }
+    ]
+  },
+  {
+    id: 'code-editor',
+    name: 'Code Editor',
+    description: 'Edit your store\'s template code directly with a professional code editor. Full JSX support with syntax highlighting and live preview.',
+    icon: Code2,
+    color: 'from-cyan-500 to-blue-600',
+    category: 'development',
+    capabilities: ['development', 'customization'],
+    previewDescription: 'Code Editor gives you full control over your store\'s template. Write JSX directly with syntax highlighting, auto-complete, and see changes live in the preview panel.',
+    features: [
+      'Monaco Editor with JSX syntax highlighting',
+      'Live preview with instant updates',
+      'Code formatting with Prettier',
+      'Diff view to compare draft vs published',
+      'Section navigator for quick code navigation',
+      'Auto-save drafts every 30 seconds',
+      'Keyboard shortcuts (Ctrl+S, Ctrl+Shift+P)'
+    ],
+    sidebar: [
+      {
+        id: 'code-editor',
+        label: 'Code Editor',
+        icon: Code2,
+        path: '/dashboard/code-editor'
+      }
+    ]
+  },
+  {
+    id: 'ai-customize',
+    name: 'AI Customize',
+    description: 'Customize your store with AI. Chat naturally and watch your store update in real time.',
+    icon: Sparkles,
+    color: 'from-violet-500 to-purple-600',
+    category: 'development',
+    capabilities: ['development', 'customization', 'ai'],
+    previewDescription: 'AI Customize lets you chat with Gemini AI to modify your store\'s design in real time. Change colors, add sections, tweak layouts — just describe what you want.',
+    features: [
+      'Natural language store customization',
+      'Real-time live preview of AI changes',
+      'Undo any change with one click',
+      'Section-specific targeting',
+      'Full version history & restore',
+      'Powered by Google Gemini AI'
+    ],
+    sidebar: [
+      {
+        id: 'ai-customize',
+        label: 'AI Customize',
+        icon: Sparkles,
+        path: '/dashboard/ai-customize'
       }
     ]
   }

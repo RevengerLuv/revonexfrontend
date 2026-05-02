@@ -18,10 +18,10 @@ const getBaseURL = () => {
 
   // Default fallbacks
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    return 'https://revonex-backend.onrender.com';
+    return 'http://localhost:5000';
   }
 
-  return 'https://revonex-backend.onrender.com';
+  return 'http://localhost:5000';
 };
 
 
@@ -46,20 +46,20 @@ api.interceptors.request.use(
     let storeSlug = null;
     try {
       const pathParts = window.location.pathname.split('/').filter(Boolean);
-      
+
       if (pathParts.length > 0) {
         const firstSegment = pathParts[0];
         const platformRoutes = [
-            'login', 'register', 'signup', 'dashboard', 'admin', 'owner',
-            'create-store', 'add-product', 'profile', 'plans', 'cart',
-            'contact', 'terms', 'privacy', 'disclaimer', 'refunds-and-cancelletion',
-            'account-delete', 'auth', 'order', 'orders', 'downloads',
-            'preview', 'store-preview', 'subscription-checkout',
-            'rich-text-editor', 'forgot-password', 'reset-password',
-            'pages', 'api'
+          'login', 'register', 'signup', 'dashboard', 'admin', 'owner',
+          'create-store', 'add-product', 'profile', 'plans', 'cart',
+          'contact', 'terms', 'privacy', 'disclaimer', 'refunds-and-cancelletion',
+          'account-delete', 'auth', 'order', 'orders', 'downloads',
+          'preview', 'store-preview', 'subscription-checkout',
+          'rich-text-editor', 'forgot-password', 'reset-password',
+          'pages', 'api'
         ];
         if (!platformRoutes.includes(firstSegment)) {
-            storeSlug = firstSegment;
+          storeSlug = firstSegment;
         }
       }
 
