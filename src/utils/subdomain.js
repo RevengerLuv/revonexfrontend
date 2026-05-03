@@ -149,7 +149,7 @@ export function getApiBaseUrl() {
 
   if (typeof window === 'undefined') {
 
-    return process.env.REACT_APP_API_URL || 'http://localhost:5000/';
+    return process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com/';
 
   }
 
@@ -167,7 +167,7 @@ export function getApiBaseUrl() {
 
   // Base domain: use configured API URL or default
 
-  return process.env.REACT_APP_API_URL || 'http://localhost:5000/';
+  return process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com/';
 
 }
 
