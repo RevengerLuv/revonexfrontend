@@ -191,7 +191,14 @@ export default function SellerOrders({ storeId }) {
                 setSummary({
                     total: r.data.total || data.length,
                     pending: data.filter(o => ['PLACED', 'CONFIRMED', 'PACKED'].includes(o.currentStatus)).length,
-                    revenue: data.reduce((s, o) => s + (o.financials?.total || 0), 0)
+                    revenue: data.reduce((s, o) => {
+                        const isPaid = o.paymentStatus === 'paid' || o.paymentStrategy?.status === 'COMPLETED';
+                        const isDeliveredCOD = (o.paymentMethod === 'none' || o.paymentMethod === 'cod') && o.currentStatus === 'DELIVERED';
+                        if (isPaid || isDeliveredCOD) {
+                            return s + (o.financials?.total || o.total || 0);
+                        }
+                        return s;
+                    }, 0)
                 });
             }
         } catch { toast.error('Failed to load orders'); }

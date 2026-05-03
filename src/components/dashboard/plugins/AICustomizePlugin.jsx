@@ -327,11 +327,11 @@ export default function AICustomizePlugin({ store }) {
 
         {/* Preview */}
         <div style={S.previewWrap}>
-          <div style={{ width: currentDevice.width, maxWidth: '100%', margin: '0 auto', height: '100%' }}>
+          <div style={{ width: currentDevice.width === 1440 ? '100%' : currentDevice.width, maxWidth: '100%', margin: '0 auto', height: '100%' }}>
             <TemplatePreview
               storeId={storeId}
               liveCode={draftCode}
-              scale={Math.min(1, (currentDevice.width <= 768 ? 0.45 : 0.65))}
+              scale={1}
               highlightedSection={selectedSection}
               onSectionClick={setSelectedSection}
               style={{ width: '100%', height: '100%', maxWidth: 'none' }}

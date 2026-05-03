@@ -107,7 +107,7 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                             onClick={() => {
                                 const url = item.fileUrl.startsWith('http')
                                     ? item.fileUrl
-                                    : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.fileUrl.replace('/uploads/', '')}`;
+                                    : `${apiService.defaults.baseURL || 'http://localhost:5000'}/uploads/${item.fileUrl.replace('/uploads/', '')}`;
                                 window.open(url, '_blank');
                             }}
                             className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gray-900 text-white rounded-2xl text-sm font-black hover:bg-black transition-all hover:shadow-lg hover:shadow-gray-950/20 active:scale-95"
@@ -150,7 +150,7 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                                                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Logo / Image</span>
                                                         <div className="w-16 h-16 rounded-xl overflow-hidden border border-gray-200">
                                                             <img
-                                                                src={item.photoUrl.startsWith('http') ? item.photoUrl : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.photoUrl.replace('/uploads/', '')}`}
+                                                                src={item.photoUrl.startsWith('http') ? item.photoUrl : `${apiService.defaults.baseURL || 'http://localhost:5000'}/uploads/${item.photoUrl.replace('/uploads/', '')}`}
                                                                 alt="Inventory asset"
                                                                 className="w-full h-full object-cover"
                                                             />

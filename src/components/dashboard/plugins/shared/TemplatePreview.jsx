@@ -135,10 +135,11 @@ const TemplatePreview = ({
   }, [iframeReady]);
 
   // Compute scale transform
-  const iframeWidth = 1440; // Full desktop width
-  const iframeHeight = 900; // Default viewport height
-  const containerWidth = iframeWidth * scale;
-  const containerHeight = iframeHeight * scale;
+  const isScaled = scale !== 1 && scale !== undefined && scale !== null;
+  const iframeWidth = isScaled ? 1440 : '100%'; 
+  const iframeHeight = isScaled ? 900 : '100%';
+  const containerWidth = isScaled ? `${iframeWidth * scale}px` : '100%';
+  const containerHeight = isScaled ? `${iframeHeight * scale}px` : '100%';
 
   return (
     <div
@@ -146,8 +147,8 @@ const TemplatePreview = ({
       style={{
         position: 'relative',
         width: '100%',
-        maxWidth: `${containerWidth}px`,
-        height: `${containerHeight}px`,
+        maxWidth: containerWidth,
+        height: containerHeight,
         overflow: 'hidden',
         borderRadius: '12px',
         border: '1px solid #e2e8f0',
@@ -196,10 +197,10 @@ const TemplatePreview = ({
         src={previewUrl}
         title="Template Preview"
         style={{
-          width: `${iframeWidth}px`,
-          height: `${iframeHeight}px`,
+          width: isScaled ? `${iframeWidth}px` : '100%',
+          height: isScaled ? `${iframeHeight}px` : '100%',
           border: 'none',
-          transform: `scale(${scale})`,
+          transform: isScaled ? `scale(${scale})` : 'none',
           transformOrigin: 'top left',
           pointerEvents: iframeReady ? 'auto' : 'none',
           opacity: iframeReady ? 1 : 0,

@@ -149,7 +149,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${imagePath}`;
 
 };
 
@@ -4074,7 +4074,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `https://revonex-backend.onrender.com/dashboard`;
+        window.location.href = `http://localhost:5000/dashboard`;
 
         return null;
 

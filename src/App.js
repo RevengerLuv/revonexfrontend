@@ -62,7 +62,6 @@ const EnhancedOrdersDashboard = lazy(() => import('./components/dashboard/Enhanc
 const SubscriptionCheckout = lazy(() => import('./components/SubscriptionCheckout'));
 
 const CustomDomainPage = lazy(() => import('./components/CustomDomainPage'));
-const ConnectDomainPage = lazy(() => import('./components/dashboard/ConnectDomainPage'));
 
 const AddProduct = lazy(() => import('./components/AddProduct'));
 
@@ -146,11 +145,6 @@ const SYSTEM_SUBDOMAINS = [
 const CustomDomainPageWrapper = () => {
   const { selectedStore } = useOutletContext();
   return <CustomDomainPage store={selectedStore} />;
-};
-
-const ConnectDomainPageWrapper = () => {
-  const { selectedStore } = useOutletContext();
-  return <ConnectDomainPage store={selectedStore} />;
 };
 
 const AdsManagerPageWrapper = () => {
@@ -346,7 +340,7 @@ const useStoreDetection = () => {
 
   useEffect(() => {
 
-    const detectStore = async () => {
+    const detectStore = () => {
 
       const hostname = window.location.hostname;
 
@@ -405,32 +399,10 @@ const useStoreDetection = () => {
 
 
       // Check for Render/Other: store-name.onrender.com logic if needed
+
       // Currently assuming render is mainly for backend or main dev site
 
-      // Check for Custom Domain
-      else if (hostname !== MAIN_DOMAIN && !hostname.endsWith(`.${MAIN_DOMAIN}`) && hostname !== 'localhost' && !hostname.endsWith('onrender.com')) {
-        try {
-          const cleanHostname = hostname.toLowerCase().replace(/^www\./, '');
-          const res = await fetch(`/api/public/stores/domain/${cleanHostname}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success && data.storeSlug) {
-              isSubdomain = true;
-              storeSlug = data.storeSlug;
-            } else {
-              window.location.href = `https://${MAIN_DOMAIN}`;
-              return;
-            }
-          } else {
-            window.location.href = `https://${MAIN_DOMAIN}`;
-            return;
-          }
-        } catch (e) {
-          console.error("Failed to resolve custom domain", e);
-          window.location.href = `https://${MAIN_DOMAIN}`;
-          return;
-        }
-      }
+      // If the user uses a custom domain, handling might differ.
 
 
 
@@ -1158,7 +1130,6 @@ const App = () => {
                       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
                         <Route index element={null} />
                         <Route path="store/domain-settings" element={<CustomDomainPageWrapper />} />
-                        <Route path="store/connect-domain" element={<ConnectDomainPageWrapper />} />
                         <Route path="ads/create" element={<AdsManagerPageWrapper />} />
                         <Route path="ads" element={<MyAdsPageWrapper />} />
                         <Route path="ads/:id" element={<CampaignDetailPageWrapper />} />

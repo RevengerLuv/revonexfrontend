@@ -65,7 +65,7 @@ const StoreNotFound = () => {
             >
 
                 {/* Logo/Icon Section */}
-                https://revonex-backend.onrender.com
+                http://localhost:5000
                 <motion.div
 
                     initial={{ scale: 0 }}
@@ -121,7 +121,7 @@ const StoreNotFound = () => {
                 <p className="text-xl md:text-2xl text-gray-400 mb-12 font-light leading-relaxed">
 
                     Oops! The digital storefront you're looking for doesn't exist. Maybe you made a mistake or the store has moved into the future.
-                    https://revonex-backend.onrender.com
+                    http://localhost:5000
                 </p>
 
 
@@ -132,7 +132,7 @@ const StoreNotFound = () => {
 
                     <motion.a
 
-                        href="https://revonex-backend.onrender.com"
+                        href="http://localhost:5000"
 
                         whileHover={{ scale: 1.05 }}
 
@@ -244,7 +244,7 @@ const StoreNotFound = () => {
 
                     <a
 
-                        href="https://revonex-backend.onrender.com"
+                        href="http://localhost:5000"
 
                         className="mt-8 inline-block text-purple-400 font-bold hover:text-purple-300 transition-colors border-b border-purple-400/30 pb-1"
 
