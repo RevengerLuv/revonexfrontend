@@ -312,16 +312,6 @@ export default function AICustomizePlugin({ store }) {
                 <p style={S.subtitle}>{store.storeName}</p>
               </div>
             </div>
-
-            {/* Model selector */}
-            <select
-              value={selectedModel}
-              onChange={e => setSelectedModel(e.target.value)}
-              className="acp-model-select"
-              style={S.modelSelect}
-            >
-              {AI_MODELS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </select>
           </div>
         </div>
 
@@ -468,11 +458,21 @@ export default function AICustomizePlugin({ store }) {
             </button>
           </div>
 
-          <div style={{ display:'flex', justifyContent:'space-between', paddingTop:6 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems: 'center', paddingTop:6 }}>
             <span style={{ fontSize:10, color:'rgba(255,255,255,0.18)' }}>AI can make mistakes — always preview first.</span>
-            <span style={{ fontSize:10, color: remaining < 5 ? '#ef4444' : 'rgba(255,255,255,0.25)' }}>
-              {remaining} / {rateLimit.limit} remaining
-            </span>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <select
+                value={selectedModel}
+                onChange={e => setSelectedModel(e.target.value)}
+                className="acp-model-select"
+                style={{ ...S.modelSelect, padding: '2px 6px', fontSize: 10, background: 'rgba(255,255,255,0.02)' }}
+              >
+                {AI_MODELS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+              <span style={{ fontSize:10, color: remaining < 5 ? '#ef4444' : 'rgba(255,255,255,0.25)' }}>
+                {remaining} / {rateLimit.limit} remaining
+              </span>
+            </div>
           </div>
         </div>
       </div>
