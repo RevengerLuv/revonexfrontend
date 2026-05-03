@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sparkles, Send, Undo2, Monitor, Tablet, Smartphone, ExternalLink, Save, Rocket, History, X, ChevronRight, AlertCircle, RefreshCw, Home, Target, ShoppingBag, MessageSquare, HelpCircle, Mail, Footprints, Navigation, Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../../../services/api';
 import TemplatePreview from './shared/TemplatePreview';
 
@@ -114,9 +115,10 @@ export default function AICustomizePlugin({ store }) {
 
         const aiMsg = {
           role: 'assistant',
-          content: res.data.summary || 'Changes applied',
+          content: res.data.summary || 'Changes applied. You can now publish these changes to your live store.',
           ts: Date.now(),
-          canUndo: true
+          canUndo: true,
+          canPublish: true
         };
         setMessages(prev => [...prev, aiMsg]);
       } else {
@@ -158,7 +160,10 @@ export default function AICustomizePlugin({ store }) {
       if (draftCode) await api.put(`/api/template-code/${storeId}/draft`, { code: draftCode });
       await api.post(`/api/template-code/${storeId}/publish`);
       setMessages(m => [...m, { role: 'system', content: '🚀 Changes published live!', ts: Date.now() }]);
-    } catch { /* ignore */ }
+      toast.success('Published! Changes are now live.');
+    } catch (err) { 
+      toast.error('Failed to publish');
+    }
     setPublishing(false);
   };
 
@@ -253,6 +258,11 @@ export default function AICustomizePlugin({ store }) {
                     {m.canUndo && (
                       <button onClick={undoLast} style={S.undoBtn}>
                         <Undo2 size={10} /> Undo
+                      </button>
+                    )}
+                    {m.canPublish && (
+                      <button onClick={publish} disabled={publishing} style={{ ...S.undoBtn, background: 'rgba(5, 150, 105, 0.2)', color: '#10b981', borderColor: 'rgba(5, 150, 105, 0.4)' }}>
+                        {publishing ? <Loader2 size={10} className="animate-spin" /> : <Rocket size={10} />} Publish
                       </button>
                     )}
                   </div>
