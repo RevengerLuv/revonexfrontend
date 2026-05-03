@@ -30,6 +30,15 @@ const DEVICES = [
   { id: 'mobile', label: 'Mobile', icon: Smartphone, width: 375 },
 ];
 
+const AI_MODELS = [
+  { id: 'gemini', label: '✨ Gemini Flash (Fast)' },
+  { id: 'groq', label: '⚡ Groq Llama3 70B' },
+  { id: 'o4-mini', label: '🧠 OpenAI 4o-mini' },
+  { id: 'llama-405b', label: '🦙 Meta Llama 405B' },
+  { id: 'deepseek-r1', label: '🐋 DeepSeek R1' },
+  { id: 'grok-3', label: '✖ Grok 3' },
+];
+
 export default function AICustomizePlugin({ store }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -45,6 +54,7 @@ export default function AICustomizePlugin({ store }) {
   const [apiOk, setApiOk] = useState(true);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [selectedModel, setSelectedModel] = useState('gemini');
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
 
@@ -104,7 +114,8 @@ export default function AICustomizePlugin({ store }) {
       const res = await api.post(`/api/plugins/ai-customize/${storeId}/chat`, {
         message: msg,
         sectionId: selectedSection,
-        conversationHistory: convHistory
+        conversationHistory: convHistory,
+        modelName: selectedModel
       }, { timeout: 180000 }); // 3 minutes for long AI generation
 
       if (res.data?.success) {
@@ -205,12 +216,24 @@ export default function AICustomizePlugin({ store }) {
       <div style={S.left}>
         {/* Header */}
         <div style={S.header}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={S.iconWrap}><Sparkles size={18} color="#a78bfa" /></div>
-            <div>
-              <h2 style={S.title}>AI Customize</h2>
-              <p style={S.subtitle}>{store.storeName}</p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={S.iconWrap}><Sparkles size={18} color="#a78bfa" /></div>
+              <div>
+                <h2 style={S.title}>AI Customize</h2>
+                <p style={S.subtitle}>{store.storeName}</p>
+              </div>
             </div>
+            
+            <select 
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              style={S.modelSelect}
+            >
+              {AI_MODELS.map(m => (
+                <option key={m.id} value={m.id}>{m.label}</option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -389,6 +412,7 @@ const S = {
   iconWrap: { width: 36, height: 36, borderRadius: 10, background: 'rgba(139,92,246,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   title: { margin: 0, fontSize: 16, fontWeight: 700, color: '#f3f4f6' },
   subtitle: { margin: 0, fontSize: 11, color: '#9ca3af' },
+  modelSelect: { padding: '4px 8px', borderRadius: '6px', border: '1px solid rgba(139,92,246,0.3)', background: 'rgba(17,24,39,0.8)', color: '#d1d5db', fontSize: '11px', outline: 'none', cursor: 'pointer' },
   // Section selector
   sectionBar: { padding: '10px 16px', borderBottom: '1px solid #1f2937' },
   sectionGrid: { display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 },
