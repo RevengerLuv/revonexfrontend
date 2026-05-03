@@ -224,6 +224,13 @@ export default function AICustomizePlugin({ store }) {
                 <p style={S.subtitle}>{store.storeName}</p>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Section Selector */}
+        <div style={S.sectionBar}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>Target Section</span>
             
             <select 
               value={selectedModel}
@@ -235,11 +242,6 @@ export default function AICustomizePlugin({ store }) {
               ))}
             </select>
           </div>
-        </div>
-
-        {/* Section Selector */}
-        <div style={S.sectionBar}>
-          <span style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>Target Section</span>
           <div style={S.sectionGrid}>
             {SECTIONS.map(s => (
               <button key={s.id || 'all'} onClick={() => setSelectedSection(s.id)}
