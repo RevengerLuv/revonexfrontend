@@ -143,14 +143,6 @@ const DEVICES = [
   { id: 'mobile',  icon: Smartphone, width: 375  },
 ];
 
-const AI_MODELS = [
-  { id: 'gemini',      label: '✦ Gemini Flash'    },
-  { id: 'groq',        label: '⚡ Groq Llama3'    },
-  { id: 'o4-mini',     label: '◈ OpenAI 4o-mini'  },
-  { id: 'llama-405b',  label: '▲ Llama 405B'      },
-  { id: 'deepseek-r1', label: '◉ DeepSeek R1'     },
-  { id: 'grok-3',      label: '✕ Grok 3'          },
-];
 
 /* ─────────────────────────── COMPONENT ─────────────────────────── */
 export default function AICustomizePlugin({ store }) {
@@ -167,7 +159,6 @@ export default function AICustomizePlugin({ store }) {
   const [error,          setError]          = useState(null);
   const [saving,         setSaving]         = useState(false);
   const [publishing,     setPublishing]     = useState(false);
-  const [selectedModel,  setSelectedModel]  = useState('gemini');
   const messagesEndRef = useRef(null);
   const textareaRef    = useRef(null);
   const storeId        = store?._id;
@@ -210,7 +201,7 @@ export default function AICustomizePlugin({ store }) {
     try {
       const convHistory = messages.slice(-10).map(m => ({ role: m.role, content: m.content }));
       const res = await api.post(`/api/plugins/ai-customize/${storeId}/chat`, {
-        message: msg, sectionId: selectedSection, conversationHistory: convHistory, modelName: selectedModel
+        message: msg, sectionId: selectedSection, conversationHistory: convHistory
       }, { timeout: 180000 });
       if (res.data?.success) {
         if (draftCode) setChangeStack(prev => [...prev.slice(-19), draftCode]);
@@ -225,7 +216,13 @@ export default function AICustomizePlugin({ store }) {
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Something went wrong';
       setError(errMsg);
-      setMessages(prev => [...prev, { role: 'error', content: errMsg, ts: Date.now() }]);
+      setMessages(prev => [...prev, { 
+        role: 'error', 
+        content: errMsg, 
+        isRateLimit: err.response?.status === 429,
+        isEmpire: err.response?.data?.isEmpire,
+        ts: Date.now() 
+      }]);
     } finally { setLoading(false); }
   };
 
@@ -383,6 +380,15 @@ export default function AICustomizePlugin({ store }) {
                 className={m.role === 'assistant' ? 'acp-ai-bubble' : ''}
               >
                 <p style={{ margin:0, fontSize:13.5, lineHeight:1.65 }}>{m.content}</p>
+                
+                {m.isRateLimit && !m.isEmpire && (
+                  <button 
+                    onClick={() => window.location.href='/dashboard/billing'} 
+                    style={{ marginTop: 10, padding: '6px 12px', background: 'linear-gradient(135deg, #7c3aed, #4f46e5)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 'bold', width: '100%' }}
+                  >
+                    Upgrade to Empire Plan (₹1,499)
+                  </button>
+                )}
 
                 {/* Actions row */}
                 <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:8, flexWrap:'wrap' }}>
@@ -461,14 +467,6 @@ export default function AICustomizePlugin({ store }) {
           <div style={{ display:'flex', justifyContent:'space-between', alignItems: 'center', paddingTop:6 }}>
             <span style={{ fontSize:10, color:'rgba(255,255,255,0.18)' }}>AI can make mistakes — always preview first.</span>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <select
-                value={selectedModel}
-                onChange={e => setSelectedModel(e.target.value)}
-                className="acp-model-select"
-                style={{ ...S.modelSelect, padding: '2px 6px', fontSize: 10, background: 'rgba(255,255,255,0.02)' }}
-              >
-                {AI_MODELS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-              </select>
               <span style={{ fontSize:10, color: remaining < 5 ? '#ef4444' : 'rgba(255,255,255,0.25)' }}>
                 {remaining} / {rateLimit.limit} remaining
               </span>

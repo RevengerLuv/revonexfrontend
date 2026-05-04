@@ -3269,6 +3269,18 @@ const Dashboard = ({ children }) => {
 
         navigate('/login');
 
+      } else if (error.response?.status === 403) {
+
+        const errorMsg = error.response?.data?.error || error.response?.data?.message || 'Your account has been restricted.';
+        toast.error(errorMsg, { duration: 8000 });
+
+        // If they are banned, log them out to prevent them being stuck in broken state
+        if (errorMsg.toLowerCase().includes('ban')) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          setTimeout(() => navigate('/login'), 2000);
+        }
+
       } else {
 
         // Fallback to cache if network error

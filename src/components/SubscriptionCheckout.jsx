@@ -176,9 +176,9 @@ const SubscriptionCheckout = () => {
 
         'Larger file upload: 200MB',
 
-        'Data export & backup',
+        'Longer Chat With AI',
 
-        'Fully automated delivery',
+        'More AI Chat Capabilities',
 
         'Advanced SEO tools',
 
