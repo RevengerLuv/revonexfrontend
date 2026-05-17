@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -431,7 +431,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
   const activeOverrides = liveOverrides || design?.overrides || {};
   const activeGlobalStyles = liveGlobalStyles || design?.globalStyles || {};
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!storefrontRef.current || !store) return;
 
     instrumentBuilderSections(storefrontRef.current, {
@@ -440,7 +440,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
       isBuilder,
       selectedSectionId
     });
-  }, [store, products, activeOverrides, isBuilder, selectedSectionId]);
+  });
 
   if (loading) {
     return (
