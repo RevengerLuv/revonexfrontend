@@ -11,8 +11,7 @@ const NeonTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Neon Store';
   const visibleProducts = products.slice(0, 8);
-  const heroProduct = visibleProducts[0];
-  const heroImage = heroProduct ? getImageUrl(getProductImages(heroProduct.images)[0]) : getImageUrl(store?.banner || store?.logo);
+  const heroImage = getImageUrl(store?.banner || store?.logo);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -63,7 +62,7 @@ const NeonTemplate = (props) => {
             <img src={heroImage} alt={storeName} className="h-[430px] w-full object-cover opacity-90 mix-blend-screen" />
             <div className="absolute -bottom-6 -left-6 border border-pink-400 bg-black px-5 py-4 text-pink-200 shadow-[0_0_24px_rgba(255,43,214,.45)]">
               <p className="text-xs uppercase tracking-[0.28em]">Featured File</p>
-              <p className="mt-1 text-xl font-black">{heroProduct?.name || 'New Drop'}</p>
+              <p className="mt-1 text-xl font-black">{store?.shortDescription || 'New Drop'}</p>
             </div>
           </motion.div>
         </div>

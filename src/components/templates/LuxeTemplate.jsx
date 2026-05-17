@@ -11,8 +11,7 @@ const LuxeTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Maison Luxe';
   const visibleProducts = products.slice(0, 6);
-  const leadProduct = visibleProducts[0];
-  const heroImage = leadProduct ? getImageUrl(getProductImages(leadProduct.images)[0]) : getImageUrl(store?.banner || store?.logo);
+  const heroImage = getImageUrl(store?.banner || store?.logo);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -48,8 +47,8 @@ const LuxeTemplate = (props) => {
           <img src={heroImage} alt={storeName} className="h-[680px] w-full object-cover grayscale contrast-110" />
           <div className="absolute bottom-0 left-0 right-0 grid grid-cols-3 border-y border-[#d7bd73]/30 bg-black/78 backdrop-blur">
             <div className="p-5 text-xs uppercase tracking-[0.24em] text-[#d7bd73]">Editorial 01</div>
-            <div className="border-x border-[#d7bd73]/30 p-5 text-xs uppercase tracking-[0.24em] text-[#d7bd73]">{leadProduct?.category || 'Collection'}</div>
-            <div className="p-5 text-right text-xs uppercase tracking-[0.24em] text-[#d7bd73]">{leadProduct ? getPrice(leadProduct) : 'New'}</div>
+            <div className="border-x border-[#d7bd73]/30 p-5 text-xs uppercase tracking-[0.24em] text-[#d7bd73]">{categories?.[1] || categories?.[0] || 'Collection'}</div>
+            <div className="p-5 text-right text-xs uppercase tracking-[0.24em] text-[#d7bd73]">{visibleProducts.length ? `${visibleProducts.length} pieces` : 'New'}</div>
           </div>
         </motion.div>
       </section>

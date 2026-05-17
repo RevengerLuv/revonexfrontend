@@ -11,8 +11,7 @@ const CandyTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Candy Shop';
   const visibleProducts = products.slice(0, 8);
-  const heroProduct = visibleProducts[0];
-  const heroImage = heroProduct ? getImageUrl(getProductImages(heroProduct.images)[0]) : getImageUrl(store?.banner || store?.logo);
+  const heroImage = getImageUrl(store?.banner || store?.logo);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
