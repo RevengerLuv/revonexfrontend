@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -430,12 +430,34 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
   const design = store?.storeDesign;
   const activeOverrides = liveOverrides || design?.overrides || {};
   const activeGlobalStyles = liveGlobalStyles || design?.globalStyles || {};
+  const effectiveStore = useMemo(() => {
+    if (!store) return store;
+
+    const heroSettings = activeOverrides?.hero?.settings || {};
+    const nextStore = { ...store };
+
+    if (heroSettings.title !== undefined) {
+      nextStore.heroTitle = heroSettings.title;
+    }
+
+    if (heroSettings.subtitle !== undefined || heroSettings.description !== undefined) {
+      const subtitle = heroSettings.subtitle !== undefined ? heroSettings.subtitle : heroSettings.description;
+      nextStore.description = subtitle;
+      nextStore.shortDescription = subtitle;
+    }
+
+    if (heroSettings.backgroundImage) {
+      nextStore.banner = heroSettings.backgroundImage;
+    }
+
+    return nextStore;
+  }, [store, activeOverrides]);
 
   useLayoutEffect(() => {
-    if (!storefrontRef.current || !store) return;
+    if (!storefrontRef.current || !effectiveStore) return;
 
     instrumentBuilderSections(storefrontRef.current, {
-      templateId: store.template || 'modern',
+      templateId: effectiveStore.template || 'modern',
       overrides: activeOverrides,
       isBuilder,
       selectedSectionId
@@ -472,7 +494,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
 
   // Shared template props object
   const sharedTemplateProps = {
-    store,
+    store: effectiveStore,
     products,
     categories,
     cart,
@@ -526,7 +548,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
   };
 
   const renderAddedBuilderSections = () => {
-    const baseIds = new Set((themeStructure[store?.template || 'modern'] || []).map(section => section.id));
+    const baseIds = new Set((themeStructure[effectiveStore?.template || 'modern'] || []).map(section => section.id));
     const addedSections = Object.entries(activeOverrides || {})
       .filter(([id, block]) => block?.type && !baseIds.has(id))
       .filter(([, block]) => isBuilder || block.isVisible !== false);
@@ -540,13 +562,13 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
 
       let content;
       if (type === 'hero') {
-        content = <HeroSection settings={settings} store={store} />;
+        content = <HeroSection settings={settings} store={effectiveStore} />;
       } else if (type === 'product-grid') {
         content = <ProductGridSection settings={settings} products={products} addToCart={addToCart} />;
       } else if (type === 'features') {
         content = <FeaturesSection settings={settings} />;
       } else if (type === 'footer') {
-        content = <FooterSection settings={settings} store={store} />;
+        content = <FooterSection settings={settings} store={effectiveStore} />;
       } else {
         content = (
           <section className="bg-white px-6 py-16 text-gray-900">
