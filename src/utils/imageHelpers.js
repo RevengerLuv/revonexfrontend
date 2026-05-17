@@ -4,7 +4,7 @@ const getApiUrl = () => {
     if (process.env.REACT_APP_API_URL) {
         return process.env.REACT_APP_API_URL;
     }
-    return 'http://localhost:5000';
+    return 'https://revonex-backend.onrender.com';
 };
 
 

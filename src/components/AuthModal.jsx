@@ -87,7 +87,7 @@ const themes = {
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 const getGoogleAuthUrl = (storeSlug) => {
-  const base = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+  const base = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
   if (storeSlug) {
     // Pass current origin so the backend redirects back here, not to production
     const returnUrl = encodeURIComponent(window.location.origin);
@@ -282,7 +282,7 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
     setIsLoading(true);
 
     // Ping to wake up the server and prevent Render interstitial page
-    const base = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+    const base = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
     try {
       for (let i = 0; i < 5; i++) {
         try {

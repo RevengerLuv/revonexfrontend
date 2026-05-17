@@ -6,7 +6,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import SupplierAllOrders from '../components/dashboard/SupplierAllOrders';
 
 const API = (() => {
-  const getBase = () => process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000' : 'http://localhost:5000');
+  const getBase = () => process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' ? 'https://revonex-backend.onrender.com' : 'https://revonex-backend.onrender.com');
   const instance = axios.create({ baseURL: getBase().replace(/\/+$/, ''), timeout: 30000 });
   instance.interceptors.request.use(c => { const t = localStorage.getItem('supplier_token'); if (t) c.headers.Authorization = `Bearer ${t}`; return c; });
   return instance;
@@ -116,7 +116,7 @@ const ProductsTab = () => {
 
   const fetch = useCallback(() => {
     setLoading(true);
-    API.get('/api/supplier/products').then(r => setProducts(r.data.data.products || [])).catch(() => {}).finally(() => setLoading(false));
+    API.get('/api/supplier/products').then(r => setProducts(r.data.data.products || [])).catch(() => { }).finally(() => setLoading(false));
   }, []);
   useEffect(() => { fetch(); }, [fetch]);
 
@@ -198,26 +198,26 @@ const ProductsTab = () => {
         <button onClick={() => setShowForm(true)} className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-medium flex items-center gap-2"><Plus className="w-4 h-4" /> Add Product</button>
       </div>
       {loading ? <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-teal-500/30 border-t-teal-500 rounded-full animate-spin" /></div> :
-      products.length === 0 ? <div className="text-center py-16 text-gray-500"><Package className="w-12 h-12 mx-auto mb-3 opacity-40" /><p>No products yet</p></div> :
-      <div className="space-y-3">
-        {products.map(p => (
-          <div key={p._id} className="bg-gray-800/60 border border-gray-700/50 rounded-xl p-4 flex items-center gap-4">
-            <img src={p.images?.[0] || '/placeholder.png'} alt="" className="w-14 h-14 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <div className="font-medium text-white truncate">{p.name}</div>
-              <div className="text-xs text-gray-400">{p.category} · Stock: {p.stock} · {p.isActive ? <span className="text-green-400">Active</span> : <span className="text-red-400">Inactive</span>}</div>
-            </div>
-            <div className="text-right flex-shrink-0">
-              <div className="text-sm text-teal-400 font-medium">₹{p.dropshippingPrice}</div>
-              <div className="text-xs text-gray-500">Base: ₹{p.basePrice}</div>
-            </div>
-            <div className="flex gap-1 flex-shrink-0">
-              <button onClick={() => openEdit(p)} className="p-2 text-gray-400 hover:text-blue-400 rounded-lg"><Edit3 className="w-4 h-4" /></button>
-              <button onClick={() => del(p._id)} className="p-2 text-gray-400 hover:text-red-400 rounded-lg"><Trash2 className="w-4 h-4" /></button>
-            </div>
-          </div>
-        ))}
-      </div>}
+        products.length === 0 ? <div className="text-center py-16 text-gray-500"><Package className="w-12 h-12 mx-auto mb-3 opacity-40" /><p>No products yet</p></div> :
+          <div className="space-y-3">
+            {products.map(p => (
+              <div key={p._id} className="bg-gray-800/60 border border-gray-700/50 rounded-xl p-4 flex items-center gap-4">
+                <img src={p.images?.[0] || '/placeholder.png'} alt="" className="w-14 h-14 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-white truncate">{p.name}</div>
+                  <div className="text-xs text-gray-400">{p.category} · Stock: {p.stock} · {p.isActive ? <span className="text-green-400">Active</span> : <span className="text-red-400">Inactive</span>}</div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <div className="text-sm text-teal-400 font-medium">₹{p.dropshippingPrice}</div>
+                  <div className="text-xs text-gray-500">Base: ₹{p.basePrice}</div>
+                </div>
+                <div className="flex gap-1 flex-shrink-0">
+                  <button onClick={() => openEdit(p)} className="p-2 text-gray-400 hover:text-blue-400 rounded-lg"><Edit3 className="w-4 h-4" /></button>
+                  <button onClick={() => del(p._id)} className="p-2 text-gray-400 hover:text-red-400 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+                </div>
+              </div>
+            ))}
+          </div>}
     </div>
   );
 };
@@ -234,7 +234,7 @@ const OrdersTab = () => {
   const fetchOrders = useCallback(() => {
     setLoading(true);
     const params = statusFilter ? { status: statusFilter } : {};
-    API.get('/api/supplier/orders', { params }).then(r => setOrders(r.data.data.orders || [])).catch(() => {}).finally(() => setLoading(false));
+    API.get('/api/supplier/orders', { params }).then(r => setOrders(r.data.data.orders || [])).catch(() => { }).finally(() => setLoading(false));
   }, [statusFilter]);
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
 
@@ -260,57 +260,57 @@ const OrdersTab = () => {
         <h2 className="text-xl font-bold text-white">Orders</h2>
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white outline-none">
           <option value="">All Status</option>
-          {['paid','processing','shipped','delivered','cancelled','failed'].map(s => <option key={s} value={s}>{s}</option>)}
+          {['paid', 'processing', 'shipped', 'delivered', 'cancelled', 'failed'].map(s => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
       {loading ? <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-teal-500/30 border-t-teal-500 rounded-full animate-spin" /></div> :
-      orders.length === 0 ? <div className="text-center py-16 text-gray-500">No orders found</div> :
-      <div className="space-y-3">
-        {orders.map(o => (
-          <div key={o._id} className="bg-gray-800/60 border border-gray-700/50 rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="text-sm"><span className="text-gray-400">Order</span> <span className="text-white font-mono">{o._id.slice(-8)}</span></div>
-              <span className={`text-xs px-2 py-1 rounded-full ${statusColors[o.status] || ''}`}>{o.status}</span>
-            </div>
-            <div className="text-xs text-gray-400">
-              Store: <span className="text-white">{o.storeId?.storeName || o.storeId?.storeSlug || 'N/A'}</span> · Type: <span className="text-white">{o.orderType}</span> · Amount: <span className="text-emerald-400 font-medium">₹{o.totalAmount}</span>
-            </div>
-            <div className="text-xs text-gray-500">{o.items?.map(i => `${i.productName} x${i.quantity}`).join(', ')}</div>
-            <div className="text-xs text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</div>
+        orders.length === 0 ? <div className="text-center py-16 text-gray-500">No orders found</div> :
+          <div className="space-y-3">
+            {orders.map(o => (
+              <div key={o._id} className="bg-gray-800/60 border border-gray-700/50 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm"><span className="text-gray-400">Order</span> <span className="text-white font-mono">{o._id.slice(-8)}</span></div>
+                  <span className={`text-xs px-2 py-1 rounded-full ${statusColors[o.status] || ''}`}>{o.status}</span>
+                </div>
+                <div className="text-xs text-gray-400">
+                  Store: <span className="text-white">{o.storeId?.storeName || o.storeId?.storeSlug || 'N/A'}</span> · Type: <span className="text-white">{o.orderType}</span> · Amount: <span className="text-emerald-400 font-medium">₹{o.totalAmount}</span>
+                </div>
+                <div className="text-xs text-gray-500">{o.items?.map(i => `${i.productName} x${i.quantity}`).join(', ')}</div>
+                <div className="text-xs text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</div>
 
-            {/* Show delivery address for ALL order types */}
-            {o.orderType === 'dropshipping' && o.shippingAddress?.customerName && (
-              <div className="bg-gray-900/60 border border-gray-700/40 rounded-lg p-3 space-y-1">
-                <div className="flex items-center gap-1 text-xs font-medium text-teal-400"><MapPin className="w-3 h-3" /> Ship To (Customer):</div>
-                <div className="text-xs text-gray-300">{o.shippingAddress.customerName} · {o.shippingAddress.phone}</div>
-                <div className="text-xs text-gray-400">{o.shippingAddress.addressLine1}{o.shippingAddress.addressLine2 ? `, ${o.shippingAddress.addressLine2}` : ''}</div>
-                <div className="text-xs text-gray-400">{o.shippingAddress.city}, {o.shippingAddress.state} — {o.shippingAddress.pincode}</div>
-              </div>
-            )}
-            {o.orderType === 'wholesale' && o.customerDetails?.name && (
-              <div className="bg-gray-900/60 border border-gray-700/40 rounded-lg p-3 space-y-1">
-                <div className="flex items-center gap-1 text-xs font-medium text-orange-400"><MapPin className="w-3 h-3" /> Deliver To (Store Owner):</div>
-                <div className="text-xs text-gray-300">{o.customerDetails.name} · {o.customerDetails.phone}</div>
-                <div className="text-xs text-gray-400">{o.customerDetails.address}</div>
-                <div className="text-xs text-gray-400">{o.customerDetails.city}{o.customerDetails.state ? `, ${o.customerDetails.state}` : ''}{o.customerDetails.pincode ? ` — ${o.customerDetails.pincode}` : ''}</div>
-              </div>
-            )}
+                {/* Show delivery address for ALL order types */}
+                {o.orderType === 'dropshipping' && o.shippingAddress?.customerName && (
+                  <div className="bg-gray-900/60 border border-gray-700/40 rounded-lg p-3 space-y-1">
+                    <div className="flex items-center gap-1 text-xs font-medium text-teal-400"><MapPin className="w-3 h-3" /> Ship To (Customer):</div>
+                    <div className="text-xs text-gray-300">{o.shippingAddress.customerName} · {o.shippingAddress.phone}</div>
+                    <div className="text-xs text-gray-400">{o.shippingAddress.addressLine1}{o.shippingAddress.addressLine2 ? `, ${o.shippingAddress.addressLine2}` : ''}</div>
+                    <div className="text-xs text-gray-400">{o.shippingAddress.city}, {o.shippingAddress.state} — {o.shippingAddress.pincode}</div>
+                  </div>
+                )}
+                {o.orderType === 'wholesale' && o.customerDetails?.name && (
+                  <div className="bg-gray-900/60 border border-gray-700/40 rounded-lg p-3 space-y-1">
+                    <div className="flex items-center gap-1 text-xs font-medium text-orange-400"><MapPin className="w-3 h-3" /> Deliver To (Store Owner):</div>
+                    <div className="text-xs text-gray-300">{o.customerDetails.name} · {o.customerDetails.phone}</div>
+                    <div className="text-xs text-gray-400">{o.customerDetails.address}</div>
+                    <div className="text-xs text-gray-400">{o.customerDetails.city}{o.customerDetails.state ? `, ${o.customerDetails.state}` : ''}{o.customerDetails.pincode ? ` — ${o.customerDetails.pincode}` : ''}</div>
+                  </div>
+                )}
 
-            {/* FIX 10: Show tracking if shipped */}
-            {o.tracking?.trackingNumber && (
-              <div className="text-xs text-cyan-400">📦 {o.tracking.courierName} — {o.tracking.trackingNumber}</div>
-            )}
+                {/* FIX 10: Show tracking if shipped */}
+                {o.tracking?.trackingNumber && (
+                  <div className="text-xs text-cyan-400">📦 {o.tracking.courierName} — {o.tracking.trackingNumber}</div>
+                )}
 
-            {['paid','processing','shipped'].includes(o.status) && (
-              <div className="flex gap-2">
-                {o.status === 'paid' && <button onClick={() => updateStatus(o._id, 'processing')} className="text-xs px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg">Mark Processing</button>}
-                {o.status === 'processing' && <button onClick={() => { setTrackingModal(o._id); setTrackingForm({ courierName: '', trackingNumber: '' }); }} className="text-xs px-3 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg">Mark Shipped</button>}
-                {o.status === 'shipped' && <button onClick={() => updateStatus(o._id, 'delivered')} className="text-xs px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded-lg">Mark Delivered</button>}
+                {['paid', 'processing', 'shipped'].includes(o.status) && (
+                  <div className="flex gap-2">
+                    {o.status === 'paid' && <button onClick={() => updateStatus(o._id, 'processing')} className="text-xs px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg">Mark Processing</button>}
+                    {o.status === 'processing' && <button onClick={() => { setTrackingModal(o._id); setTrackingForm({ courierName: '', trackingNumber: '' }); }} className="text-xs px-3 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg">Mark Shipped</button>}
+                    {o.status === 'shipped' && <button onClick={() => updateStatus(o._id, 'delivered')} className="text-xs px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded-lg">Mark Delivered</button>}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
-      </div>}
+            ))}
+          </div>}
 
       {/* FIX 10: Tracking Info Modal */}
       {trackingModal && (
@@ -338,7 +338,7 @@ const SettingsTab = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    API.get('/api/supplier/auth/me').then(r => { const d = r.data.data; setForm({ name: d.name || '', phone: d.phone || '', businessName: d.businessName || '', address: d.address || '', gstNumber: d.gstNumber || '' }); }).catch(() => {}).finally(() => setLoading(false));
+    API.get('/api/supplier/auth/me').then(r => { const d = r.data.data; setForm({ name: d.name || '', phone: d.phone || '', businessName: d.businessName || '', address: d.address || '', gstNumber: d.gstNumber || '' }); }).catch(() => { }).finally(() => setLoading(false));
   }, []);
 
   const save = async e => {
@@ -369,7 +369,7 @@ const SupplierPanel = () => {
   useEffect(() => {
     const t = localStorage.getItem('supplier_token');
     const d = localStorage.getItem('supplier_data');
-    if (t && d) { try { setSupplier(JSON.parse(d)); } catch {} }
+    if (t && d) { try { setSupplier(JSON.parse(d)); } catch { } }
   }, []);
 
   const logout = () => { localStorage.removeItem('supplier_token'); localStorage.removeItem('supplier_data'); setSupplier(null); };

@@ -444,37 +444,17 @@ const OwnerDashboard = () => {
 
 
     initializeDashboard();
-
-
-
     return () => {
-
       mounted = false;
-
       cleanup();
-
     };
-
   }, []);
-
   const fetchDashboardData = async (silent = false) => {
-
     if (!silent) {
-
       setRefreshing(true);
-
     }
-
-
-
     try {
-
-
-
       const response = await api.get('/api/owner/fast-stats');
-
-
-
       if (response.data?.success) {
 
         // Use mock data ONLY if specifically told there was a database error in the note
