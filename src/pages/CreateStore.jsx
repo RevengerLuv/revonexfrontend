@@ -74,6 +74,26 @@ import StorefrontTemplate from '../components/templates/StorefrontTemplate';
 
 import PortfolioTemplate from '../components/templates/PortfolioTemplate';
 
+import NeonTemplate from '../components/templates/NeonTemplate';
+
+import LuxeTemplate from '../components/templates/LuxeTemplate';
+
+import PastelTemplate from '../components/templates/PastelTemplate';
+
+import BrutalistTemplate from '../components/templates/BrutalistTemplate';
+
+import RetroTemplate from '../components/templates/RetroTemplate';
+
+import MinimalTemplate from '../components/templates/MinimalTemplate';
+
+import StreetTemplate from '../components/templates/StreetTemplate';
+
+import NatureTemplate from '../components/templates/NatureTemplate';
+
+import StudioTemplate from '../components/templates/StudioTemplate';
+
+import CandyTemplate from '../components/templates/CandyTemplate';
+
 
 
 // Import subdomain utilities
@@ -105,6 +125,34 @@ const TemplatePreview = ({ template, isSelected, onClick, onPreview, storeData }
       contactEmail: storeData?.contactEmail || 'contact@example.com'
 
     };
+
+    const existingPreviewIds = ['modern', 'elegant', 'bold', 'dark', 'portfolio', 'storefront'];
+    if (template.previewGradient && !existingPreviewIds.includes(template.id)) {
+      return (
+        <div className="h-full p-4 relative overflow-hidden" style={{ background: template.previewGradient }}>
+          <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,white,transparent_30%),radial-gradient(circle_at_80%_0%,white,transparent_24%)]" />
+          <div className="relative h-full flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-widest text-white drop-shadow">{template.name}</span>
+              <div className="flex gap-1">
+                {(template.swatch || ['#fff']).map((color) => (
+                  <span key={color} className="w-4 h-4 rounded-full border border-white/70 shadow" style={{ backgroundColor: color }} />
+                ))}
+              </div>
+            </div>
+            <div className="bg-white/20 border border-white/30 backdrop-blur-sm rounded-xl p-4">
+              <p className="text-sm font-bold text-white leading-tight drop-shadow">{demoData.storeName}</p>
+              <p className="text-xs text-white/85 mt-2 leading-snug">{demoData.shortDescription}</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(template.swatch || ['#fff', '#eee', '#ddd']).slice(0, 3).map((color, index) => (
+                <div key={`${color}-${index}`} className="h-10 rounded-lg border border-white/30" style={{ backgroundColor: color }} />
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
 
 
 
@@ -1126,6 +1174,330 @@ const CreateStore = () => {
       popular: true,
 
       pro: false
+
+    },
+
+    {
+
+      id: 'portfolio',
+
+      name: 'Portfolio Commerce',
+
+      description: 'Creator-led storefront with strong visual storytelling',
+
+      category: 'Digital Products',
+
+      component: PortfolioTemplate,
+
+      features: ['Portfolio sections', 'Project grid', 'Creator profile', 'Testimonials', 'Service-friendly'],
+
+      installs: 760,
+
+      rating: 4.7,
+
+      popular: false,
+
+      pro: true
+
+    },
+
+    {
+
+      id: 'neon',
+
+      name: 'Neon Cyber',
+
+      description: 'High-energy futuristic storefront for drops and gaming brands',
+
+      category: 'Physical & Digital',
+
+      component: NeonTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #05010c 0%, #12204a 48%, #ff2bd6 100%)',
+
+      swatch: ['#00f5ff', '#ff2bd6', '#05010c'],
+
+      features: ['Shared cart navbar', 'Cyber product grid', 'Animated hero', 'Policy blocks', 'Mobile ready'],
+
+      installs: 420,
+
+      rating: 4.8,
+
+      popular: false,
+
+      pro: true,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'luxe',
+
+      name: 'Luxe Editorial',
+
+      description: 'Luxury editorial layout for premium physical products',
+
+      category: 'Physical Products',
+
+      component: LuxeTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #000000 0%, #332407 55%, #d7bd73 100%)',
+
+      swatch: ['#000000', '#d7bd73', '#fff7df'],
+
+      features: ['Shared cart navbar', 'Editorial photography', 'Premium product grid', 'Delivery panels', 'Mobile ready'],
+
+      installs: 390,
+
+      rating: 4.9,
+
+      popular: false,
+
+      pro: true,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'pastel',
+
+      name: 'Pastel Air',
+
+      description: 'Soft, friendly storefront for beauty, gifts, and lifestyle shops',
+
+      category: 'Physical Products',
+
+      component: PastelTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #fff8fb 0%, #ffd7e8 50%, #c8f3e7 100%)',
+
+      swatch: ['#ffd7e8', '#c8f3e7', '#fff0bc'],
+
+      features: ['Shared cart navbar', 'Rounded product cards', 'Friendly hero', 'Care section', 'Mobile ready'],
+
+      installs: 510,
+
+      rating: 4.8,
+
+      popular: true,
+
+      pro: false,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'brutalist',
+
+      name: 'Brutalist Grid',
+
+      description: 'Hard-edged storefront for loud brands and raw launches',
+
+      category: 'Physical Products',
+
+      component: BrutalistTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #ffffff 0%, #f7ff00 52%, #000000 100%)',
+
+      swatch: ['#000000', '#f7ff00', '#ffffff'],
+
+      features: ['Shared cart navbar', 'Asymmetric grid', 'Bold typography', 'Fast product scanning', 'Mobile ready'],
+
+      installs: 300,
+
+      rating: 4.6,
+
+      popular: false,
+
+      pro: true,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'retro',
+
+      name: 'Retro Market',
+
+      description: 'Vintage catalog styling for warm, nostalgic brands',
+
+      category: 'Physical Products',
+
+      component: RetroTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #f7dfb3 0%, #f97316 55%, #7c2d12 100%)',
+
+      swatch: ['#f7dfb3', '#f97316', '#7c2d12'],
+
+      features: ['Shared cart navbar', 'Catalog cards', 'Vintage texture', 'Delivery stripe', 'Mobile ready'],
+
+      installs: 345,
+
+      rating: 4.7,
+
+      popular: false,
+
+      pro: false,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'minimal',
+
+      name: 'Minimal Japan',
+
+      description: 'Quiet whitespace-focused shop for refined catalogs',
+
+      category: 'Physical & Digital',
+
+      component: MinimalTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #ffffff 0%, #e5e7eb 55%, #0f766e 100%)',
+
+      swatch: ['#ffffff', '#111111', '#0f766e'],
+
+      features: ['Shared cart navbar', 'Large imagery', 'Calm product pages', 'Thin typography', 'Mobile ready'],
+
+      installs: 460,
+
+      rating: 4.8,
+
+      popular: false,
+
+      pro: false,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'street',
+
+      name: 'Street Drop',
+
+      description: 'Drop-style storefront for apparel and streetwear launches',
+
+      category: 'Physical Products',
+
+      component: StreetTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #101010 0%, #ff4d00 50%, #a3ff12 100%)',
+
+      swatch: ['#101010', '#ff4d00', '#a3ff12'],
+
+      features: ['Shared cart navbar', 'Drop hero', 'Street product cards', 'Launch stats', 'Mobile ready'],
+
+      installs: 580,
+
+      rating: 4.9,
+
+      popular: true,
+
+      pro: true,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'nature',
+
+      name: 'Nature Goods',
+
+      description: 'Earthy storefront for organic, handmade, and wellness brands',
+
+      category: 'Physical Products',
+
+      component: NatureTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #f3ead8 0%, #2f6f3e 55%, #17351f 100%)',
+
+      swatch: ['#f3ead8', '#2f6f3e', '#d8a15d'],
+
+      features: ['Shared cart navbar', 'Botanical hero', 'Warm product cards', 'Trust panels', 'Mobile ready'],
+
+      installs: 430,
+
+      rating: 4.8,
+
+      popular: false,
+
+      pro: false,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'studio',
+
+      name: 'Studio Bauhaus',
+
+      description: 'Graphic poster-inspired storefront for design-led products',
+
+      category: 'Physical & Digital',
+
+      component: StudioTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #f7f5ef 0%, #0057ff 50%, #ff3d00 100%)',
+
+      swatch: ['#0057ff', '#ffd500', '#ff3d00'],
+
+      features: ['Shared cart navbar', 'Poster grid', 'Primary-color blocks', 'Design-led cards', 'Mobile ready'],
+
+      installs: 355,
+
+      rating: 4.7,
+
+      popular: false,
+
+      pro: true,
+
+      new: true
+
+    },
+
+    {
+
+      id: 'candy',
+
+      name: 'Candy Pop',
+
+      description: 'Bright playful storefront for gifts, treats, and youth brands',
+
+      category: 'Physical Products',
+
+      component: CandyTemplate,
+
+      previewGradient: 'linear-gradient(135deg, #ff4fc3 0%, #8b5cf6 50%, #00d4ff 100%)',
+
+      swatch: ['#ff4fc3', '#8b5cf6', '#00d4ff'],
+
+      features: ['Shared cart navbar', 'Playful hero', 'Bubbly product cards', 'Color stats', 'Mobile ready'],
+
+      installs: 490,
+
+      rating: 4.8,
+
+      popular: true,
+
+      pro: false,
+
+      new: true
 
     }
 

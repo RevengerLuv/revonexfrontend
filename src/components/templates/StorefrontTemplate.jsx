@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { Bitcoin } from 'lucide-react';
+import { productCardSummary, sanitizeHtml } from '../../utils/htmlUtils';
 import {
 
   ShoppingBag, Search, Menu, X, ChevronRight, ChevronDown,
@@ -2025,7 +2026,7 @@ const StorefrontTemplate = ({
 
 
                             <p className="text-gray-600 text-sm mb-2 line-clamp-2">
-                              {(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}
+                              {productCardSummary(product) || 'Premium quality product'}
                             </p>
 
 
@@ -3408,7 +3409,7 @@ const StorefrontTemplate = ({
                         </p>
                         <div className="text-sm text-gray-500">
                           {selectedProduct.description ? (
-                            <div dangerouslySetInnerHTML={{ __html: selectedProduct.description }} />
+                            <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedProduct.description) }} />
                           ) : (
                             <p>This premium product offers excellent quality and value.</p>
                           )}

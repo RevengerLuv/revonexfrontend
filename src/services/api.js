@@ -18,10 +18,10 @@ const getBaseURL = () => {
 
   // Default fallbacks
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    return 'https://revonex-backend.onrender.com';
+    return 'http://localhost:5000';
   }
 
-  return 'https://revonex-backend.onrender.com';
+  return 'http://localhost:5000';
 };
 
 
@@ -32,7 +32,7 @@ const api = axios.create({
 
   baseURL: getBaseURL().replace(/\/+$/, ''),
 
-  timeout: 60000, // 60 seconds to allow for server wake-up
+  timeout: 60000, // 60 seconds default
 
 });
 
@@ -56,7 +56,7 @@ api.interceptors.request.use(
           'account-delete', 'auth', 'order', 'orders', 'downloads',
           'preview', 'store-preview', 'subscription-checkout',
           'rich-text-editor', 'forgot-password', 'reset-password',
-          'pages', 'api'
+          'pages', 'api', 'supplier'
         ];
         if (!platformRoutes.includes(firstSegment)) {
           storeSlug = firstSegment;
@@ -103,6 +103,13 @@ api.interceptors.request.use(
 
       // Keep it as is, axios handles it, but let's be safe
 
+    }
+
+    // Auto-extend timeout for file upload requests (multipart/form-data)
+    if (config.data instanceof FormData) {
+      config.timeout = config.timeout && config.timeout > 60000
+        ? config.timeout
+        : 180000; // 3 minutes for file uploads
     }
 
     return config;

@@ -9,6 +9,7 @@ import DeliveryModal from '../DeliveryModal';
 import AuthModal from '../AuthModal';
 
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { productCardSummary, sanitizeHtml } from '../../utils/htmlUtils';
 
 import apiService from '../../services/api';
 
@@ -2369,7 +2370,7 @@ const ModernTheme = ({
 
 
 
-                            <p className="text-gray-300 text-sm mb-4 line-clamp-2">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}</p>
+                            <p className="text-gray-300 text-sm mb-4 line-clamp-2">{productCardSummary(product) || 'Premium quality product'}</p>
 
 
 
@@ -2545,7 +2546,7 @@ const ModernTheme = ({
 
 
 
-                            <p className="text-gray-400 text-lg mb-6 line-clamp-2 max-w-2xl">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}</p>
+                            <p className="text-gray-400 text-lg mb-6 line-clamp-2 max-w-2xl">{productCardSummary(product) || 'Premium quality product'}</p>
 
 
 
@@ -3870,7 +3871,7 @@ const ModernTheme = ({
 
                           {selectedProduct.description ? (
 
-                            <div dangerouslySetInnerHTML={{ __html: selectedProduct.description }} />
+                            <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedProduct.description) }} />
 
                           ) : (
 

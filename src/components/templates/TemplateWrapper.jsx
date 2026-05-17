@@ -8,6 +8,16 @@ import BoldTemplate from './BoldTemplate';
 import DarkTemplate from './DarkTemplate';
 import StorefrontTemplate from './StorefrontTemplate';
 import PortfolioTemplate from './PortfolioTemplate';
+import NeonTemplate from './NeonTemplate';
+import LuxeTemplate from './LuxeTemplate';
+import PastelTemplate from './PastelTemplate';
+import BrutalistTemplate from './BrutalistTemplate';
+import RetroTemplate from './RetroTemplate';
+import MinimalTemplate from './MinimalTemplate';
+import StreetTemplate from './StreetTemplate';
+import NatureTemplate from './NatureTemplate';
+import StudioTemplate from './StudioTemplate';
+import CandyTemplate from './CandyTemplate';
 
 // Template component mapping
 const templateComponents = {
@@ -16,7 +26,17 @@ const templateComponents = {
   bold: BoldTemplate,
   dark: DarkTemplate,
   storefront: StorefrontTemplate,
-  portfolio: PortfolioTemplate
+  portfolio: PortfolioTemplate,
+  neon: NeonTemplate,
+  luxe: LuxeTemplate,
+  pastel: PastelTemplate,
+  brutalist: BrutalistTemplate,
+  retro: RetroTemplate,
+  minimal: MinimalTemplate,
+  street: StreetTemplate,
+  nature: NatureTemplate,
+  studio: StudioTemplate,
+  candy: CandyTemplate
 };
 
 const TemplateWrapper = ({

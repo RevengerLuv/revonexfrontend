@@ -9,6 +9,7 @@ import DeliveryModal from '../DeliveryModal';
 import AuthModal from '../AuthModal';
 
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { productCardSummary, sanitizeHtml } from '../../utils/htmlUtils';
 
 import apiService from '../../services/api';
 
@@ -1780,7 +1781,7 @@ const BoldTemplate = ({
                             </div>
                           </div>
 
-                          <p className="text-gray-600 text-sm mb-4 line-clamp-2">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}</p>
+                          <p className="text-gray-600 text-sm mb-4 line-clamp-2">{productCardSummary(product) || 'Premium quality product'}</p>
 
                           <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
@@ -3184,7 +3185,7 @@ const BoldTemplate = ({
 
                           {selectedProduct.description ? (
 
-                            <div dangerouslySetInnerHTML={{ __html: selectedProduct.description }} />
+                            <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedProduct.description) }} />
 
                           ) : (
 

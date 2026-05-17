@@ -39,6 +39,8 @@ import api from '../services/api';
 import PluginContext, { PluginProvider } from '../contexts/PluginContext';
 import pluginRegistry from '../plugins/pluginRegistry';
 import PluginStore from '../components/dashboard/plugins/PluginStore';
+import DiscordPlugin from '../components/dashboard/plugins/DiscordPlugin';
+import TelegramPlugin from '../components/dashboard/plugins/TelegramPlugin';
 import DashboardAddProduct from '../components/DashboardAddProduct';
 import EnhancedOrdersDashboard from '../components/dashboard/EnhancedOrdersDashboard';
 import OrderAnalytics from '../components/dashboard/OrderAnalytics';
@@ -54,7 +56,7 @@ import {
   LogOut, HelpCircle, CheckCircle, Clock, AlertCircle, TrendingUp, Trash2,
   Eye, Download, Wallet, Activity, TrendingDown, AlertTriangle, Star,
   History, Edit, Loader, Copy, ExternalLink, ChevronLeft, Menu, User, Bell, Layout, Shield, Coffee, Briefcase,
-  UserCheck, Link2, Code2
+  UserCheck, Link2, Code2, ShoppingBag, Gamepad2, Send
 } from 'lucide-react';
 
 
@@ -149,7 +151,7 @@ const getImageUrl = (imagePath) => {
 
   if (imagePath.startsWith('https')) return imagePath;
 
-  return `${process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com'}${imagePath}`;
+  return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${imagePath}`;
 
 };
 
@@ -629,6 +631,34 @@ const Sidebar = ({
       onClick: () => handleNavigation({ id: 'ai-customize', path: '/dashboard/ai-customize' })
     },
     {
+      id: 'discord-notifications',
+      label: 'Discord',
+      icon: Gamepad2,
+      path: '/dashboard/discord-notifications',
+      onClick: () => handleNavigation({ id: 'discord-notifications', path: '/dashboard/discord-notifications' })
+    },
+    {
+      id: 'telegram-notifications',
+      label: 'Telegram',
+      icon: Send,
+      path: '/dashboard/telegram-notifications',
+      onClick: () => handleNavigation({ id: 'telegram-notifications', path: '/dashboard/telegram-notifications' })
+    },
+    {
+      id: 'dropshipping-shopping',
+      label: 'Shopping',
+      icon: ShoppingBag,
+      path: '/dashboard/dropshipping/shopping',
+      onClick: () => handleNavigation({ id: 'dropshipping-shopping', path: '/dashboard/dropshipping/shopping' })
+    },
+    {
+      id: 'dropshipping-inventory',
+      label: 'Manage Inventory',
+      icon: PackageCheck,
+      path: '/dashboard/dropshipping/inventory',
+      onClick: () => handleNavigation({ id: 'dropshipping-inventory', path: '/dashboard/dropshipping/inventory' })
+    },
+    {
       id: 'plugin-store',
       label: 'Plugin Store',
       icon: Sparkles,
@@ -724,7 +754,11 @@ const Sidebar = ({
         'revenue-manager': 'revenue-manager',
         'advanced-pricing': 'advanced-pricing',
         'code-editor': 'code-editor',
-        'ai-customize': 'ai-customize'
+        'ai-customize': 'ai-customize',
+        'discord-notifications': 'discord-notifications',
+        'telegram-notifications': 'telegram-notifications',
+        'dropshipping-shopping': 'dropshipping-offline',
+        'dropshipping-inventory': 'dropshipping-offline'
       };
       const pluginId = pluginSidebarMap[item.id];
       if (pluginId) return isPluginInstalled(pluginId);
@@ -2924,6 +2958,8 @@ const Dashboard = ({ children }) => {
       '/dashboard/vip-cards': 'vip-cards',
       '/dashboard/ecommerce': 'ecommerce',
       '/dashboard/plugin-store': 'plugin-store',
+      '/dashboard/discord-notifications': 'discord-notifications',
+      '/dashboard/telegram-notifications': 'telegram-notifications',
       '/dashboard/revenue': 'revenue-manager',
       '/dashboard/withdraw': 'withdraw-money',
       '/dashboard/withdraw/pending': 'pending-withdrawals',
@@ -3099,6 +3135,14 @@ const Dashboard = ({ children }) => {
     } else if (path.includes('/dashboard/plugin-store')) {
 
       setActiveTab('plugin-store');
+
+    } else if (path.includes('/dashboard/discord-notifications')) {
+
+      setActiveTab('discord-notifications');
+
+    } else if (path.includes('/dashboard/telegram-notifications')) {
+
+      setActiveTab('telegram-notifications');
 
     } else if (path.includes('/dashboard/vip-cards')) {
 
@@ -4086,7 +4130,7 @@ const Dashboard = ({ children }) => {
 
         // Redirect to main dashboard if on store subdomain
 
-        window.location.href = `https://revonex-backend.onrender.com/dashboard`;
+        window.location.href = `http://localhost:5000/dashboard`;
 
         return null;
 
@@ -5108,6 +5152,12 @@ const Dashboard = ({ children }) => {
             <PluginStore />
           </div>
         );
+
+      case 'discord-notifications':
+        return <DiscordPlugin store={selectedStore} />;
+
+      case 'telegram-notifications':
+        return <TelegramPlugin store={selectedStore} />;
 
       case 'vip-cards':
 

@@ -40,7 +40,7 @@ import {
 
 // ==================== API CONFIGURATION ====================
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com/';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/';
 
 
 
@@ -1318,11 +1318,11 @@ const ProfileManagement = () => {
 
         'free': { name: 'Free', price: 0, basePrice: 0 },
 
-        'starter': { name: 'Starter', price: 149, basePrice: 149 },
+        'starter': { name: 'Starter', price: 249, basePrice: 249 },
 
-        'pro': { name: 'Pro', price: 349, basePrice: 349 },
+        'pro': { name: 'Pro', price: 549, basePrice: 549 },
 
-        'empire': { name: 'Empire', price: 999, basePrice: 999 }
+        'empire': { name: 'Empire', price: 1499, basePrice: 1499 }
 
       };
 

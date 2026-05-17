@@ -138,6 +138,15 @@ function OrderCard({ order, onCancel }) {
                             {/* Tracking Stepper */}
                             <OrderTimeline timeline={order.timeline} />
 
+                            {/* Cancellation / Refund Notice */}
+                            {order.currentStatus === 'CANCELLED' && order.cancellationReason && (
+                                <div className="bg-red-50 border border-red-100 rounded-xl p-4">
+                                    <p className="text-sm font-bold text-red-700 mb-1">Order Cancelled</p>
+                                    <p className="text-sm text-red-600">{order.cancellationReason}</p>
+                                    <p className="text-xs text-gray-500 mt-2">A full refund has been initiated and will reflect in 5–7 business days.</p>
+                                </div>
+                            )}
+
                             {/* Delivery Address */}
                             {order.shippingAddress && (
                                 <div className="bg-gray-50 rounded-xl p-4">

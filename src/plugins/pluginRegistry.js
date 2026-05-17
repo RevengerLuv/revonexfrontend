@@ -6,7 +6,7 @@
 // The backend uses these for conflict detection; the frontend uses them for UI grouping.
 
 import {
-  CreditCard, Users, Coffee, User, Briefcase, ExternalLink, Wallet, TrendingUp, Tag, Code2, Sparkles
+  CreditCard, Users, Coffee, User, Briefcase, ExternalLink, Wallet, TrendingUp, Tag, Code2, Sparkles, ShoppingBag, Package, Gamepad2, Send
 } from 'lucide-react';
 
 const pluginRegistry = [
@@ -255,6 +255,88 @@ const pluginRegistry = [
         label: 'AI Customize',
         icon: Sparkles,
         path: '/dashboard/ai-customize'
+      }
+    ]
+  },
+  {
+    id: 'dropshipping-offline',
+    name: 'Dropshipping / Offline Products',
+    description: 'Source products from suppliers and sell via dropshipping or purchase wholesale for resale.',
+    icon: ShoppingBag,
+    color: 'from-teal-500 to-emerald-600',
+    category: 'products',
+    capabilities: ['products', 'sourcing', 'dropshipping'],
+    previewDescription: 'Dropshipping lets you browse supplier catalogs, add products to your store, and earn margins on every sale — without holding inventory. Or purchase wholesale at lower rates and resell.',
+    features: [
+      'Browse supplier product catalogs',
+      'Dropship products with zero inventory',
+      'Wholesale purchasing at base prices',
+      'Real-time profit calculator',
+      'Automated inventory tracking',
+      'Razorpay integrated payments'
+    ],
+    sidebar: [
+      {
+        id: 'dropshipping-shopping',
+        label: 'Shopping',
+        icon: ShoppingBag,
+        path: '/dashboard/dropshipping/shopping'
+      },
+      {
+        id: 'dropshipping-inventory',
+        label: 'Manage Inventory',
+        icon: Package,
+        path: '/dashboard/dropshipping/inventory'
+      }
+    ]
+  },
+  {
+    id: 'discord-notifications',
+    name: 'Discord Notifications',
+    description: 'Connect a Discord webhook and receive real-time notifications for orders, payments, customers, and stock alerts.',
+    icon: Gamepad2,
+    color: 'from-indigo-500 to-violet-600',
+    category: 'operations',
+    capabilities: ['notifications', 'automation'],
+    previewDescription: 'Discord Notifications sends store events to a Discord channel using your own webhook, with per-event toggles and store-scoped settings.',
+    features: [
+      'Store-scoped Discord webhook',
+      'Order and payment notifications',
+      'Optional customer and low-stock alerts',
+      'One-click test message',
+      'Non-blocking delivery so checkout stays reliable'
+    ],
+    sidebar: [
+      {
+        id: 'discord-notifications',
+        label: 'Discord',
+        icon: Gamepad2,
+        path: '/dashboard/discord-notifications'
+      }
+    ]
+  },
+  {
+    id: 'telegram-notifications',
+    name: 'Telegram Notifications',
+    description: 'Connect a Telegram bot and receive real-time notifications for orders, payments, customers, and stock alerts.',
+    icon: Send,
+    color: 'from-sky-500 to-blue-600',
+    category: 'operations',
+    capabilities: ['notifications', 'automation'],
+    previewDescription: 'Telegram Notifications sends store events to a Telegram chat using a free BotFather bot and automatically detects the chat ID after /start.',
+    features: [
+      'Store-scoped Telegram bot settings',
+      'Automatic chat ID detection',
+      'Order and payment notifications',
+      'Optional customer and low-stock alerts',
+      'One-click test message'
+    ],
+    sidebar: [
+      {
+        id: 'telegram-notifications',
+        label: 'Telegram',
+        icon: Send,
+        path: '/dashboard/telegram-notifications'
       }
     ]
   }

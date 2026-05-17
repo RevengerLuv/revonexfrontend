@@ -24,7 +24,7 @@ const Login = () => {
 
   const handleGoogleLogin = async () => {
     setLoading(true);
-    const backendUrl = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
+    const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
     try {
       // Ping backend to wake it up and bypass Render interstitial page

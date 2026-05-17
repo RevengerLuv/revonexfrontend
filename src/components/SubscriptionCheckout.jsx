@@ -1488,7 +1488,7 @@ const SubscriptionCheckout = () => {
 
                         <p className="font-semibold text-gray-800">Credit/Debit Card & UPI</p>
 
-                        <p className="text-sm text-gray-600">Secure payment via Razorpay</p>
+                        <p className="text-sm text-gray-600">Secure payment via UPI/Inr</p>
 
                       </div>
 

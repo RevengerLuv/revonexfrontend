@@ -59,7 +59,7 @@ const GoogleCallback = () => {
           ? `/api/store-auth/${currentSlug}/me`
           : '/api/auth/me';
 
-        const baseUrl = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
+        const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
         // Fetch user data with the token
         const response = await fetch(`${baseUrl}${endpoint}`, {

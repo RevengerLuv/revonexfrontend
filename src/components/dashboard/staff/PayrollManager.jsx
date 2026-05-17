@@ -116,7 +116,7 @@ const PayrollManager = ({ storeId }) => {
 
     const handlePay = async (method) => {
         if (!selectedPayroll) return;
-        
+
         try {
             if (method === 'razorpay') {
                 const res = await loadRazorpayScript();
@@ -154,7 +154,7 @@ const PayrollManager = ({ storeId }) => {
                                 reference: response.razorpay_payment_id
                             });
                             if (verifyRes.data.success) {
-                                toast.success('Payroll paid successfully via Razorpay!');
+                                toast.success('Payroll paid successfully via UPI/Inr!');
                                 setShowPayModal(false);
                                 fetchPayrolls();
                             }
@@ -177,7 +177,7 @@ const PayrollManager = ({ storeId }) => {
                 const res = await api.post(`/api/staff/stores/${storeId}/payroll/${selectedPayroll._id}/pay`, {
                     method: method
                 });
-                
+
                 if (res.data.success) {
                     toast.success(`Payroll paid successfully using ${method.replace('_', ' ')}!`);
                     setShowPayModal(false);
@@ -369,22 +369,22 @@ const PayrollManager = ({ storeId }) => {
             <AnimatePresence>
                 {showPayModal && selectedPayroll && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                        <motion.div 
-                            initial={{ opacity: 0 }} 
-                            animate={{ opacity: 1 }} 
-                            exit={{ opacity: 0 }} 
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
                             onClick={() => setShowPayModal(false)}
                         />
-                        <motion.div 
-                            initial={{ scale: 0.95, opacity: 0 }} 
-                            animate={{ scale: 1, opacity: 1 }} 
-                            exit={{ scale: 0.95, opacity: 0 }} 
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.95, opacity: 0 }}
                             className="relative w-full max-w-md bg-gray-900 border border-gray-700 rounded-3xl p-6 shadow-2xl"
                         >
                             <div className="flex justify-between items-center mb-6">
                                 <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                    <Wallet className="text-purple-400 w-5 h-5"/> Complete Payment
+                                    <Wallet className="text-purple-400 w-5 h-5" /> Complete Payment
                                 </h3>
                                 <button onClick={() => setShowPayModal(false)} className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-all">
                                     <X className="w-5 h-5" />
@@ -400,8 +400,8 @@ const PayrollManager = ({ storeId }) => {
 
                             <div className="space-y-3">
                                 <p className="text-sm font-semibold text-gray-400 mb-2">Select Payment Method:</p>
-                                
-                                <button 
+
+                                <button
                                     onClick={() => handlePay('razorpay')}
                                     className="w-full flex items-center gap-3 p-4 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-purple-500 rounded-xl transition-all"
                                 >
@@ -415,7 +415,7 @@ const PayrollManager = ({ storeId }) => {
                                     <ArrowRight className="w-4 h-4 text-gray-500" />
                                 </button>
 
-                                <button 
+                                <button
                                     onClick={() => handlePay('store_funds')}
                                     className="w-full flex items-center gap-3 p-4 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-purple-500 rounded-xl transition-all"
                                 >
@@ -429,7 +429,7 @@ const PayrollManager = ({ storeId }) => {
                                     <ArrowRight className="w-4 h-4 text-gray-500" />
                                 </button>
 
-                                <button 
+                                <button
                                     onClick={() => handlePay('offline')}
                                     className="w-full flex items-center gap-3 p-4 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-purple-500 rounded-xl transition-all"
                                 >

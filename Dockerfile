@@ -1,40 +1,22 @@
-FROM node:20-alpine
+FROM node:20-alpine AS build
 
-# Set working directory
 WORKDIR /app
 
-# Enable production environment
-ENV NODE_ENV=production
+ARG REACT_APP_API_URL
+ARG REACT_APP_REVONEX_META_PIXEL_ID
+ENV REACT_APP_API_URL=$REACT_APP_API_URL
+ENV REACT_APP_REVONEX_META_PIXEL_ID=$REACT_APP_REVONEX_META_PIXEL_ID
 
-# Install essential build tools (if any native dependencies exist)
-# RUN apk add --no-cache python3 make g++
-
-# Copy package files first for better layer caching
 COPY package*.json ./
+RUN npm ci --no-audit --no-fund
 
-# Clean up any potential local corruption and install dependencies
-# We use --omit=dev for modern npm and --no-audit/fund for faster builds on CI
-RUN npm config delete proxy && \
-    npm config delete https-proxy && \
-    npm ci --omit=dev --no-audit --no-fund
-
-# Copy the rest of the application code
 COPY . .
+RUN npm run build
 
-# Create a non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nextjs -u 1001 && \
-    chown -R nextjs:nodejs /app
+FROM nginx:1.27-alpine
 
-# Switch to non-root user
-USER nextjs
+COPY --from=build /app/build /usr/share/nginx/html
 
-# Expose the application port
-EXPOSE 5000
+EXPOSE 80
 
-# Health check (optional but recommended for Render)
-# HEALTHCHECK --interval=30s --timeout=3s \
-#   CMD wget --quiet --tries=1 --spider https://revonex.store/health || exit 1
-
-# Start the application
-CMD ["npm", "start"]
+CMD ["nginx", "-g", "daemon off;"]

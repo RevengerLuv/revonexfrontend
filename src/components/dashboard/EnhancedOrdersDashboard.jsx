@@ -15,10 +15,10 @@ import OrderAnalytics from './OrderAnalytics';
 import {
   CreditCard, AlertCircle, ChevronRight, ChevronLeft, RefreshCw, BarChart3,
   TrendingUp, TrendingDown, FileText, Copy, Printer, MessageSquare, Mail as MailIcon,
-  Shield, ShieldAlert, MoreVertical, Trash2, PackageCheck, Download, Package, 
-  Truck, MapPin, DollarSign, ShoppingCart, Search, Filter, Calendar, 
-  CheckCircle, Clock, Users, LayoutDashboard, Settings, Plus, Store, Grid, 
-  Tag, ShoppingBasket, Globe, Sparkles, ChevronDown, LogOut, HelpCircle, 
+  Shield, ShieldAlert, MoreVertical, Trash2, PackageCheck, Download, Package,
+  Truck, MapPin, DollarSign, ShoppingCart, Search, Filter, Calendar,
+  CheckCircle, Clock, Users, LayoutDashboard, Settings, Plus, Store, Grid,
+  Tag, ShoppingBasket, Globe, Sparkles, ChevronDown, LogOut, HelpCircle,
   Eye, Wallet, Activity, AlertTriangle, Star, History, Edit, Loader,
   ExternalLink, Menu, User, Bell, Layout, Coffee, Briefcase, UserCheck, Link2, XCircle
 } from 'lucide-react';
@@ -80,6 +80,7 @@ const EnhancedOrdersDashboard = ({ store }) => {
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   const [showOrderDetails, setShowOrderDetails] = useState(false);
+  const [dsFulfillment, setDsFulfillment] = useState([]); // Phase 3: dropshipping fulfillment data
 
   const [showExportMenu, setShowExportMenu] = useState(false);
 
@@ -88,6 +89,7 @@ const EnhancedOrdersDashboard = ({ store }) => {
   const [statusUpdateOrder, setStatusUpdateOrder] = useState(null);
 
   const [bulkActions, setBulkActions] = useState([]);
+  const [nowTick, setNowTick] = useState(Date.now());
 
 
 
@@ -101,6 +103,17 @@ const EnhancedOrdersDashboard = ({ store }) => {
 
   }, [store]);
 
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 60000);
+    if (!document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      document.body.appendChild(script);
+    }
+    return () => clearInterval(timer);
+  }, []);
+
 
 
   useEffect(() => {
@@ -108,6 +121,17 @@ const EnhancedOrdersDashboard = ({ store }) => {
     filterAndSortOrders();
 
   }, [orders, searchQuery, statusFilter, dateRange, paymentFilter, sortBy]);
+
+  // Phase 3: Fetch dropshipping fulfillment when order detail opens
+  useEffect(() => {
+    if (showOrderDetails && selectedOrder?._id) {
+      api.get(`/api/plugins/dropshipping/fulfillment/${selectedOrder._id}`)
+        .then(res => setDsFulfillment(res.data?.data || []))
+        .catch(() => setDsFulfillment([]));
+    } else {
+      setDsFulfillment([]);
+    }
+  }, [showOrderDetails, selectedOrder]);
 
 
 
@@ -627,6 +651,60 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
   };
 
+  const getPendingDropshippingPayment = (order) => {
+    return (order?.dropshippingFulfillment || []).find(ds => ds.status === 'pending_store_payment');
+  };
+
+  const getDeadlineInfo = (deadlineValue) => {
+    if (!deadlineValue) return null;
+    const remaining = new Date(deadlineValue).getTime() - nowTick;
+    if (remaining <= 0) return { expired: true, urgent: true, text: 'Expired - Customer refunded' };
+    const hours = Math.floor(remaining / 3600000);
+    const mins = Math.floor((remaining % 3600000) / 60000);
+    return {
+      expired: false,
+      urgent: remaining < 6 * 3600000,
+      text: `${hours}h ${mins}m left`
+    };
+  };
+
+  const payDropshippingOrder = async (ds, sourceOrderId) => {
+    try {
+      const res = await api.post(`/api/plugins/dropshipping/orders/${ds._id}/pay`, { storeId: store._id });
+      const { razorpayOrder, razorpayKeyId } = res.data.data;
+      const options = {
+        key: razorpayKeyId,
+        amount: razorpayOrder.amount,
+        currency: razorpayOrder.currency,
+        name: 'Revonex - Supplier Payment',
+        description: 'Pay supplier for dropshipping order',
+        order_id: razorpayOrder.id,
+        handler: async (response) => {
+          try {
+            await api.post(`/api/plugins/dropshipping/orders/${ds._id}/verify-payment`, {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              storeId: store._id
+            });
+            toast.success('Payment confirmed. Order sent to supplier.');
+            fetchOrders();
+            if (sourceOrderId) {
+              api.get(`/api/plugins/dropshipping/fulfillment/${sourceOrderId}`)
+                .then(r => setDsFulfillment(r.data?.data || []))
+                .catch(() => { });
+            }
+          } catch { toast.error('Payment verification failed'); }
+        },
+        theme: { color: '#f59e0b' }
+      };
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to initiate payment');
+    }
+  };
+
 
 
   // Pagination calculations
@@ -1123,9 +1201,13 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
               {currentItems.length > 0 ? (
 
-                currentItems.map((order) => (
+                currentItems.map((order) => {
+                  const pendingDsPayment = getPendingDropshippingPayment(order);
+                  const deadline = getDeadlineInfo(pendingDsPayment?.paymentDeadline);
+                  const needsDsPayment = !!pendingDsPayment && !deadline?.expired;
+                  return (
 
-                  <tr key={order._id} className="hover:bg-gray-800/10 transition-colors">
+                  <tr key={order._id} className={`transition-colors ${pendingDsPayment ? (deadline?.urgent ? 'bg-red-950/20 hover:bg-red-950/30 ring-1 ring-red-500/30' : 'bg-amber-950/20 hover:bg-amber-950/30 ring-1 ring-amber-500/30') : 'hover:bg-gray-800/10'}`}>
 
                     <td className="px-6 py-4">
 
@@ -1158,6 +1240,10 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                           {(order.items || []).length} item{(order.items || []).length !== 1 ? 's' : ''}
 
                         </div>
+                        {/* Phase 3: DROPSHIP badge — check items for dropshippingMeta */}
+                        {(order.fulfillmentSource === 'supplier' || (order.dropshippingFulfillment || []).length > 0 || (order.items || []).some(i => i.dropshippingMeta?.isDropshipped)) && (
+                          <span className="mt-1 inline-block text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400 font-bold uppercase tracking-wider">Dropship</span>
+                        )}
 
                       </div>
 
@@ -1239,6 +1325,13 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
                         )}
 
+                        {pendingDsPayment && (
+                          <div className={`text-xs flex items-center gap-1 px-2 py-1 rounded-lg w-fit border ${deadline?.expired ? 'bg-red-500/10 text-red-300 border-red-500/30' : deadline?.urgent ? 'bg-red-500/15 text-red-300 border-red-500/40' : 'bg-amber-500/10 text-amber-300 border-amber-500/30'}`}>
+                            <AlertTriangle className="w-3 h-3" />
+                            {deadline?.text || 'Payment due'}
+                          </div>
+                        )}
+
                       </div>
 
                     </td>
@@ -1271,6 +1364,28 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
 
 
+                        {needsDsPayment && (
+                          <button
+                            onClick={() => payDropshippingOrder(pendingDsPayment, order._id)}
+                            className={`px-3 py-2 rounded-lg border text-xs font-bold transition-colors flex items-center gap-1 ${deadline?.urgent ? 'bg-red-600 hover:bg-red-700 border-red-500 text-white' : 'bg-amber-500 hover:bg-amber-600 border-amber-400 text-white'}`}
+                            title="Pay supplier now"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            Pay Now
+                          </button>
+                        )}
+
+                        {!needsDsPayment && pendingDsPayment && deadline?.expired && (
+                          <span className="text-[10px] px-2 py-1 rounded-lg bg-red-500/10 text-red-300 border border-red-500/30">
+                            Refunded
+                          </span>
+                        )}
+
+                        {order.fulfillmentSource === 'supplier' ? (
+                          <span className="text-[10px] px-2 py-1 rounded-lg bg-teal-500/10 text-teal-300 border border-teal-500/20">
+                            Supplier controlled
+                          </span>
+                        ) : (
                         <div className="relative">
 
                           <button
@@ -1296,22 +1411,6 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                           {bulkActions.includes(order._id) && (
 
                             <div className="absolute right-0 mt-2 w-48 bg-gray-800 border border-gray-700 rounded-xl shadow-lg z-10">
-
-                              {order.status !== 'completed' && (
-
-                                <button
-
-                                  onClick={() => handleStatusUpdate(order.orderId, 'completed')}
-
-                                  className="w-full px-4 py-3 text-left hover:bg-gray-700/50 border-b border-gray-700 text-green-400"
-
-                                >
-
-                                  Mark as Completed
-
-                                </button>
-
-                              )}
 
                               {order.status !== 'cancelled' && (
 
@@ -1343,43 +1442,52 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
                               </button>
 
-                              <button
+                              {order.fulfillmentSource === 'supplier' ? (
+                                <div className="w-full px-4 py-3 text-left text-xs text-gray-500 italic border-b border-gray-700">
+                                  <Truck className="w-3.5 h-3.5 inline mr-1.5 text-teal-500" />
+                                  Supplier controls fulfillment — no actions available
+                                </div>
+                              ) : (
+                                <>
+                                  <button
 
-                                onClick={() => {
+                                    onClick={() => {
 
-                                  setStatusUpdateOrder(order);
+                                      setStatusUpdateOrder(order);
 
-                                  setShowStatusModal(true);
+                                      setShowStatusModal(true);
 
-                                  // Close actions dropdown
+                                      // Close actions dropdown
 
-                                  setBulkActions(bulkActions.filter(id => id !== order._id));
+                                      setBulkActions(bulkActions.filter(id => id !== order._id));
 
-                                }}
+                                    }}
 
-                                className="w-full px-4 py-3 text-left hover:bg-gray-700/50 border-b border-gray-700 text-blue-400 font-medium"
+                                    className="w-full px-4 py-3 text-left hover:bg-gray-700/50 border-b border-gray-700 text-blue-400 font-medium"
 
-                              >
+                                  >
 
-                                {store?.storeType === 'digital' ? <PackageCheck className="w-4 h-4 inline mr-2" /> : <Truck className="w-4 h-4 inline mr-2" />}
+                                    {store?.storeType === 'digital' ? <PackageCheck className="w-4 h-4 inline mr-2" /> : <Truck className="w-4 h-4 inline mr-2" />}
 
-                                Update Status
+                                    Update Status
 
-                              </button>
+                                  </button>
 
-                              <button
+                                  <button
 
-                                onClick={() => handleDeleteOrder(order._id)}
+                                    onClick={() => handleDeleteOrder(order._id)}
 
-                                className="w-full px-4 py-3 text-left hover:bg-gray-700/50 text-red-500 font-bold"
+                                    className="w-full px-4 py-3 text-left hover:bg-gray-700/50 text-red-500 font-bold"
 
-                              >
+                                  >
 
-                                <Trash2 className="w-4 h-4 inline mr-2" />
+                                    <Trash2 className="w-4 h-4 inline mr-2" />
 
-                                Delete Order
+                                    Delete Order
 
-                              </button>
+                                  </button>
+                                </>
+                              )}
 
                               <button
 
@@ -1406,14 +1514,15 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                           )}
 
                         </div>
+                        )}
 
                       </div>
 
                     </td>
 
                   </tr>
-
-                ))
+                  );
+                })
 
               ) : (
 
@@ -1645,6 +1754,77 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
                 </div>
 
+                {/* Dropshipping Payment CTA for pending_store_payment orders */}
+                {dsFulfillment.length > 0 && dsFulfillment.some(ds => ds.status === 'pending_store_payment') && (
+                  <div className="mb-6 bg-orange-500/10 border-2 border-orange-500/40 rounded-xl p-5 animate-pulse-subtle">
+                    <div className="flex items-center gap-2 mb-3">
+                      <AlertTriangle className="w-5 h-5 text-orange-400" />
+                      <span className="text-base font-bold text-orange-300">ACTION REQUIRED — Payment Pending</span>
+                    </div>
+                    <p className="text-sm text-gray-300 mb-3">Pay the supplier cost to confirm this order. The supplier won't process it until you pay.</p>
+                    {dsFulfillment.filter(ds => ds.status === 'pending_store_payment').map((ds, i) => {
+                      const deadline = ds.paymentDeadline ? new Date(ds.paymentDeadline) : null;
+                      const remaining = deadline ? Math.max(0, deadline - Date.now()) : 0;
+                      const hoursLeft = Math.floor(remaining / (1000 * 60 * 60));
+                      const minsLeft = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+                      return (
+                        <div key={i} className="bg-gray-800/60 rounded-lg p-4 mb-2 space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-gray-400">Amount Due:</span>
+                            <span className="text-white font-bold">₹{ds.totalAmount}</span>
+                          </div>
+                          {deadline && (
+                            <div className="flex justify-between text-sm">
+                              <span className="text-gray-400">⏱ Time remaining:</span>
+                              <span className={`font-medium ${hoursLeft < 12 ? 'text-red-400' : 'text-yellow-400'}`}>{hoursLeft}h {minsLeft}m</span>
+                            </div>
+                          )}
+                          <button
+                            onClick={async () => {
+                              try {
+                                const res = await api.post(`/api/plugins/dropshipping/orders/${ds._id}/pay`, { storeId: store._id });
+                                const { razorpayOrder, razorpayKeyId } = res.data.data;
+                                const options = {
+                                  key: razorpayKeyId,
+                                  amount: razorpayOrder.amount,
+                                  currency: razorpayOrder.currency,
+                                  name: 'Revonex — Supplier Payment',
+                                  description: `Pay supplier for order`,
+                                  order_id: razorpayOrder.id,
+                                  handler: async (response) => {
+                                    try {
+                                      await api.post(`/api/plugins/dropshipping/orders/${ds._id}/verify-payment`, {
+                                        razorpay_order_id: response.razorpay_order_id,
+                                        razorpay_payment_id: response.razorpay_payment_id,
+                                        razorpay_signature: response.razorpay_signature,
+                                        storeId: store._id
+                                      });
+                                      toast.success('✅ Payment confirmed! Order sent to supplier.');
+                                      // Refresh fulfillment data
+                                      api.get(`/api/plugins/dropshipping/fulfillment/${selectedOrder._id}`)
+                                        .then(r => setDsFulfillment(r.data?.data || []))
+                                        .catch(() => { });
+                                    } catch { toast.error('Payment verification failed'); }
+                                  },
+                                  theme: { color: '#f59e0b' }
+                                };
+                                const rzp = new window.Razorpay(options);
+                                rzp.open();
+                              } catch (err) {
+                                toast.error(err.response?.data?.error || 'Failed to initiate payment');
+                              }
+                            }}
+                            className="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl font-bold hover:shadow-lg hover:shadow-orange-500/20 transition-all flex items-center justify-center gap-2"
+                          >
+                            <CreditCard className="w-5 h-5" />
+                            Pay Now — ₹{ds.totalAmount} via UPI/Inr
+                          </button>
+                          <p className="text-[10px] text-gray-500 text-center">Order auto-cancels if not paid within 72 hours</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
 
                 {/* Order Info Grid */}
@@ -1833,6 +2013,40 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
                         )}
 
+                        {/* Phase 3: Dropshipping Fulfillment Block */}
+                        {dsFulfillment.length > 0 && dsFulfillment.some(ds => ds.items?.some(di => di.productName === item.name)) && (
+                          <div className="mt-3 pt-3 border-t border-gray-700/30">
+                            {dsFulfillment.filter(ds => ds.items?.some(di => di.productName === item.name)).map((ds, dsIdx) => {
+                              const statusColors = { pending_store_payment: 'text-orange-400', auto_cancelled: 'text-red-400', processing: 'text-blue-400', shipped: 'text-orange-400', delivered: 'text-green-400', paid: 'text-teal-400' };
+                              return (
+                                <div key={dsIdx} className="bg-teal-500/5 border border-teal-500/20 rounded-lg p-3">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <Truck className="w-4 h-4 text-teal-400" />
+                                    <span className="text-sm font-medium text-teal-300">Fulfillment: Dropshipping</span>
+                                  </div>
+                                  <p className="text-xs text-gray-400 mb-2">Your order is assigned to the seller. You just chill — we'll handle delivery!</p>
+                                  <div className="flex items-center gap-3 text-xs">
+                                    <span className="text-gray-500">Status:</span>
+                                    <span className={`font-medium capitalize ${statusColors[ds.status] || 'text-gray-400'}`}>{ds.status}</span>
+                                  </div>
+                                  {ds.tracking?.trackingNumber && (
+                                    <div className="flex items-center gap-3 text-xs mt-1">
+                                      <span className="text-gray-500">Tracking:</span>
+                                      <span className="text-white font-mono">{ds.tracking.courierName} — {ds.tracking.trackingNumber}</span>
+                                      <button
+                                        onClick={() => { navigator.clipboard.writeText(ds.tracking.trackingNumber); toast.success('Tracking copied!'); }}
+                                        className="text-teal-400 hover:text-teal-300"
+                                      >
+                                        <Copy className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
                       </div>
 
                     ))}
@@ -1885,7 +2099,7 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
 
 
 
-                  {selectedOrder.status !== 'completed' && (
+                  {selectedOrder.fulfillmentSource !== 'supplier' && selectedOrder.status !== 'completed' && (
 
                     <button
 
@@ -1900,7 +2114,7 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                       Mark as Completed
                     </button>
                   )}
-                  {selectedOrder.status !== 'cancelled' && (
+                  {selectedOrder.fulfillmentSource !== 'supplier' && selectedOrder.status !== 'cancelled' && (
                     <button
                       onClick={() => {
                         handleStatusUpdate(selectedOrder.orderId, 'cancelled');
@@ -1971,11 +2185,10 @@ re                Total Revenue: {filteredOrders.reduce((sum, o) => sum + (o.tot
                         handleStatusUpdate(statusUpdateOrder.orderId, status.val);
                         setShowStatusModal(false);
                       }}
-                      className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${
-                        statusUpdateOrder.status === status.val
+                      className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${statusUpdateOrder.status === status.val
                           ? 'border-purple-500 bg-purple-500/10'
                           : 'border-gray-800 bg-gray-800/30 hover:bg-gray-800'
-                      }`}
+                        }`}
                     >
                       <div className={`p-2 rounded-lg ${status.bg}`}>
                         <status.icon className={`w-5 h-5 ${status.color}`} />

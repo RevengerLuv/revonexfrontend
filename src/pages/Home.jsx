@@ -242,7 +242,7 @@ const Home = () => {
 
       name: 'Starter',
 
-      price: '₹149',
+      price: '₹249',
 
       period: '/month',
 
@@ -282,7 +282,7 @@ const Home = () => {
 
       name: 'Pro',
 
-      price: '₹349',
+      price: '₹549',
 
       period: '/month',
 

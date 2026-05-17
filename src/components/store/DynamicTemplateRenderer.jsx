@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import * as LucideIcons from 'lucide-react';
 import apiService from '../../services/api';
@@ -109,27 +110,60 @@ const compilationCache = new Map();
 
 // ── Lazy-loaded real modules for mock require ──
 // These are loaded once and cached. Using require() so they resolve through webpack.
+// IMPORTANT: Each module is loaded in its own try/catch so one failure
+// doesn't cascade and break ALL modules (which was the root cause of
+// toast.error/AuthModal being no-op stubs).
 let _realModules = null;
 function getRealModules() {
   if (_realModules) return _realModules;
-  try {
-    _realModules = {
-      toast: require('react-hot-toast').toast,
-      toastModule: require('react-hot-toast'),
-      imageHelpers: require('../../utils/imageHelpers'),
-      apiService: require('../../services/api'),
-      orderWindowUtils: require('../../utils/orderWindowUtils'),
-    };
-  } catch (e) {
-    console.warn('[DynamicRenderer] Failed to load some real modules:', e);
-    _realModules = {
-      toast: () => {},
-      toastModule: { toast: () => {}, Toaster: () => null },
-      imageHelpers: { getImageUrl: (url) => url, getProductImages: () => [] },
-      apiService: { default: { get: () => Promise.resolve({ data: {} }), post: () => Promise.resolve({ data: {} }) } },
-      orderWindowUtils: { buildOrdersUrl: () => '#' },
-    };
-  }
+
+  // Build a no-op toast function with all expected methods (fallback)
+  const noopToast = Object.assign(() => {}, {
+    error: () => {}, success: () => {}, loading: () => {},
+    dismiss: () => {}, promise: () => Promise.resolve(),
+    custom: () => {}, remove: () => {}, dismissAll: () => {},
+    removeAll: () => {},
+  });
+
+  // Start with safe defaults for everything
+  _realModules = {
+    toast: noopToast,
+    toastModule: { default: noopToast, toast: noopToast, Toaster: () => null },
+    imageHelpers: { getImageUrl: (url) => url, getProductImages: () => [] },
+    apiService: { default: { get: () => Promise.resolve({ data: {} }), post: () => Promise.resolve({ data: {} }) } },
+    orderWindowUtils: { buildOrdersUrl: () => '#' },
+  };
+
+  // Use the top-level imported `toast` (via ES import at file top).
+  // DO NOT use require('react-hot-toast') here — it triggers goober's keyframes
+  // before goober.setup() runs, causing "R.keyframes is not a function".
+  _realModules.toast = toast;
+  _realModules.toastModule = { default: toast, toast: toast, Toaster: () => null };
+
+  try { _realModules.imageHelpers = require('../../utils/imageHelpers'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load imageHelpers:', e.message); }
+
+  try { _realModules.apiService = require('../../services/api'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load api service:', e.message); }
+
+  try { _realModules.orderWindowUtils = require('../../utils/orderWindowUtils'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load orderWindowUtils:', e.message); }
+
+  try { _realModules.AuthModal = require('../AuthModal'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load AuthModal:', e.message); }
+
+  try { _realModules.StoreCart = require('./StoreCart'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load StoreCart:', e.message); }
+
+  try { _realModules.CartNavbarItem = require('./CartNavbarItem'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load CartNavbarItem:', e.message); }
+
+  try { _realModules.OrdersNavbarItem = require('./OrdersNavbarItem'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load OrdersNavbarItem:', e.message); }
+
+  try { _realModules.SharedStoreNavbar = require('../templates/SharedStoreNavbar'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load SharedStoreNavbar:', e.message); }
+
   return _realModules;
 }
 
@@ -258,9 +292,31 @@ function compileTemplate(codeString) {
     const mockRequire = (moduleName) => {
       // ── NPM packages ──
       if (moduleName === 'react') return React;
-      if (moduleName === 'framer-motion') return esm({ default: { motion, AnimatePresence }, motion, AnimatePresence });
+      if (moduleName === 'framer-motion') {
+        // Provide a keyframes stub — returns an empty animation definition
+        const keyframesStub = (values) => values || {};
+        return esm({ default: { motion, AnimatePresence }, motion, AnimatePresence, keyframes: keyframesStub });
+      }
       if (moduleName === 'lucide-react') return esm(LucideIcons);
-      if (moduleName === 'react-hot-toast') return esm({ default: realMods.toastModule, toast: realMods.toast });
+      if (moduleName === 'react-hot-toast') {
+        // realMods.toast is the default export with .error(), .success(), etc.
+        const t = realMods.toast;
+        console.log('[DynamicRenderer] react-hot-toast mock — toast type:', typeof t, 'has .error:', typeof t?.error, 'has .success:', typeof t?.success);
+        return esm({ default: t, toast: t, Toaster: realMods.toastModule?.Toaster || (() => null) });
+      }
+      // styled-components / @emotion stubs
+      if (moduleName === 'styled-components' || moduleName === '@emotion/react' || moduleName === '@emotion/styled') {
+        const keyframesStub = (strings, ...args) => {
+          // Tagged template literal or function call — return a CSS class name placeholder
+          if (Array.isArray(strings)) return strings.join('');
+          return strings || '';
+        };
+        const cssStub = (strings, ...args) => (Array.isArray(strings) ? strings.join('') : strings || '');
+        const styledProxy = new Proxy(() => () => (props) => React.createElement('div', props, props.children), {
+          get: (_, tag) => () => (props) => React.createElement(tag, props, props.children)
+        });
+        return esm({ default: styledProxy, styled: styledProxy, keyframes: keyframesStub, css: cssStub, ThemeProvider: stubComponent('ThemeProvider') });
+      }
 
       // ── Utility modules (provide real implementations) ──
       if (moduleName.includes('imageHelpers') || moduleName.includes('utils/imageHelpers')) {
@@ -306,18 +362,36 @@ function compileTemplate(codeString) {
         return esm({ default: hook, useEcommerceSettings: hook });
       }
 
-      // ── UI Components (provide stub components) ──
+      // ── UI Components ──
+      // Serve real implementations when available, otherwise stub
+      if (moduleName.includes('AuthModal')) {
+        if (realMods.AuthModal) return esm(realMods.AuthModal);
+        return esm({ default: stubComponent('AuthModal') });
+      }
+      if (moduleName.includes('StoreCart')) {
+        if (realMods.StoreCart) return esm(realMods.StoreCart);
+        return esm({ default: stubComponent('StoreCart') });
+      }
+      if (moduleName.includes('CartNavbarItem')) {
+        if (realMods.CartNavbarItem) return esm(realMods.CartNavbarItem);
+        return esm({ default: stubComponent('CartNavbarItem') });
+      }
+      if (moduleName.includes('OrdersNavbarItem')) {
+        if (realMods.OrdersNavbarItem) return esm(realMods.OrdersNavbarItem);
+        return esm({ default: stubComponent('OrdersNavbarItem') });
+      }
+      if (moduleName.includes('SharedStoreNavbar')) {
+        if (realMods.SharedStoreNavbar) return esm(realMods.SharedStoreNavbar);
+        return esm({ default: stubComponent('SharedStoreNavbar') });
+      }
+
       const componentStubs = {
         'DeliveryModal': 'DeliveryModal',
-        'AuthModal': 'AuthModal',
         'OrdersModal': 'OrdersModal',
         'BuilderSection': 'BuilderSection',
         'MaintenancePage': 'MaintenancePage',
         'VIPCardPayment': 'VIPCardPayment',
-        'OrdersNavbarItem': 'OrdersNavbarItem',
-        'CartNavbarItem': 'CartNavbarItem',
         'OrderActionButtons': 'OrderActionButtons',
-        'StoreCart': 'StoreCart',
       };
 
       for (const [pattern, name] of Object.entries(componentStubs)) {
@@ -586,4 +660,3 @@ class DynamicErrorBoundary extends React.Component {
 
 export { compileTemplate };
 export default DynamicTemplateRenderer;
-

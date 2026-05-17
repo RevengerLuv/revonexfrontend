@@ -177,7 +177,7 @@ const Register = () => {
 
   const handleGoogleLogin = async () => {
     setLoading(true);
-    const backendUrl = process.env.REACT_APP_API_URL || 'https://revonex-backend.onrender.com';
+    const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
     try {
       for (let i = 0; i < 5; i++) {

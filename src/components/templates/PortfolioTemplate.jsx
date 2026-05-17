@@ -7,6 +7,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import AuthModal from '../AuthModal';
 
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { productCardSummary, sanitizeHtml } from '../../utils/htmlUtils';
 
 import apiService from '../../services/api';
 
@@ -1303,7 +1304,7 @@ const PortfolioTemplate = ({
 
 
 
-                          <p className="text-gray-300 text-sm mb-4 line-clamp-2">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 100) || 'Premium quality product'}</p>
+                          <p className="text-gray-300 text-sm mb-4 line-clamp-2">{productCardSummary(product) || 'Premium quality product'}</p>
 
 
 
@@ -1451,7 +1452,7 @@ const PortfolioTemplate = ({
 
                                 <h3 className="font-bold text-xl text-white mb-2">{product.name}</h3>
 
-                                <p className="text-gray-300">{(product.shortDescription || product.description || '').replace(/<[^>]*>?/gm, '').substring(0, 150) || 'Premium quality product'}</p>
+                                <p className="text-gray-300">{productCardSummary(product, 150) || 'Premium quality product'}</p>
 
                               </div>
 
@@ -3054,7 +3055,7 @@ const PortfolioTemplate = ({
 
                           {selectedProduct.description ? (
 
-                            <div dangerouslySetInnerHTML={{ __html: selectedProduct.description }} />
+                            <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedProduct.description) }} />
 
                           ) : (
 

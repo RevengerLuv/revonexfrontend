@@ -1,7 +1,9 @@
-const PIXEL_ID = process.env.REACT_APP_REVONEX_META_PIXEL_ID || '111111111111111'; // Fallback for dev
+const PIXEL_ID = process.env.REACT_APP_REVONEX_META_PIXEL_ID;
 
 export const initPixel = () => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && PIXEL_ID) {
+        window.__revonexPixelIds = window.__revonexPixelIds || new Set();
+
         !function (f, b, e, v, n, t, s) {
             if (f.fbq) return; n = f.fbq = function () {
                 n.callMethod ?
@@ -14,19 +16,22 @@ export const initPixel = () => {
         }(window, document, 'script',
             'https://connect.facebook.net/en_US/fbevents.js');
 
-        window.fbq('init', PIXEL_ID);
+        if (!window.__revonexPixelIds.has(PIXEL_ID)) {
+            window.fbq('init', PIXEL_ID);
+            window.__revonexPixelIds.add(PIXEL_ID);
+        }
         window.fbq('track', 'PageView');
     }
 };
 
 export const trackPixelEvent = (eventName, data = {}) => {
-    if (typeof window !== 'undefined' && window.fbq) {
+    if (typeof window !== 'undefined' && PIXEL_ID && window.fbq) {
         window.fbq('track', eventName, data);
     }
 };
 
 export const trackCustomEvent = (eventName, data = {}) => {
-    if (typeof window !== 'undefined' && window.fbq) {
+    if (typeof window !== 'undefined' && PIXEL_ID && window.fbq) {
         window.fbq('trackCustom', eventName, data);
     }
 };

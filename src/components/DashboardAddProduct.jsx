@@ -25,6 +25,7 @@ import { toast } from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 
 import RichTextEditor from './RichTextEditor';
+import DropshippingInventorySelector from './dashboard/DropshippingInventorySelector';
 
 
 
@@ -146,6 +147,34 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
   const [customFields, setCustomFields] = useState([]);
 
   const [images, setImages] = useState([]);
+
+  // Phase 3: Dropshipping product linking
+  const [dropshippingMeta, setDropshippingMeta] = useState(null);
+  const [showDropshippingSelector, setShowDropshippingSelector] = useState(false);
+
+  const handleDropshippingSelect = (data) => {
+    setFormData(prev => ({
+      ...prev,
+      name: data.name,
+      description: data.description,
+      price: data.price.toString(),
+      shortDescription: '',
+    }));
+    if (data.category) setCategories([data.category]);
+    if (data.images && data.images.length > 0) {
+      setImages(data.images);
+      setFiles([]); // URL images, not File objects
+    }
+    setDropshippingMeta(data.dropshippingMeta);
+  };
+
+  const clearDropshippingSelection = () => {
+    setDropshippingMeta(null);
+    setFormData(prev => ({ ...prev, name: '', description: '', price: '', shortDescription: '' }));
+    setCategories([]);
+    setImages([]);
+    setFiles([]);
+  };
 
   const [dimensions, setDimensions] = useState({
 
@@ -864,6 +893,11 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
       });
 
+      // Phase 3: Add dropshipping meta if linked
+      if (dropshippingMeta && dropshippingMeta.isDropshipped) {
+        formDataToSend.append('dropshippingMeta', JSON.stringify(dropshippingMeta));
+      }
+
 
 
       const resolvedStoreId = store._id || store.id;
@@ -1076,6 +1110,8 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
     setInventoryType('none');
 
     setInventoryItems([]);
+
+    setDropshippingMeta(null);
 
   };
 
@@ -1322,6 +1358,41 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
                     />
 
                   </div>
+
+                  {/* Phase 3: Dropshipping Inventory Selector */}
+                  {!productToEdit && (
+                    <div className="md:col-span-2">
+                      <div className="border border-dashed border-gray-700/60 rounded-xl p-4 bg-gray-800/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Package className="w-4 h-4 text-teal-400" />
+                          <span className="text-sm font-medium text-gray-300">Source from Dropshipping Inventory</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400 font-bold uppercase tracking-wider">Dropshipping</span>
+                        </div>
+                        {dropshippingMeta ? (
+                          <div className="flex items-center gap-3 mt-2 bg-teal-500/10 border border-teal-500/30 rounded-lg px-3 py-2">
+                            <CheckCircle className="w-4 h-4 text-teal-400 flex-shrink-0" />
+                            <span className="text-sm text-teal-300 flex-1 truncate">Linked to dropshipping product</span>
+                            <button type="button" onClick={clearDropshippingSelection} className="text-gray-400 hover:text-red-400 p-0.5"><X className="w-4 h-4" /></button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setShowDropshippingSelector(true)}
+                            className="mt-1 w-full py-2.5 border border-gray-700 hover:border-teal-500/50 rounded-lg text-sm text-gray-400 hover:text-teal-400 transition-colors"
+                          >
+                            Select a Dropshipping Product
+                          </button>
+                        )}
+                      </div>
+                      {showDropshippingSelector && (
+                        <DropshippingInventorySelector
+                          storeId={store?._id || store?.id}
+                          onSelect={handleDropshippingSelect}
+                          onClose={() => setShowDropshippingSelector(false)}
+                        />
+                      )}
+                    </div>
+                  )}
 
 
 

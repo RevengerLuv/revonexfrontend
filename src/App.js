@@ -95,6 +95,11 @@ const StoreBuilder = lazy(() => import('./components/builder/StoreBuilder'));
 const AdvancedPricingPlugin = lazy(() => import('./components/dashboard/plugins/AdvancedPricingPlugin'));
 const CodeEditorPlugin = lazy(() => import('./components/dashboard/plugins/CodeEditorPlugin'));
 const AICustomizePlugin = lazy(() => import('./components/dashboard/plugins/AICustomizePlugin'));
+const DropshippingShopping = lazy(() => import('./components/dashboard/plugins/DropshippingShopping'));
+const DropshippingInventory = lazy(() => import('./components/dashboard/plugins/DropshippingInventory'));
+const DiscordPlugin = lazy(() => import('./components/dashboard/plugins/DiscordPlugin'));
+const TelegramPlugin = lazy(() => import('./components/dashboard/plugins/TelegramPlugin'));
+const SupplierPanel = lazy(() => import('./pages/SupplierPanel'));
 
 const Login = lazy(() => import('./components/auth/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -328,6 +333,26 @@ const CodeEditorPluginWrapper = () => {
 const AICustomizePluginWrapper = () => {
   const { selectedStore } = useOutletContext();
   return <AICustomizePlugin store={selectedStore} />;
+};
+
+const DropshippingShoppingWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <DropshippingShopping store={selectedStore} />;
+};
+
+const DiscordPluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <DiscordPlugin store={selectedStore} />;
+};
+
+const TelegramPluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <TelegramPlugin store={selectedStore} />;
+};
+
+const DropshippingInventoryWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <DropshippingInventory store={selectedStore} />;
 };
 
 const useStoreDetection = () => {
@@ -1165,10 +1190,16 @@ const App = () => {
                         <Route path="advanced-pricing" element={<AdvancedPricingPluginWrapper />} />
                         <Route path="code-editor" element={<CodeEditorPluginWrapper />} />
                         <Route path="ai-customize" element={<AICustomizePluginWrapper />} />
+                        <Route path="discord-notifications" element={<DiscordPluginWrapper />} />
+                        <Route path="telegram-notifications" element={<TelegramPluginWrapper />} />
+                        <Route path="dropshipping/shopping" element={<DropshippingShoppingWrapper />} />
+                        <Route path="dropshipping/inventory" element={<DropshippingInventoryWrapper />} />
                         <Route path="*" element={null} />
                       </Route>
 
-
+                      {/* Supplier Panel — separate from store dashboard */}
+                      <Route path="/supplier" element={<SupplierPanel />} />
+                      <Route path="/supplier/*" element={<SupplierPanel />} />
 
 
 

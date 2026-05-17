@@ -4,7 +4,7 @@ const getApiUrl = () => {
     if (process.env.REACT_APP_API_URL) {
         return process.env.REACT_APP_API_URL;
     }
-    return 'https://revonex-backend.onrender.com';
+    return 'http://localhost:5000';
 };
 
 
@@ -25,7 +25,7 @@ export const getImageUrl = (imageData) => {
 
     if (typeof imageData === 'string') {
 
-        if (imageData.startsWith('https')) return imageData;
+        if (imageData.startsWith('http')) return imageData;
 
         if (imageData.startsWith('blob:')) return imageData;
 
