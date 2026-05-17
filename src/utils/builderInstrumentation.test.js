@@ -54,4 +54,55 @@ describe('builderInstrumentation', () => {
     expect(hero).toHaveStyle('color: rgb(238, 238, 238)');
     expect(hero).toHaveStyle('padding-top: 48px');
   });
+
+  it('reflects content settings on existing template sections', () => {
+    document.body.innerHTML = `
+      <div id="root">
+        <section class="hero">
+          <h1>Original Hero</h1>
+          <p>Original subtitle</p>
+          <a href="#products">Original button</a>
+          <img src="/original-banner.jpg" alt="Hero" />
+        </section>
+        <section id="products">
+          <h2>Original Products</h2>
+          <div class="grid"><article>Product</article></div>
+        </section>
+      </div>
+    `;
+
+    const root = document.getElementById('root');
+    instrumentBuilderSections(root, {
+      templateId: 'minimal',
+      overrides: {
+        hero: {
+          type: 'hero',
+          settings: {
+            title: 'Launch Title',
+            subtitle: 'Launch subtitle',
+            buttonText: 'Start shopping',
+            backgroundImage: '/new-banner.jpg'
+          }
+        },
+        products: {
+          type: 'product-grid',
+          settings: {
+            title: 'Featured Picks',
+            columns: 3,
+            textColor: '#123456',
+            fontWeight: 'extra-bold'
+          }
+        }
+      }
+    });
+
+    expect(root.querySelector('h1')).toHaveTextContent('Launch Title');
+    expect(root.querySelector('.hero p')).toHaveTextContent('Launch subtitle');
+    expect(root.querySelector('.hero a')).toHaveTextContent('Start shopping');
+    expect(root.querySelector('.hero img')).toHaveAttribute('src', '/new-banner.jpg');
+    expect(root.querySelector('#products h2')).toHaveTextContent('Featured Picks');
+    expect(root.querySelector('#products h2')).toHaveStyle('color: rgb(18, 52, 86)');
+    expect(root.querySelector('#products h2')).toHaveStyle('font-weight: 800');
+    expect(root.querySelector('#products .grid')).toHaveStyle('grid-template-columns: repeat(3, minmax(0, 1fr))');
+  });
 });
