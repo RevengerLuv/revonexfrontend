@@ -2,16 +2,17 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import {
     Type, Image as ImageIcon, Layout, Box,
-    ShoppingBag, List, MessageSquare, Menu
+    ShoppingBag, List
 } from 'lucide-react';
 
-const ElementCard = ({ type, icon: Icon, label, onDragStart, onAdd }) => (
+const ElementCard = ({ type, icon: Icon, label, onDragStart, onDragEnd, onAdd }) => (
     <motion.div
         layout
         draggable
         whileHover={{ scale: 1.02, backgroundColor: 'rgba(255,255,255,0.05)' }}
         whileTap={{ scale: 0.98 }}
         onDragStart={(e) => onDragStart(e, type)}
+        onDragEnd={onDragEnd}
         onClick={() => onAdd(type)}
         className="flex items-center gap-3 p-3 rounded-xl border border-gray-800 bg-gray-900/50 cursor-pointer hover:border-purple-500/30 transition-colors group"
     >
@@ -20,7 +21,7 @@ const ElementCard = ({ type, icon: Icon, label, onDragStart, onAdd }) => (
         </div>
         <div className="flex-1">
             <span className="text-sm font-medium text-gray-300 block">{label}</span>
-            <span className="text-[10px] text-gray-500">Click to add</span>
+            <span className="text-[10px] text-gray-500">Click or drag</span>
         </div>
         <div className="opacity-0 group-hover:opacity-100 text-purple-500">
             +
@@ -28,10 +29,20 @@ const ElementCard = ({ type, icon: Icon, label, onDragStart, onAdd }) => (
     </motion.div>
 );
 
-const ElementsLibrary = ({ onAddSection }) => {
+const ElementsLibrary = ({ onAddSection, onDragStart, onDragEnd }) => {
     const handleDragStart = (e, type) => {
         e.dataTransfer.setData('application/react-dnd', type);
+        e.dataTransfer.setData('text/plain', type);
         e.dataTransfer.effectAllowed = 'copy';
+        if (onDragStart) {
+            onDragStart(type);
+        }
+    };
+
+    const handleDragEnd = () => {
+        if (onDragEnd) {
+            onDragEnd();
+        }
     };
 
     const handleAdd = (type) => {
@@ -62,6 +73,7 @@ const ElementsLibrary = ({ onAddSection }) => {
                         key={el.type}
                         {...el}
                         onDragStart={handleDragStart}
+                        onDragEnd={handleDragEnd}
                         onAdd={handleAdd}
                     />
                 ))}

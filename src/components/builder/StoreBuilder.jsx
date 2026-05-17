@@ -4,7 +4,6 @@ import { Save, Eye, Monitor, Tablet, Smartphone, ArrowLeft, Loader } from 'lucid
 import { toast } from 'react-hot-toast';
 import apiService from '../../services/api';
 import ElementsLibrary from './ElementsLibrary';
-import Canvas from './Canvas';
 import PropertiesPanel from './PropertiesPanel';
 import { themeStructure, getDefaultSettings } from '../../theme/themeStructure';
 
@@ -19,6 +18,7 @@ const StoreBuilder = ({ user, store, onExit }) => {
     const [selectedBlockId, setSelectedBlockId] = useState(null);
     const [previewMode, setPreviewMode] = useState('desktop'); // desktop, tablet, mobile
     const [mobileSidebar, setMobileSidebar] = useState(null); // 'library', 'properties', null
+    const [draggingBlockType, setDraggingBlockType] = useState(null);
 
     const themePresetLayouts = {
         modern: [
@@ -156,6 +156,30 @@ const StoreBuilder = ({ user, store, onExit }) => {
                 [id]: { type, settings: getDefaultSettings(type), isVisible: true }
             }
         }));
+        setSelectedBlockId(id);
+        return id;
+    };
+
+    const handlePreviewDrop = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const type = event.dataTransfer.getData('application/react-dnd')
+            || event.dataTransfer.getData('text/plain')
+            || draggingBlockType;
+
+        if (!type) return;
+
+        handleAddSection(type);
+        setDraggingBlockType(null);
+        if (window.innerWidth < 1024) {
+            setMobileSidebar('properties');
+        }
+    };
+
+    const handlePreviewDragOver = (event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
     };
 
     // Find the currently selected block, either from overrides or from the theme base
@@ -293,7 +317,11 @@ const StoreBuilder = ({ user, store, onExit }) => {
                     absolute inset-y-0 left-0 w-72 bg-gray-900 border-r border-gray-800
                     ${mobileSidebar === 'library' ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
                 `}>
-                    <ElementsLibrary onAddSection={handleAddSection} />
+                    <ElementsLibrary
+                        onAddSection={handleAddSection}
+                        onDragStart={setDraggingBlockType}
+                        onDragEnd={() => setDraggingBlockType(null)}
+                    />
                 </div>
 
                 {/* Center - Iframe Preview */}
@@ -305,6 +333,8 @@ const StoreBuilder = ({ user, store, onExit }) => {
                             previewMode === 'tablet' ? 'w-[768px] rounded-xl sm:rounded-2xl border-2 sm:border-4 border-gray-800 mx-4' :
                             'w-full max-w-[1400px]'
                         }`}
+                        onDragOver={handlePreviewDragOver}
+                        onDrop={handlePreviewDrop}
                     >
                         {loading && (
                             <div className="absolute inset-0 flex items-center justify-center bg-gray-100 z-10">
@@ -326,6 +356,18 @@ const StoreBuilder = ({ user, store, onExit }) => {
                                 setLoading(false);
                             }}
                         />
+                        {draggingBlockType && (
+                            <div
+                                className="absolute inset-0 z-20 flex items-center justify-center bg-purple-950/25 border-4 border-dashed border-purple-500/70 text-purple-50"
+                                onDragOver={handlePreviewDragOver}
+                                onDrop={handlePreviewDrop}
+                            >
+                                <div className="rounded-xl bg-gray-950/90 border border-purple-400/40 px-5 py-4 text-center shadow-2xl">
+                                    <p className="text-sm font-semibold">Drop to add section</p>
+                                    <p className="mt-1 text-xs uppercase tracking-wider text-purple-200">{draggingBlockType}</p>
+                                </div>
+                            </div>
+                        )}
                     </motion.div>
                     
                     {/* Click Overlay to close sidebar on mobile */}

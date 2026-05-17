@@ -8,6 +8,8 @@ import { getImageUrl } from '../../utils/imageHelpers';
 import apiService from '../../services/api';
 import { HeroSection, ProductGridSection, FeaturesSection, FooterSection } from './DynamicSections';
 import { themeStructure } from '../../theme/themeStructure';
+import BuilderSection from '../builder/BuilderSection';
+import { instrumentBuilderSections } from '../../utils/builderInstrumentation';
 
 import TemplateWrapper from '../templates/TemplateWrapper';
 import DynamicTemplateRenderer from './DynamicTemplateRenderer';
@@ -73,6 +75,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
   const [hasTemplateCode, setHasTemplateCode] = useState(null);
   const [dynamicFailed, setDynamicFailed] = useState(false);
   const templateCheckRef = useRef(false);
+  const storefrontRef = useRef(null);
 
   // Refs
   const searchRef = useRef(null);
@@ -220,14 +223,16 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
 
   const handleGlobalClick = (e) => {
     if (isBuilder) {
-      const section = e.target.closest('[data-builder-section]');
+      const section = e.target.closest('[data-builder-section]') || e.target.closest('section, footer');
       if (section) {
         const sectionId = section.getAttribute('data-builder-section');
-        setSelectedSectionId(sectionId);
-        window.parent.postMessage({
-          type: 'SELECT_SECTION',
-          payload: sectionId
-        }, '*');
+        if (sectionId) {
+          setSelectedSectionId(sectionId);
+          window.parent.postMessage({
+            type: 'SELECT_SECTION',
+            payload: sectionId
+          }, '*');
+        }
       }
     }
   };
@@ -422,6 +427,21 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
     setDynamicFailed(true);
   }, []);
 
+  const design = store?.storeDesign;
+  const activeOverrides = liveOverrides || design?.overrides || {};
+  const activeGlobalStyles = liveGlobalStyles || design?.globalStyles || {};
+
+  useEffect(() => {
+    if (!storefrontRef.current || !store) return;
+
+    instrumentBuilderSections(storefrontRef.current, {
+      templateId: store.template || 'modern',
+      overrides: activeOverrides,
+      isBuilder,
+      selectedSectionId
+    });
+  }, [store, products, activeOverrides, isBuilder, selectedSectionId]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -437,8 +457,6 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
   if (!store && !loading) {
     return <StoreNotFound />;
   }
-
-  const design = store?.storeDesign;
 
 
 
@@ -502,9 +520,52 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
     setRecentlyViewed,
     isBuilder,
     isPreview: isPreviewMode,
-    overrides: liveOverrides || design?.overrides || {},
-    globalStyles: liveGlobalStyles || design?.globalStyles || {},
+    overrides: activeOverrides,
+    globalStyles: activeGlobalStyles,
     selectedSectionId
+  };
+
+  const renderAddedBuilderSections = () => {
+    const baseIds = new Set((themeStructure[store?.template || 'modern'] || []).map(section => section.id));
+    const addedSections = Object.entries(activeOverrides || {})
+      .filter(([id, block]) => block?.type && !baseIds.has(id))
+      .filter(([, block]) => isBuilder || block.isVisible !== false);
+
+    if (addedSections.length === 0) return null;
+
+    const renderByType = (id, block) => {
+      const type = block.type;
+      const settings = block.settings || {};
+      const hiddenClass = block.isVisible === false && isBuilder ? 'opacity-50 grayscale' : '';
+
+      let content;
+      if (type === 'hero') {
+        content = <HeroSection settings={settings} store={store} />;
+      } else if (type === 'product-grid') {
+        content = <ProductGridSection settings={settings} products={products} addToCart={addToCart} />;
+      } else if (type === 'features') {
+        content = <FeaturesSection settings={settings} />;
+      } else if (type === 'footer') {
+        content = <FooterSection settings={settings} store={store} />;
+      } else {
+        content = (
+          <section className="bg-white px-6 py-16 text-gray-900">
+            <div className="mx-auto max-w-5xl">
+              <h2 className="text-3xl font-bold">{settings.title || 'Custom Section'}</h2>
+              <p className="mt-4 text-gray-600">{settings.description || settings.subtitle || 'Edit this section from the builder panel.'}</p>
+            </div>
+          </section>
+        );
+      }
+
+      return (
+        <BuilderSection key={id} id={id} type={type} isBuilder={isBuilder}>
+          <div className={hiddenClass}>{content}</div>
+        </BuilderSection>
+      );
+    };
+
+    return <>{addedSections.map(([id, block]) => renderByType(id, block))}</>;
   };
 
   // Fallback renderer — returns the hardcoded ThemeRenderer
@@ -517,6 +578,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
 
   return (
     <div
+      ref={storefrontRef}
       onClickCapture={handleGlobalClick}
     >
       {shouldUseDynamic ? (
@@ -532,6 +594,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
           storeLogo={store?.logo}
         />
       )}
+      {renderAddedBuilderSections()}
     </div>
   );
 };
