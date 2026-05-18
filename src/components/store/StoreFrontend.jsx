@@ -301,6 +301,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
       toast.error('Actions are disabled in builder mode');
       return;
     }
+    const normalizedProductType = (product.type || (store?.storeType === 'physical' ? 'physical' : 'digital')).toString().toUpperCase();
     const cartItem = {
       productId: product._id,
       variantId: variant?.id || 'default',
@@ -313,7 +314,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
       image: getImageUrl(product.images?.[0]),
       quantity: 1,
       maxQuantity: variant?.stock || product.stock,
-      productType: product.type || 'DIGITAL'
+      productType: normalizedProductType
     };
 
     setCart(prev => {

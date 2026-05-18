@@ -560,6 +560,19 @@ const SalesAnalytics = ({ store }) => {
 
   }
 
+  const revenueTrend = Array.isArray(salesData.revenueTrend) ? salesData.revenueTrend : [];
+  const peakRevenue = revenueTrend.length
+    ? Math.max(...revenueTrend.map(item => Number(item.revenue) || 0))
+    : 0;
+  const avgDailyRevenue = revenueTrend.length
+    ? revenueTrend.reduce((sum, day) => sum + (Number(day.revenue) || 0), 0) / revenueTrend.length
+    : 0;
+  const bestRevenueDay = revenueTrend.length
+    ? revenueTrend.reduce((best, curr) =>
+      (Number(curr.revenue) || 0) > (Number(best.revenue) || 0) ? curr : best
+    )?.date?.split('-')[2] || 'N/A'
+    : 'N/A';
+
 
 
   return (
@@ -866,7 +879,7 @@ const SalesAnalytics = ({ store }) => {
 
             <div className="font-bold">
 
-              {formatCurrency(Math.max(...salesData.revenueTrend?.map(item => item.revenue) || [0]))}
+              {formatCurrency(peakRevenue)}
 
             </div>
 
@@ -878,13 +891,7 @@ const SalesAnalytics = ({ store }) => {
 
             <div className="font-bold">
 
-              {formatCurrency(
-
-                salesData.revenueTrend?.reduce((sum, day) => sum + day.revenue, 0) /
-
-                (salesData.revenueTrend?.length || 1)
-
-              )}
+              {formatCurrency(avgDailyRevenue)}
 
             </div>
 
@@ -896,11 +903,7 @@ const SalesAnalytics = ({ store }) => {
 
             <div className="font-bold">
 
-              {salesData.revenueTrend?.reduce((best, curr) =>
-
-                curr.revenue > best.revenue ? curr : best
-
-              )?.date?.split('-')[2] || 'N/A'}
+              {bestRevenueDay}
 
             </div>
 

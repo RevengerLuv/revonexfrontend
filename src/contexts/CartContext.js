@@ -2,6 +2,10 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 
 const CartContext = createContext(null);
 
+const normalizeProductType = (value, fallback = 'DIGITAL') => (
+    (value || fallback).toString().toUpperCase()
+);
+
 /**
  * Derive the store slug from the current URL path.
  * Handles: /:slug/*, /:slug/cart, subdomain stores (no slug in path).
@@ -121,7 +125,7 @@ export const CartProvider = ({ children }) => {
                 options,
                 variantId: typeof options === 'string' ? options : undefined,
                 storeId: product.store || product.storeId || product.store_id || null,
-                productType: product.type || 'DIGITAL'
+                productType: normalizeProductType(product.type)
             }];
         });
         setCartOpen(true);

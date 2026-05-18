@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShoppingBag, ArrowRight } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const MinimalTemplate = (props) => {
@@ -10,7 +11,13 @@ const MinimalTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Minimal Store';
   const visibleProducts = products.slice(0, 6);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'Extreme whitespace, one accent, and only the product information that matters.',
+    heroButtonText: 'View selection',
+    productsTitle: 'Products'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
   const accent = '#0f766e';
@@ -36,9 +43,9 @@ const MinimalTemplate = (props) => {
         <div className="grid gap-20 md:grid-cols-[.6fr_1.4fr] md:items-end">
           <div>
             <p className="mb-16 text-xs font-light uppercase tracking-[0.28em]" style={{ color: accent }}>Selected objects</p>
-            <h1 className="text-5xl font-extralight leading-[1.05] tracking-tight sm:text-7xl">{store?.heroTitle || storeName}</h1>
-            <p className="mt-10 max-w-sm text-lg font-light leading-9 text-neutral-500">{store?.description || store?.shortDescription || 'Extreme whitespace, one accent, and only the product information that matters.'}</p>
-            <a href="#products" className="mt-12 inline-flex items-center gap-3 border-b border-black pb-2 text-sm font-light">View selection <ArrowRight className="h-4 w-4" /></a>
+            <h1 className="text-5xl font-extralight leading-[1.05] tracking-tight sm:text-7xl">{builderSettings.heroTitle}</h1>
+            <p className="mt-10 max-w-sm text-lg font-light leading-9 text-neutral-500">{builderSettings.heroSubtitle}</p>
+            <a href="#products" className="mt-12 inline-flex items-center gap-3 border-b border-black pb-2 text-sm font-light">{builderSettings.heroButtonText} <ArrowRight className="h-4 w-4" /></a>
           </div>
           <img src={heroImage} alt={storeName} className="h-[650px] w-full object-cover" />
         </div>
@@ -54,7 +61,7 @@ const MinimalTemplate = (props) => {
 
       <section id="products" className="mx-auto max-w-7xl px-5 py-28">
         <div className="mb-24 max-w-xl">
-          <h2 className="text-4xl font-extralight md:text-6xl">Products</h2>
+          <h2 className="text-4xl font-extralight md:text-6xl">{builderSettings.productsTitle}</h2>
           <p className="mt-6 font-light leading-8 text-neutral-500">Large imagery, thin type, and quiet actions keep the store calm and direct.</p>
         </div>
         <div className="space-y-24">

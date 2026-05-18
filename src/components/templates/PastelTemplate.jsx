@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Sparkles } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const PastelTemplate = (props) => {
@@ -11,7 +12,13 @@ const PastelTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Pastel Shop';
   const visibleProducts = products.slice(0, 8);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'A soft, airy shopping experience for gentle rituals, pretty shelves, and everyday little luxuries.',
+    heroButtonText: 'Shop the glow',
+    productsTitle: 'Cloud-soft picks'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -41,11 +48,11 @@ const PastelTemplate = (props) => {
               <Sparkles className="h-4 w-4" /> Soft launch collection
             </motion.div>
             <h1 className="max-w-3xl text-5xl font-black leading-[1.02] text-[#4d3d57] sm:text-7xl">
-              {store?.heroTitle || storeName}
+              {builderSettings.heroTitle}
             </h1>
-            <p className="mt-7 max-w-2xl text-xl leading-9 text-[#78667e]">{store?.description || store?.shortDescription || 'A soft, airy shopping experience for gentle rituals, pretty shelves, and everyday little luxuries.'}</p>
+            <p className="mt-7 max-w-2xl text-xl leading-9 text-[#78667e]">{builderSettings.heroSubtitle}</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a href="#products" className="rounded-full bg-[#e9adc9] px-7 py-4 font-black text-white shadow-[0_16px_36px_rgba(233,173,201,.34)]">Shop the glow</a>
+              <a href="#products" className="rounded-full bg-[#e9adc9] px-7 py-4 font-black text-white shadow-[0_16px_36px_rgba(233,173,201,.34)]">{builderSettings.heroButtonText}</a>
               <a href="#care" className="rounded-full bg-white px-7 py-4 font-black text-[#7b6891]">Delivery care</a>
             </div>
           </div>
@@ -69,7 +76,7 @@ const PastelTemplate = (props) => {
       <section id="products" className="bg-[#f4e8ff] px-4 py-16">
         <div className="mx-auto max-w-7xl">
           <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <h2 className="text-5xl font-black text-[#4d3d57]">Cloud-soft picks</h2>
+            <h2 className="text-5xl font-black text-[#4d3d57]">{builderSettings.productsTitle}</h2>
             <p className="max-w-md text-[#78667e]">Oversized bubbly cards keep the storefront friendly while live product data stays untouched.</p>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

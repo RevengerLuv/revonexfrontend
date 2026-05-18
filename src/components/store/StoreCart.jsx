@@ -28,6 +28,10 @@ const INR = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractio
 
 const STEPS = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
+const normalizeCartProductType = (item = {}) => (
+    (item.productType || item.type || 'PHYSICAL').toString().toUpperCase()
+);
+
 // Enhanced animation variants
 const fadeInUp = {
     initial: { opacity: 0, y: 30 },
@@ -203,7 +207,7 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
     });
     const dismissBanner = () => { setBannerDismissed(true); try { localStorage.setItem(bannerKey, '1'); } catch { } };
 
-    const hasPhysical = cart.some(i => i.productType === 'PHYSICAL' || !i.productType);
+    const hasPhysical = cart.some(i => normalizeCartProductType(i) === 'PHYSICAL');
 
     /* ── financials ── */
     const subtotal = cart.reduce((sum, item) => {
@@ -702,9 +706,9 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                                                                 <p className="font-black text-gray-900 text-base sm:text-lg tracking-tight leading-tight line-clamp-2 mb-2">{item.name}</p>
                                                                 <div className="flex items-center gap-2 flex-wrap">
                                                                     <span className={`px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-widest ${
-                                                                        item.productType === 'PHYSICAL' ? 'bg-orange-50 text-orange-600 border border-orange-100/50' : 'bg-blue-50 text-blue-600 border border-blue-100/50'
+                                                                        normalizeCartProductType(item) === 'PHYSICAL' ? 'bg-orange-50 text-orange-600 border border-orange-100/50' : 'bg-blue-50 text-blue-600 border border-blue-100/50'
                                                                     }`}>
-                                                                        {item.productType === 'PHYSICAL' ? '📦 Physical' : '⚡ Digital'}
+                                                                        {normalizeCartProductType(item) === 'PHYSICAL' ? '📦 Physical' : '⚡ Digital'}
                                                                     </span>
                                                                     {item.variantName && <span className="px-2 py-1 bg-gray-50 border border-gray-200 text-gray-600 rounded-md text-[9px] font-black uppercase tracking-widest">{item.variantName}</span>}
                                                                 </div>

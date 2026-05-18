@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Zap, Shield, Truck, Radio, Star } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const NeonTemplate = (props) => {
@@ -11,7 +12,13 @@ const NeonTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Neon Store';
   const visibleProducts = products.slice(0, 8);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'High-voltage drops for digital shoppers, gamers, and night-market collectors.',
+    heroButtonText: 'Enter Shop',
+    productsTitle: 'Cyber Inventory'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -48,13 +55,13 @@ const NeonTemplate = (props) => {
               <Radio className="h-4 w-4" /> Live Signal
             </div>
             <h1 className="glitch max-w-4xl text-5xl font-black uppercase leading-none text-white sm:text-7xl lg:text-8xl">
-              {store?.heroTitle || storeName}
+              {builderSettings.heroTitle}
             </h1>
             <p className="mt-8 max-w-2xl text-lg leading-8 text-cyan-100/80">
-              {store?.description || store?.shortDescription || 'High-voltage drops for digital shoppers, gamers, and night-market collectors.'}
+              {builderSettings.heroSubtitle}
             </p>
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <a href="#products" className="bg-cyan-300 px-7 py-4 text-center text-sm font-black uppercase tracking-[0.22em] text-black shadow-[0_0_30px_rgba(0,245,255,.55)]">Enter Shop</a>
+              <a href="#products" className="bg-cyan-300 px-7 py-4 text-center text-sm font-black uppercase tracking-[0.22em] text-black shadow-[0_0_30px_rgba(0,245,255,.55)]">{builderSettings.heroButtonText}</a>
               <a href="#signal" className="border border-pink-400 px-7 py-4 text-center text-sm font-black uppercase tracking-[0.22em] text-pink-200">View Protocol</a>
             </div>
           </div>
@@ -79,7 +86,7 @@ const NeonTemplate = (props) => {
       <section id="products" className="neon-grid px-4 py-16">
         <div className="mx-auto max-w-7xl">
           <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <h2 className="text-4xl font-black uppercase text-white md:text-6xl">Cyber Inventory</h2>
+            <h2 className="text-4xl font-black uppercase text-white md:text-6xl">{builderSettings.productsTitle}</h2>
             <p className="max-w-sm text-cyan-100/70">Hover the cards to wake the border field. The product data is live from this tenant.</p>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

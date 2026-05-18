@@ -4,6 +4,7 @@ import AuthModal from '../AuthModal';
 import CartNavbarItem from '../store/CartNavbarItem';
 import OrdersNavbarItem from '../store/OrdersNavbarItem';
 import { getImageUrl } from '../../utils/imageHelpers';
+import { isSubdomainRequest } from '../../utils/subdomain';
 
 const baseLink = 'px-3 py-2 text-sm font-semibold transition-colors hover:text-blue-600';
 const menuItem = 'flex w-full items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50';
@@ -32,8 +33,7 @@ export default function SharedStoreNavbar({
     ? 'border-white/10 bg-black/80 text-white'
     : 'border-gray-200 bg-white/90 text-gray-950';
   const linkClass = isDark ? `${baseLink} text-white/75 hover:text-white` : `${baseLink} text-gray-600`;
-  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-  const cartUrl = hostname.split('.').length > 2 ? '/cart' : `/${storeSlug}/cart`;
+  const cartUrl = (typeof window !== 'undefined' && isSubdomainRequest()) ? '/cart' : `/${storeSlug}/cart`;
 
   const closeMobile = () => setMobileOpen(false);
   const onLogout = () => {

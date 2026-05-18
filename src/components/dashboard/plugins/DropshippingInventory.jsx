@@ -103,7 +103,7 @@ const DropshippingInventory = ({ store }) => {
                 return (
                   <div key={item._id} className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-4 border-t border-gray-700/50 items-center hover:bg-gray-800/30 transition-colors">
                     <div className="col-span-4 flex items-center gap-3">
-                      <img src={prod.images?.[0] || '/placeholder.png'} alt="" className="w-12 h-12 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
+                      <img src={prod.images?.[0] || '/placeholder.svg'} alt="" className="w-12 h-12 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
                       <div className="min-w-0">
                         <div className="font-medium text-white truncate">{prod.name || 'Unknown'}</div>
                         <div className="text-xs text-gray-500">{prod.category}</div>

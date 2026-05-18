@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingCart, Sparkles, Candy, SmilePlus } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const CandyTemplate = (props) => {
@@ -11,7 +12,13 @@ const CandyTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Candy Shop';
   const visibleProducts = products.slice(0, 8);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'Bright gradients, bubbly actions, pill cards, and product energy made for quick joyful shopping.',
+    heroButtonText: 'Start popping',
+    productsTitle: 'Pop Picks'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -41,10 +48,10 @@ const CandyTemplate = (props) => {
           <div className="relative z-10">
             <motion.div className="candy-bounce mb-6 inline-flex items-center gap-2 rounded-full bg-[#ccff00] px-6 py-3 text-lg font-black"><Candy className="h-5 w-5" /> Dopamine drop</motion.div>
             <h1 className="max-w-4xl text-6xl font-black leading-[.9] text-[#421054] sm:text-8xl">
-              {store?.heroTitle || storeName}
+              {builderSettings.heroTitle}
             </h1>
-            <p className="mt-7 max-w-2xl text-2xl leading-9 text-[#7b2e91]">{store?.description || store?.shortDescription || 'Bright gradients, bubbly actions, pill cards, and product energy made for quick joyful shopping.'}</p>
-            <a href="#products" className="shine mt-9 inline-flex rounded-full bg-[#ff4fc3] px-9 py-5 text-2xl font-black text-white">Start popping</a>
+            <p className="mt-7 max-w-2xl text-2xl leading-9 text-[#7b2e91]">{builderSettings.heroSubtitle}</p>
+            <a href="#products" className="shine mt-9 inline-flex rounded-full bg-[#ff4fc3] px-9 py-5 text-2xl font-black text-white">{builderSettings.heroButtonText}</a>
           </div>
           <motion.div animate={{ rotate: [0, 3, -3, 0] }} transition={{ repeat: Infinity, duration: 5 }} className="rounded-[4rem] bg-gradient-to-br from-[#ff4fc3] via-[#8b5cf6] to-[#00d4ff] p-5">
             <img src={heroImage} alt={storeName} className="h-[540px] w-full rounded-[3.2rem] object-cover" />
@@ -62,7 +69,7 @@ const CandyTemplate = (props) => {
 
       <section id="products" className="px-4 py-16">
         <div className="mx-auto max-w-7xl">
-          <h2 className="mb-10 text-center text-6xl font-black md:text-8xl">Pop Picks</h2>
+          <h2 className="mb-10 text-center text-6xl font-black md:text-8xl">{builderSettings.productsTitle}</h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {visibleProducts.map((product, index) => (
               <motion.article key={product._id || product.id || index} whileHover={{ y: -10, scale: 1.02 }} className="rounded-[999px] bg-white p-5 text-center shine">

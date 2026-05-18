@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Asterisk, Square } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const BrutalistTemplate = (props) => {
@@ -10,6 +11,12 @@ const BrutalistTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'BRUTAL STORE';
   const visibleProducts = products.slice(0, 9);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'This template is intentionally loud, strict, and structurally wrong in the best way.',
+    heroButtonText: 'Shop Now',
+    productsTitle: 'Product Clippings'
+  });
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -36,12 +43,12 @@ const BrutalistTemplate = (props) => {
           <div>
             <p className="mb-5 inline-flex items-center gap-2 border-4 border-black px-4 py-2 text-xs uppercase"><Asterisk className="h-4 w-4" /> Raw commerce block</p>
             <h1 className="max-w-5xl text-[5rem] uppercase leading-[.78] tracking-tighter sm:text-[8rem] lg:text-[11rem]">
-              {store?.heroTitle || storeName}
+              {builderSettings.heroTitle}
             </h1>
           </div>
           <div className="grid gap-4 md:grid-cols-[.8fr_1.2fr]">
-            <a href="#products" className="flex items-center justify-between border-4 border-black bg-black p-5 text-xl uppercase text-white hover:bg-[#f7ff00] hover:text-black">Shop Now <ArrowRight /></a>
-            <p className="border-4 border-black p-5 text-lg uppercase leading-tight">{store?.description || store?.shortDescription || 'This template is intentionally loud, strict, and structurally wrong in the best way.'}</p>
+            <a href="#products" className="flex items-center justify-between border-4 border-black bg-black p-5 text-xl uppercase text-white hover:bg-[#f7ff00] hover:text-black">{builderSettings.heroButtonText} <ArrowRight /></a>
+            <p className="border-4 border-black p-5 text-lg uppercase leading-tight">{builderSettings.heroSubtitle}</p>
           </div>
         </div>
         <div className="grid grid-rows-3">
@@ -53,7 +60,7 @@ const BrutalistTemplate = (props) => {
 
       <section id="products" className="p-4 md:p-8">
         <div className="mb-6 grid gap-4 md:grid-cols-[2fr_1fr]">
-          <h2 className="border-4 border-black p-4 text-6xl uppercase leading-none md:text-8xl">Product Clippings</h2>
+          <h2 className="border-4 border-black p-4 text-6xl uppercase leading-none md:text-8xl">{builderSettings.productsTitle}</h2>
           <p className="border-4 border-black bg-[#f7ff00] p-4 text-xl uppercase leading-tight">Asymmetric newspaper grid. No shadows. No polish. Full function.</p>
         </div>
         <div className="grid auto-rows-auto gap-4 md:grid-cols-6">

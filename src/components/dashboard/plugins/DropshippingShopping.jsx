@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 const ProductCard = ({ product, onClick }) => (
   <div onClick={() => onClick(product)} className="group bg-gray-800/60 border border-gray-700/50 rounded-2xl overflow-hidden hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-500/10 transition-all cursor-pointer">
     <div className="aspect-square bg-gray-900/50 overflow-hidden">
-      <img src={product.images?.[0] || '/placeholder.png'} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+      <img src={product.images?.[0] || '/placeholder.svg'} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
     </div>
     <div className="p-4 space-y-2">
       <h3 className="font-semibold text-white truncate">{product.name}</h3>
@@ -99,7 +99,7 @@ const WholesaleFlow = ({ product, storeId, onClose, onSuccess }) => {
         {step === 1 && (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <img src={product.images?.[0] || '/placeholder.png'} alt="" className="w-16 h-16 rounded-lg object-cover" />
+              <img src={product.images?.[0] || '/placeholder.svg'} alt="" className="w-16 h-16 rounded-lg object-cover" />
               <div><div className="font-medium text-white">{product.name}</div><div className="text-sm text-gray-400">₹{product.basePrice}/{product.unit} · Min: {product.minOrderQty}</div></div>
             </div>
             <div>
@@ -235,7 +235,7 @@ const DropshippingFlow = ({ product, storeId, onClose, onSuccess }) => {
 
         {/* Product preview */}
         <div className="flex items-center gap-3">
-          <img src={product.images?.[0] || '/placeholder.png'} alt="" className="w-16 h-16 rounded-lg object-cover" />
+          <img src={product.images?.[0] || '/placeholder.svg'} alt="" className="w-16 h-16 rounded-lg object-cover" />
           <div>
             <div className="font-medium text-white">{product.name}</div>
             <div className="text-sm text-gray-400">Supplier cost: ₹{product.dropshippingPrice}/{product.unit}</div>
@@ -315,7 +315,7 @@ const ProductDetail = ({ product, storeId, onClose, onSuccess }) => {
             {/* Images */}
             <div className="space-y-3">
               <div className="aspect-square bg-gray-800 rounded-xl overflow-hidden">
-                <img src={product.images?.[mainImg] || '/placeholder.png'} alt={product.name} className="w-full h-full object-cover" />
+                <img src={product.images?.[mainImg] || '/placeholder.svg'} alt={product.name} className="w-full h-full object-cover" />
               </div>
               {product.images?.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto">

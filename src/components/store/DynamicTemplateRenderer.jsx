@@ -108,6 +108,22 @@ function setCachedTemplate(storeId, version, code) {
 // ── In-memory compilation cache ──
 const compilationCache = new Map();
 
+const RESERVED_SANDBOX_PARAM_NAMES = new Set([
+  'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger',
+  'default', 'delete', 'do', 'else', 'enum', 'export', 'extends', 'finally',
+  'for', 'function', 'if', 'import', 'in', 'instanceof', 'let', 'new',
+  'return', 'super', 'switch', 'this', 'throw', 'try', 'typeof', 'var',
+  'void', 'while', 'with', 'yield'
+]);
+
+function getSafeSandboxExports(exportsObject) {
+  return Object.fromEntries(
+    Object.entries(exportsObject || {}).filter(([name]) => (
+      /^[A-Za-z_$][\w$]*$/.test(name) && !RESERVED_SANDBOX_PARAM_NAMES.has(name)
+    ))
+  );
+}
+
 // ── Lazy-loaded real modules for mock require ──
 // These are loaded once and cached. Using require() so they resolve through webpack.
 // IMPORTANT: Each module is loaded in its own try/catch so one failure
@@ -148,6 +164,9 @@ function getRealModules() {
 
   try { _realModules.orderWindowUtils = require('../../utils/orderWindowUtils'); }
   catch (e) { console.warn('[DynamicRenderer] Failed to load orderWindowUtils:', e.message); }
+
+  try { _realModules.templateHelpers = require('../../utils/templateHelpers'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load templateHelpers:', e.message); }
 
   try { _realModules.AuthModal = require('../AuthModal'); }
   catch (e) { console.warn('[DynamicRenderer] Failed to load AuthModal:', e.message); }
@@ -263,8 +282,9 @@ function compileTemplate(codeString) {
       Number,
       String,
       Boolean,
-      // Spread all lucide-react icons into scope
-      ...LucideIcons
+      // Spread icon exports into scope, excluding reserved names like "default"
+      // because sandbox keys become Function parameter names.
+      ...getSafeSandboxExports(LucideIcons)
     };
 
     // The template files use ES module syntax (import/export default).
@@ -328,6 +348,9 @@ function compileTemplate(codeString) {
       }
       if (moduleName.includes('orderWindowUtils')) {
         return esm(realMods.orderWindowUtils);
+      }
+      if (moduleName.includes('templateHelpers')) {
+        return esm(realMods.templateHelpers || {});
       }
 
       // ── Hooks (provide functional stubs with correct return shapes) ──

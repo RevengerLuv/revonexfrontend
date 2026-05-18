@@ -202,7 +202,7 @@ const ProductsTab = () => {
           <div className="space-y-3">
             {products.map(p => (
               <div key={p._id} className="bg-gray-800/60 border border-gray-700/50 rounded-xl p-4 flex items-center gap-4">
-                <img src={p.images?.[0] || '/placeholder.png'} alt="" className="w-14 h-14 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
+                <img src={p.images?.[0] || '/placeholder.svg'} alt="" className="w-14 h-14 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-white truncate">{p.name}</div>
                   <div className="text-xs text-gray-400">{p.category} · Stock: {p.stock} · {p.isActive ? <span className="text-green-400">Active</span> : <span className="text-red-400">Inactive</span>}</div>

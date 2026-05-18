@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingBag, BadgePercent, Disc3, Phone } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const RetroTemplate = (props) => {
@@ -11,7 +12,13 @@ const RetroTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Retro Catalog';
   const visibleProducts = products.slice(0, 8);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'Warm catalog nostalgia with modern checkout hiding underneath the paper texture.',
+    heroButtonText: 'Flip the catalog',
+    productsTitle: 'Old-School Finds'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -39,9 +46,9 @@ const RetroTemplate = (props) => {
             <div className="stamp mb-8 inline-flex rotate-[-6deg] items-center gap-2 rounded-full bg-[#f97316] px-6 py-3 text-sm font-black uppercase text-[#fff2cf]">
               <BadgePercent className="h-5 w-5" /> Catalog Special
             </div>
-            <h1 className="text-5xl font-black leading-none text-[#7c2d12] sm:text-7xl">{store?.heroTitle || storeName}</h1>
-            <p className="mt-7 text-xl leading-8">{store?.description || store?.shortDescription || 'Warm catalog nostalgia with modern checkout hiding underneath the paper texture.'}</p>
-            <a href="#products" className="mt-8 inline-flex rounded-full bg-[#8fb339] px-7 py-4 text-lg font-black uppercase text-[#fff2cf]">Flip the catalog</a>
+            <h1 className="text-5xl font-black leading-none text-[#7c2d12] sm:text-7xl">{builderSettings.heroTitle}</h1>
+            <p className="mt-7 text-xl leading-8">{builderSettings.heroSubtitle}</p>
+            <a href="#products" className="mt-8 inline-flex rounded-full bg-[#8fb339] px-7 py-4 text-lg font-black uppercase text-[#fff2cf]">{builderSettings.heroButtonText}</a>
           </div>
           <motion.div initial={{ rotate: 2 }} animate={{ rotate: -2 }} transition={{ repeat: Infinity, repeatType: 'reverse', duration: 4 }} className="relative rounded-[1rem] border-8 border-[#fff2cf] bg-[#7c2d12] p-4 shadow-[18px_18px_0_#f97316]">
             <img src={heroImage} alt={storeName} className="h-[520px] w-full rounded-lg object-cover sepia" />
@@ -60,7 +67,7 @@ const RetroTemplate = (props) => {
 
       <section id="products" className="retro-grain px-4 py-16">
         <div className="mx-auto max-w-7xl">
-          <h2 className="mb-10 text-center text-5xl font-black uppercase text-[#7c2d12] md:text-7xl">Old-School Finds</h2>
+          <h2 className="mb-10 text-center text-5xl font-black uppercase text-[#7c2d12] md:text-7xl">{builderSettings.productsTitle}</h2>
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {visibleProducts.map((product, index) => (
               <article key={product._id || product.id || index} className="rounded-[1.5rem] border-4 border-[#7c2d12] bg-[#fff2cf] p-4 shadow-[8px_8px_0_#c46b2d]">

@@ -10,6 +10,7 @@ const getApiUrl = () => {
 
 
 const API_URL = getApiUrl();
+export const PLACEHOLDER_IMAGE = '/placeholder.svg';
 
 
 
@@ -17,7 +18,7 @@ const API_URL = getApiUrl();
 
 export const getImageUrl = (imageData) => {
 
-    if (!imageData) return '/placeholder.png';
+    if (!imageData) return PLACEHOLDER_IMAGE;
 
 
 
@@ -69,7 +70,7 @@ export const getImageUrl = (imageData) => {
 
 
 
-    return '/placeholder.png';
+    return PLACEHOLDER_IMAGE;
 
 };
 
@@ -79,11 +80,11 @@ export const getImageUrl = (imageData) => {
 
 export const getProductImages = (images) => {
 
-    if (!images || !Array.isArray(images)) return ['/placeholder.png'];
+    if (!images || !Array.isArray(images)) return [PLACEHOLDER_IMAGE];
 
 
 
-    if (images.length === 0) return ['/placeholder.png'];
+    if (images.length === 0) return [PLACEHOLDER_IMAGE];
 
 
 
@@ -93,5 +94,5 @@ export const getProductImages = (images) => {
 
 
 
-export default { getImageUrl, getProductImages };
+export default { getImageUrl, getProductImages, PLACEHOLDER_IMAGE };
 

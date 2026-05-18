@@ -1,5 +1,6 @@
 import { ShoppingCart } from 'lucide-react';
 import { useCart } from '../../contexts/CartContext';
+import { isSubdomainRequest } from '../../utils/subdomain';
 
 /**
  * Shared navbar item for "Cart" link with live item count badge.
@@ -17,7 +18,7 @@ export default function CartNavbarItem({ storeSlug, storeType = 'physical', vari
   const itemCount = cartContext?.cartItemCount || 0;
 
   // Build cart URL - subdomain or path-based
-  const isSubdomain = !storeSlug || window.location.hostname.split('.').length > 2;
+  const isSubdomain = !storeSlug || (typeof window !== 'undefined' && isSubdomainRequest());
   const cartUrl = isSubdomain ? '/cart' : `/${storeSlug}/cart`;
 
   const getStyles = () => {

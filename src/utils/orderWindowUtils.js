@@ -39,11 +39,15 @@ export function buildOrdersUrl(storeSlug, storeType = 'physical') {
   const { protocol, host, hostname } = window.location;
   const targetPath = storeType === 'digital' ? 'downloads' : 'orders';
 
-  // 1. Local development — uses path-based routing /:storeSlug/:targetPath
+  // 1. Local development base host uses path-based routing /:storeSlug/:targetPath.
+  // Local store subdomains already carry the store context, so use /:targetPath.
+  if (hostname.endsWith('.localhost')) {
+    return `${protocol}//${host}/${targetPath}`;
+  }
+
   const isLocal =
     hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname.endsWith('.localhost');
+    hostname === '127.0.0.1';
 
   if (isLocal) {
     const slug = storeSlug || extractSlugFromPath();

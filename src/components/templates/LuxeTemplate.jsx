@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingBag, ArrowUpRight, Gem, Clock } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const LuxeTemplate = (props) => {
@@ -11,7 +12,13 @@ const LuxeTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Maison Luxe';
   const visibleProducts = products.slice(0, 6);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'An austere black canvas for precise product desire, edited with gold type and restrained commerce.',
+    heroButtonText: 'View collection',
+    productsTitle: 'The Collection'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -36,11 +43,11 @@ const LuxeTemplate = (props) => {
         <div className="flex flex-col justify-between border-y border-[#d7bd73]/30 py-10">
           <div>
             <p className="mb-8 flex items-center gap-3 text-xs uppercase tracking-[0.34em] text-[#d7bd73]"><Gem className="h-4 w-4" /> Private release</p>
-            <h1 className="text-5xl font-normal leading-[0.98] text-[#fff7df] sm:text-7xl md:text-8xl">{store?.heroTitle || storeName}</h1>
+            <h1 className="text-5xl font-normal leading-[0.98] text-[#fff7df] sm:text-7xl md:text-8xl">{builderSettings.heroTitle}</h1>
           </div>
           <div className="mt-12 max-w-md">
-            <p className="text-xl leading-9 text-[#f7e7bd]/78">{store?.description || store?.shortDescription || 'An austere black canvas for precise product desire, edited with gold type and restrained commerce.'}</p>
-            <a href="#products" className="mt-10 inline-flex items-center gap-4 border-b border-[#d7bd73] pb-2 text-xs uppercase tracking-[0.34em] text-[#d7bd73]">View collection <ArrowUpRight className="h-4 w-4" /></a>
+            <p className="text-xl leading-9 text-[#f7e7bd]/78">{builderSettings.heroSubtitle}</p>
+            <a href="#products" className="mt-10 inline-flex items-center gap-4 border-b border-[#d7bd73] pb-2 text-xs uppercase tracking-[0.34em] text-[#d7bd73]">{builderSettings.heroButtonText} <ArrowUpRight className="h-4 w-4" /></a>
           </div>
         </div>
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative">
@@ -63,7 +70,7 @@ const LuxeTemplate = (props) => {
 
       <section id="products" className="mx-auto max-w-[1500px] px-5 py-20">
         <div className="mb-12 grid gap-8 md:grid-cols-[1fr_2fr]">
-          <h2 className="text-5xl font-normal leading-none md:text-7xl">The Collection</h2>
+          <h2 className="text-5xl font-normal leading-none md:text-7xl">{builderSettings.productsTitle}</h2>
           <p className="max-w-xl text-lg leading-8 text-[#f7e7bd]/65">Large product photography, hairline divisions, and no decorative softness. Every item is presented like an editorial object.</p>
         </div>
         <div className="grid border-t border-[#d7bd73]/25 md:grid-cols-3">

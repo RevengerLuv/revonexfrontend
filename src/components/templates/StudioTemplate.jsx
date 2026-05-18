@@ -1,6 +1,7 @@
 import React from 'react';
 import { Circle, Triangle, Square, ArrowUpRight } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const StudioTemplate = (props) => {
@@ -10,7 +11,13 @@ const StudioTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Studio Store';
   const visibleProducts = products.slice(0, 8);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'Primary-color commerce arranged like a design poster.',
+    heroButtonText: 'Shop',
+    productsTitle: 'Poster Grid'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -34,12 +41,12 @@ const StudioTemplate = (props) => {
       <section className="mx-auto grid max-w-7xl gap-0 px-4 py-10 md:grid-cols-12 md:py-16">
         <div className="bg-[#0057ff] p-8 text-white md:col-span-5">
           <p className="mb-8 flex items-center gap-3 text-sm font-black uppercase tracking-widest"><Circle className="h-4 w-4 fill-[#ffd500] text-[#ffd500]" /> Bauhaus issue</p>
-          <h1 className="text-6xl font-black uppercase leading-[.88] md:text-8xl">{store?.heroTitle || storeName}</h1>
+          <h1 className="text-6xl font-black uppercase leading-[.88] md:text-8xl">{builderSettings.heroTitle}</h1>
         </div>
         <div className="bg-[#ffd500] p-8 md:col-span-3">
           <Triangle className="mb-10 h-20 w-20 fill-black" />
-          <p className="text-2xl font-black leading-tight">{store?.description || store?.shortDescription || 'Primary-color commerce arranged like a design poster.'}</p>
-          <a href="#products" className="mt-8 inline-flex items-center gap-3 border-b-2 border-black pb-2 font-black uppercase">Shop <ArrowUpRight className="h-4 w-4" /></a>
+          <p className="text-2xl font-black leading-tight">{builderSettings.heroSubtitle}</p>
+          <a href="#products" className="mt-8 inline-flex items-center gap-3 border-b-2 border-black pb-2 font-black uppercase">{builderSettings.heroButtonText} <ArrowUpRight className="h-4 w-4" /></a>
         </div>
         <div className="relative md:col-span-4">
           <img src={heroImage} alt={storeName} className="h-[560px] w-full object-cover grayscale contrast-125" />
@@ -57,7 +64,7 @@ const StudioTemplate = (props) => {
 
       <section id="products" className="mx-auto max-w-7xl px-4 py-16">
         <div className="mb-8 grid gap-4 md:grid-cols-[2fr_1fr]">
-          <h2 className="text-6xl font-black uppercase leading-none md:text-8xl">Poster Grid</h2>
+          <h2 className="text-6xl font-black uppercase leading-none md:text-8xl">{builderSettings.productsTitle}</h2>
           <p className="bg-[#ffd500] p-5 text-xl font-black leading-tight">Products become poster blocks: primary colors, hard geometry, and asymmetric rhythm.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

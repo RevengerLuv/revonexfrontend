@@ -127,7 +127,7 @@ const DropshippingInventorySelector = ({ storeId, onSelect, onClose }) => {
                     )}
                     <div className="flex gap-3">
                       <img
-                        src={prod.images?.[0] || '/placeholder.png'}
+                        src={prod.images?.[0] || '/placeholder.svg'}
                         alt=""
                         className="w-16 h-16 rounded-lg object-cover bg-gray-700 flex-shrink-0"
                       />

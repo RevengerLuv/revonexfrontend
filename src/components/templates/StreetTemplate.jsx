@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Flame, Tag, ArrowRight } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const StreetTemplate = (props) => {
@@ -11,7 +12,13 @@ const StreetTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Street Drop';
   const visibleProducts = products.slice(0, 8);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'Streetwear energy, loud drop mechanics, and product cards that feel pasted to a city wall.',
+    heroButtonText: 'Shop Drop',
+    productsTitle: 'Wall Picks'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -39,10 +46,10 @@ const StreetTemplate = (props) => {
           <div className="relative z-10">
             <p className="mb-5 inline-flex items-center gap-2 bg-white px-4 py-2 text-sm uppercase text-black"><Flame className="h-4 w-4" /> Limited release</p>
             <h1 className="text-6xl uppercase italic leading-[.82] text-white sm:text-8xl lg:text-[10rem]">
-              {store?.heroTitle || storeName}
+              {builderSettings.heroTitle}
             </h1>
-            <p className="mt-8 max-w-xl border-l-8 border-[#a3ff12] pl-5 text-xl uppercase leading-7 text-white/80">{store?.description || store?.shortDescription || 'Streetwear energy, loud drop mechanics, and product cards that feel pasted to a city wall.'}</p>
-            <a href="#products" className="mt-10 inline-flex items-center gap-3 bg-[#a3ff12] px-8 py-5 text-2xl uppercase text-black">Shop Drop <ArrowRight /></a>
+            <p className="mt-8 max-w-xl border-l-8 border-[#a3ff12] pl-5 text-xl uppercase leading-7 text-white/80">{builderSettings.heroSubtitle}</p>
+            <a href="#products" className="mt-10 inline-flex items-center gap-3 bg-[#a3ff12] px-8 py-5 text-2xl uppercase text-black">{builderSettings.heroButtonText} <ArrowRight /></a>
           </div>
           <motion.div initial={{ rotate: 3 }} animate={{ rotate: -2 }} transition={{ repeat: Infinity, repeatType: 'reverse', duration: 3.5 }} className="torn bg-white p-4">
             <img src={heroImage} alt={storeName} className="h-[560px] w-full object-cover grayscale contrast-125" />
@@ -60,7 +67,7 @@ const StreetTemplate = (props) => {
 
       <section id="products" className="spray px-4 py-16">
         <div className="mx-auto max-w-7xl">
-          <h2 className="mb-10 text-6xl uppercase italic text-[#f6f000] md:text-8xl">Wall Picks</h2>
+          <h2 className="mb-10 text-6xl uppercase italic text-[#f6f000] md:text-8xl">{builderSettings.productsTitle}</h2>
           <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
             {visibleProducts.map((product, index) => (
               <motion.article key={product._id || product.id || index} whileHover={{ rotate: index % 2 ? 2 : -2, y: -8 }} className="torn bg-white p-4 text-black">

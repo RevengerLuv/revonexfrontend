@@ -42,9 +42,9 @@ export function getSubdomain() {
 
 
 
-  // Development mode (localhost)
+  // Development mode (localhost and store.localhost)
 
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost')) {
 
     // Check if URL pattern is like storename.localhost or storename.revonex.store
 

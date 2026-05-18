@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Leaf, ShoppingBasket, Sprout, SunMedium } from 'lucide-react';
 import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+import { getBuilderTemplateSettings } from '../../utils/templateHelpers';
 import SharedStoreNavbar from './SharedStoreNavbar';
 
 const NatureTemplate = (props) => {
@@ -11,7 +12,13 @@ const NatureTemplate = (props) => {
   const cart = props.cart || cartItems || [];
   const storeName = store?.name || store?.storeName || 'Nature Store';
   const visibleProducts = products.slice(0, 8);
-  const heroImage = getImageUrl(store?.banner || store?.logo);
+  const builderSettings = getBuilderTemplateSettings(props, {
+    heroTitle: storeName,
+    heroSubtitle: 'Earthy, calm, botanical commerce with natural forms and soft cards.',
+    heroButtonText: 'Gather goods',
+    productsTitle: 'Earth-Toned Goods'
+  });
+  const heroImage = getImageUrl(builderSettings.heroImageSource);
   const deliveryInfo = settings?.deliveryInfo || store?.deliveryTime || store?.settings?.deliveryInfo;
   const policies = [settings?.shippingPolicy, settings?.refundPolicy, store?.settings?.shippingPolicy, store?.settings?.refundPolicy].filter(Boolean);
 
@@ -38,9 +45,9 @@ const NatureTemplate = (props) => {
         <div className="relative mx-auto grid max-w-7xl gap-10 md:grid-cols-[.85fr_1.15fr] md:items-center">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#2f6f3e] px-5 py-3 text-sm font-bold text-[#f3ead8]"><Sprout className="h-4 w-4" /> Organic storefront</p>
-            <h1 className="text-5xl leading-tight text-[#17351f] sm:text-7xl">{store?.heroTitle || storeName}</h1>
-            <p className="mt-7 max-w-xl text-xl leading-9 text-[#536240]">{store?.description || store?.shortDescription || 'Earthy, calm, botanical commerce with natural forms and soft cards.'}</p>
-            <a href="#products" className="mt-9 inline-flex rounded-full bg-[#17351f] px-8 py-4 font-bold text-[#f3ead8]">Gather goods</a>
+            <h1 className="text-5xl leading-tight text-[#17351f] sm:text-7xl">{builderSettings.heroTitle}</h1>
+            <p className="mt-7 max-w-xl text-xl leading-9 text-[#536240]">{builderSettings.heroSubtitle}</p>
+            <a href="#products" className="mt-9 inline-flex rounded-full bg-[#17351f] px-8 py-4 font-bold text-[#f3ead8]">{builderSettings.heroButtonText}</a>
           </div>
           <motion.div initial={{ borderRadius: '48% 52% 56% 44%' }} animate={{ borderRadius: ['48% 52% 56% 44%', '55% 45% 42% 58%', '48% 52% 56% 44%'] }} transition={{ repeat: Infinity, duration: 8 }} className="overflow-hidden bg-[#2f6f3e] p-4 shadow-2xl shadow-[#17351f]/20">
             <img src={heroImage} alt={storeName} className="h-[560px] w-full rounded-[inherit] object-cover" />
@@ -58,7 +65,7 @@ const NatureTemplate = (props) => {
 
       <section id="products" className="px-4 py-16">
         <div className="mx-auto max-w-7xl">
-          <h2 className="mb-10 text-5xl text-[#17351f] md:text-7xl">Earth-Toned Goods</h2>
+          <h2 className="mb-10 text-5xl text-[#17351f] md:text-7xl">{builderSettings.productsTitle}</h2>
           <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
             {visibleProducts.map((product, index) => (
               <article key={product._id || product.id || index} className="rounded-[2rem] bg-[#fff8ea] p-4 shadow-[0_22px_50px_rgba(23,53,31,.13)]">
