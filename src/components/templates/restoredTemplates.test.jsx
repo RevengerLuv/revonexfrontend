@@ -11,7 +11,55 @@ import StreetTemplate from './StreetTemplate';
 import NatureTemplate from './NatureTemplate';
 import StudioTemplate from './StudioTemplate';
 import CandyTemplate from './CandyTemplate';
+import PortfolioTemplate from './PortfolioTemplate';
 
+beforeAll(() => {
+  class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  window.IntersectionObserver = MockIntersectionObserver;
+  global.IntersectionObserver = MockIntersectionObserver;
+});
+
+jest.mock('../../services/api', () => ({
+  __esModule: true,
+  default: {
+    get: jest.fn(),
+    post: jest.fn(),
+  },
+}));
+jest.mock('../AuthModal', () => () => null);
+jest.mock('../DeliveryModal', () => () => null);
+jest.mock('../OrdersModal', () => () => null);
+jest.mock('../checkout/VIPCardPayment', () => () => null);
+jest.mock('../../hooks/useCheckout', () => ({
+  useCheckout: () => ({
+    checkoutStep: 1,
+    setCheckoutStep: jest.fn(),
+    paymentMethod: 'COD',
+    setPaymentMethod: jest.fn(),
+    selectedCrypto: 'BTC',
+    setSelectedCrypto: jest.fn(),
+    couponCode: '',
+    setCouponCode: jest.fn(),
+    appliedCoupon: null,
+    couponDiscount: 0,
+    couponError: '',
+    setCouponError: jest.fn(),
+    cartTotal: 0,
+    finalTotal: 0,
+    vipOrderData: null,
+    isProcessing: false,
+    handleCheckout: jest.fn(),
+    applyCoupon: jest.fn(),
+    removeCoupon: jest.fn(),
+    handleVipPaymentSuccess: jest.fn(),
+    handleVipPaymentFailure: jest.fn(),
+  }),
+}));
 jest.mock('./SharedStoreNavbar', () => () => null);
 jest.mock('../../utils/imageHelpers', () => ({
   getImageUrl: (value) => (value ? `resolved:${value}` : '/placeholder.svg'),
@@ -51,6 +99,14 @@ describe('restored storefront templates', () => {
     StudioTemplate,
     CandyTemplate,
   ];
+
+  it('renders portfolio storefront content from props instead of staying blank', () => {
+    render(<PortfolioTemplate store={store} products={products} categories={['General']} cart={[]} />);
+
+    expect(screen.getByRole('heading', { name: 'Test Store' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Store Banner' })).toHaveAttribute('src', 'resolved:/uploads/banner.png');
+    expect(screen.getByRole('heading', { name: 'Product One' })).toBeInTheDocument();
+  });
 
   it.each(templates)('uses the store banner for hero media instead of product images', (Template) => {
     if (Template === BrutalistTemplate) return;

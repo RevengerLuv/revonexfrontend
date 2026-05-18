@@ -269,7 +269,7 @@ const PortfolioTemplate = ({
   const [isLoading, setIsLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [user, setUser] = useState(initialUser || props.user || propUser || null);
+  const [user, setUser] = useState(initialUser || props.user || null);
   const [sortBy, setSortBy] = useState('featured');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [purchasedItems, setPurchasedItems] = useState([]);
@@ -581,28 +581,35 @@ const PortfolioTemplate = ({
 
   // Initialize data from props and sync with localStorage
   useEffect(() => {
-    // Sync products and categories from props to local state if they exist
-    if (propProducts && propProducts.length > 0) {
-      setProducts(propProducts);
-      setFilteredProducts(propProducts);
+    try {
+      // Sync products and categories from props to local state if they exist
+      if (propProducts && propProducts.length > 0) {
+        setProducts(propProducts);
+        setFilteredProducts(propProducts);
+      }
+
+      if (propStore) {
+        setStore(propStore);
+      }
+
+      // Load purchased items from localStorage
+      const savedDownloads = JSON.parse(localStorage.getItem('portfolio_downloads') || '[]');
+
+      // Convert string dates to Date objects
+      const downloadsWithDates = savedDownloads.map(item => ({
+        ...item,
+        purchaseDate: item.purchaseDate ? new Date(item.purchaseDate) : new Date(),
+        deliveredAt: item.deliveredAt ? new Date(item.deliveredAt) : null
+      }));
+
+      setPurchasedItems(downloadsWithDates);
+    } catch (error) {
+      console.warn('Portfolio storefront initialization fallback:', error);
+      setPurchasedItems([]);
+    } finally {
+      setIsLoading(false);
     }
-
-    if (propStore) {
-      setStore(propStore);
-    }
-
-    // Load purchased items from localStorage
-    const savedDownloads = JSON.parse(localStorage.getItem('portfolio_downloads') || '[]');
-
-    // Convert string dates to Date objects
-    const downloadsWithDates = savedDownloads.map(item => ({
-      ...item,
-      purchaseDate: item.purchaseDate ? new Date(item.purchaseDate) : new Date(),
-      deliveredAt: item.deliveredAt ? new Date(item.deliveredAt) : null
-    }));
-
-    setPurchasedItems(downloadsWithDates);
-  }, []);
+  }, [propProducts, propStore]);
 
   // Sync and normalize categories from props
   useEffect(() => {
