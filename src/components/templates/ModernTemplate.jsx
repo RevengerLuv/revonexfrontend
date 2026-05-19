@@ -1579,7 +1579,7 @@ const ModernTheme = ({
 
                 {settings.backgroundImage || store?.banner ? (
                   <img
-                    src={settings.backgroundImage || getImageUrl(store.banner)}
+                    src={getImageUrl(settings.backgroundImage || store.banner)}
                     alt="Store Banner"
                     className="w-full h-full object-cover opacity-20"
                   />

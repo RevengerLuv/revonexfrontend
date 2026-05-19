@@ -898,7 +898,7 @@ const PortfolioTemplate = ({
                 <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/70 to-black"></div>
                 {settings.backgroundImage || store?.banner ? (
                   <img
-                    src={settings.backgroundImage || getImageUrl(store.banner)}
+                    src={getImageUrl(settings.backgroundImage || store.banner)}
                     alt="Store Banner"
                     className="w-full h-full object-cover opacity-30"
                   />

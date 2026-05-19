@@ -1505,7 +1505,7 @@ const DarkTheme = ({
                     >
                       <div className="absolute inset-0 bg-gradient-to-br from-purple-900/40 via-pink-900/40 to-blue-900/40"></div>
                       <img
-                        src={settings.backgroundImage || getImageUrl(store.banner)}
+                        src={getImageUrl(settings.backgroundImage || store.banner)}
                         alt="Store Banner"
                         className="w-full h-full object-cover opacity-30"
                       />

@@ -146,6 +146,11 @@ function getRealModules() {
     toast: noopToast,
     toastModule: { default: noopToast, toast: noopToast, Toaster: () => null },
     imageHelpers: { getImageUrl: (url) => url, getProductImages: () => [] },
+    htmlUtils: {
+      stripHtmlToText: (value = '') => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
+      productCardSummary: (value = '', maxLength = 140) => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength),
+      sanitizeHtml: (html = '') => String(html || '')
+    },
     apiService: { default: { get: () => Promise.resolve({ data: {} }), post: () => Promise.resolve({ data: {} }) } },
     orderWindowUtils: { buildOrdersUrl: () => '#' },
   };
@@ -158,6 +163,9 @@ function getRealModules() {
 
   try { _realModules.imageHelpers = require('../../utils/imageHelpers'); }
   catch (e) { console.warn('[DynamicRenderer] Failed to load imageHelpers:', e.message); }
+
+  try { _realModules.htmlUtils = require('../../utils/htmlUtils'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load htmlUtils:', e.message); }
 
   try { _realModules.apiService = require('../../services/api'); }
   catch (e) { console.warn('[DynamicRenderer] Failed to load api service:', e.message); }
@@ -341,6 +349,9 @@ function compileTemplate(codeString) {
       // ── Utility modules (provide real implementations) ──
       if (moduleName.includes('imageHelpers') || moduleName.includes('utils/imageHelpers')) {
         return esm(realMods.imageHelpers);
+      }
+      if (moduleName.includes('htmlUtils') || moduleName.includes('utils/htmlUtils')) {
+        return esm(realMods.htmlUtils);
       }
       if (moduleName.includes('services/api') || moduleName.endsWith('/api')) {
         const api = realMods.apiService;

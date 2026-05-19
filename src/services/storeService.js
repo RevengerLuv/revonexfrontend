@@ -42,13 +42,10 @@ export const getStoreBySlug = async (slug = null) => {
 
 
 
-    const token = localStorage.getItem('token');
-
-    const endpoint = token
-
-      ? `/api/stores/${storeSlug}`
-
-      : `/api/public/stores/${storeSlug}`;
+    // Storefront rendering must be public. A logged-in platform token can belong
+    // to a different owner/customer, so using the protected store endpoint here
+    // makes base-domain URLs render differently from subdomain URLs.
+    const endpoint = `/api/public/stores/${storeSlug}`;
 
 
 
@@ -86,13 +83,9 @@ export const getStoreProducts = async (slug = null) => {
 
 
 
-    const token = localStorage.getItem('token');
-
-    const endpoint = token
-
-      ? `/api/stores/${storeSlug}/products`
-
-      : `/api/public/stores/${storeSlug}/products`;
+    // Keep storefront product reads public for the same reason as store reads:
+    // viewer auth state should not change whether a public store can render.
+    const endpoint = `/api/public/stores/${storeSlug}/products`;
 
 
 

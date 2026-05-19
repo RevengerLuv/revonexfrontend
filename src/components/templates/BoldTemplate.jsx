@@ -1569,7 +1569,7 @@ const BoldTemplate = ({
                 <div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"></div>
                 {settings.backgroundImage || store?.banner ? (
                   <img
-                    src={settings.backgroundImage || getImageUrl(store.banner)}
+                    src={getImageUrl(settings.backgroundImage || store.banner)}
                     alt="Store Banner"
                     className="w-full h-full object-cover opacity-30"
                   />
