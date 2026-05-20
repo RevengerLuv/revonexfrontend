@@ -54,4 +54,24 @@ describe('DynamicTemplateRenderer compileTemplate', () => {
     expect(screen.getByText('Builder Hero')).toBeInTheDocument();
     expect(screen.getByText('Builder subtitle')).toBeInTheDocument();
   });
+
+  it('compiles templates that import image helpers with backend upload URLs', () => {
+    const code = `
+      import React from 'react';
+      import { getImageUrl } from '../../utils/imageHelpers';
+
+      export default function TestTemplate(props) {
+        return <img alt="Hero" src={getImageUrl(props.store.banner)} />;
+      }
+    `;
+
+    const Component = compileTemplate(code);
+
+    render(<Component store={{ banner: '/uploads/banner.png' }} />);
+
+    expect(screen.getByRole('img', { name: 'Hero' })).toHaveAttribute(
+      'src',
+      'http://localhost:5000/uploads/banner.png'
+    );
+  });
 });

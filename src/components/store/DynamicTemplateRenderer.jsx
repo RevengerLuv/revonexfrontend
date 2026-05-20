@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import * as LucideIcons from 'lucide-react';
 import apiService from '../../services/api';
+import * as imageHelpers from '../../utils/imageHelpers';
 
 // ── localStorage Cache Management ──
 const CACHE_PREFIX = 'templateCode_';
@@ -145,7 +146,7 @@ function getRealModules() {
   _realModules = {
     toast: noopToast,
     toastModule: { default: noopToast, toast: noopToast, Toaster: () => null },
-    imageHelpers: { getImageUrl: (url) => url, getProductImages: () => [] },
+    imageHelpers,
     htmlUtils: {
       stripHtmlToText: (value = '') => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
       productCardSummary: (value = '', maxLength = 140) => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength),

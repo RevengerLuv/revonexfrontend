@@ -90,7 +90,7 @@ const RetroTemplate = (props) => {
       <footer className="retro-grain border-t-4 border-[#7c2d12] bg-[#f1c16d] px-4 py-12">
         <div className="mx-auto grid max-w-7xl gap-6 md:grid-cols-3">
           <div><p className="text-4xl font-black uppercase">{storeName}</p><p className="mt-3 flex items-center gap-2"><Phone className="h-4 w-4" /> {store?.phone || store?.contactEmail || 'Vintage help desk'}</p></div>
-          <div className="rounded-2xl bg-[#fff2cf] p-5 font-bold">{deliveryInfo || 'Delivery details appear here.'}</div>
+          <div className="rounded-2xl bg-[#fff2cf] p-5 font-bold">{deliveryInfo || 'Delivery details will be confirmed at checkout.'}</div>
           <div className="space-y-2 text-sm font-bold">{policies.slice(0, 2).map((policy, index) => <p key={index}>{policy}</p>)}</div>
         </div>
       </footer>

@@ -1171,6 +1171,7 @@ const App = () => {
                         <Route path="analytics/sales" element={<SalesAnalyticsWrapper />} />
                         <Route path="analytics/traffic" element={<TrafficAnalyticsWrapper />} />
                         <Route path="analytics/customer" element={<CustomerAnalyticsWrapper />} />
+                        <Route path="analytics/customers" element={<CustomerAnalyticsWrapper />} />
                         <Route path="analytics/product" element={<ProductAnalyticsWrapper />} />
                         <Route path="orders/analytics" element={<OrderAnalyticsWrapper />} />
                         <Route path="pages" element={<PageManagerWrapper />} />
