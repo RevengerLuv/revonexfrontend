@@ -219,23 +219,7 @@ export const AuthProvider = ({ children }) => {
 
 
 
-      // Use the test endpoint first to ensure connection
-
-      let response;
-
-      try {
-
-        response = await api.post('/api/auth/login', { email, password });
-
-      } catch (apiError) {
-
-        // Try debug endpoint
-
-        console.log('Trying debug endpoint...');
-
-        response = await api.post('/api/auth/debug-login', { email, password });
-
-      }
+      const response = await api.post('/api/auth/login', { email, password });
 
 
 

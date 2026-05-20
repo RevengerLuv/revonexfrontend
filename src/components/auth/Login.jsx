@@ -30,7 +30,7 @@ const Login = () => {
       // Ping backend to wake it up and bypass Render interstitial page
       for (let i = 0; i < 5; i++) {
         try {
-          const res = await fetch(`${backendUrl.replace(/\/+$/, '')}/api/auth/debug`);
+          const res = await fetch(`${backendUrl.replace(/\/+$/, '')}/health`);
           if (res.ok) {
             const text = await res.text();
             try {

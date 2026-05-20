@@ -286,7 +286,7 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess, theme = 'dark', storeName 
     try {
       for (let i = 0; i < 5; i++) {
         try {
-          const res = await fetch(`${base.replace(/\/+$/, '')}/api/auth/debug`);
+          const res = await fetch(`${base.replace(/\/+$/, '')}/health`);
           if (res.ok) {
             const text = await res.text();
             try {
