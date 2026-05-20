@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMe
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { ShoppingCart } from 'lucide-react';
 import { getSubdomain, isSubdomainRequest, getCurrentStoreSlug } from '../../utils/subdomain';
 import { getStoreBySlug, getStoreProducts } from '../../services/storeService';
 import { getImageUrl } from '../../utils/imageHelpers';
@@ -28,6 +29,15 @@ const ThemeRenderer = (props) => {
     />
   );
 };
+
+const legacyTemplatesNeedingCartShortcut = new Set([
+  'modern',
+  'elegant',
+  'bold',
+  'dark',
+  'storefront',
+  'portfolio'
+]);
 
 const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = true }) => {
   const { slug: pathSlug, storeId } = useParams();
@@ -599,6 +609,17 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
     />
   );
 
+  const currentTemplateId = effectiveStore?.template || 'modern';
+  const currentStoreSlug = effectiveStore?.storeSlug || effectiveStore?.slug || propSlug || pathSlug;
+  const shouldShowCartShortcut = !isBuilder
+    && effectiveStore?.storeType !== 'digital'
+    && legacyTemplatesNeedingCartShortcut.has(currentTemplateId)
+    && currentStoreSlug;
+  const cartItemCount = Array.isArray(cart)
+    ? cart.reduce((count, item) => count + (item.quantity || 1), 0)
+    : 0;
+  const cartUrl = isSubdomainRequest() ? '/cart' : `/${currentStoreSlug}/cart`;
+
   return (
     <div
       ref={storefrontRef}
@@ -618,6 +639,21 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
         />
       )}
       {renderAddedBuilderSections()}
+      {shouldShowCartShortcut && (
+        <a
+          href={cartUrl}
+          title="Open cart"
+          aria-label="Open cart"
+          className="fixed bottom-5 right-5 z-[60] inline-flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-2xl shadow-blue-900/25 transition-transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300"
+        >
+          <ShoppingCart className="h-6 w-6" />
+          {cartItemCount > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-black text-white">
+              {cartItemCount > 9 ? '9+' : cartItemCount}
+            </span>
+          )}
+        </a>
+      )}
     </div>
   );
 };
