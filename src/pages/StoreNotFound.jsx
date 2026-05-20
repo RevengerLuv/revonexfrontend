@@ -10,6 +10,11 @@ import { Link } from 'react-router-dom';
 
 const StoreNotFound = () => {
 
+    const homeUrl = 'https://revonex.store';
+
+    const createStoreUrl = 'https://revonex.store/create-store';
+
+
     return (
 
         <div className="min-h-screen bg-[#0f172a] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden font-['Outfit',sans-serif]">
@@ -65,7 +70,6 @@ const StoreNotFound = () => {
             >
 
                 {/* Logo/Icon Section */}
-                https://revonex-backend.onrender.com
                 <motion.div
 
                     initial={{ scale: 0 }}
@@ -121,7 +125,6 @@ const StoreNotFound = () => {
                 <p className="text-xl md:text-2xl text-gray-400 mb-12 font-light leading-relaxed">
 
                     Oops! The digital storefront you're looking for doesn't exist. Maybe you made a mistake or the store has moved into the future.
-                    https://revonex-backend.onrender.com
                 </p>
 
 
@@ -132,7 +135,7 @@ const StoreNotFound = () => {
 
                     <motion.a
 
-                        href="https://revonex-backend.onrender.com"
+                        href={homeUrl}
 
                         whileHover={{ scale: 1.05 }}
 
@@ -244,7 +247,7 @@ const StoreNotFound = () => {
 
                     <a
 
-                        href="https://revonex-backend.onrender.com"
+                        href={createStoreUrl}
 
                         className="mt-8 inline-block text-purple-400 font-bold hover:text-purple-300 transition-colors border-b border-purple-400/30 pb-1"
 
