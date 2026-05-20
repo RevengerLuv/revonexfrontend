@@ -353,6 +353,8 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                     const amtToPay = paymentMode === 'ADVANCE_COD' ? advanceAmt : total;
                     const payR = await apiService.post('/api/payments/razorpay/create', { amount: amtToPay, orderId, storeId: orderStoreId });
                     if (payR.data?.success) {
+                        const selectedAddress = addresses.find(a => a._id === selectedAddressId);
+                        const contactPhone = user?.phone || selectedAddress?.phoneNumber || '';
                         const opts = {
                             key: payR.data.key || process.env.REACT_APP_RAZORPAY_KEY_ID,
                             amount: payR.data.order.amount,
@@ -379,7 +381,7 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                                     window.location.href = buildOrdersUrl(storeSlug);
                                 }, 500);
                             },
-                            prefill: { name: user?.name, email: user?.email },
+                            prefill: { name: user?.name, email: user?.email, contact: contactPhone },
                             theme: { color: primary }
                         };
                         const rzp = new window.Razorpay(opts);
