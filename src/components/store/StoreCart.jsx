@@ -361,7 +361,16 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                             description: `Order #${orderId?.slice(-6)}`,
                             order_id: payR.data.order.id,
                             handler: async (resp) => {
-                                await apiService.post('/api/payments/razorpay/verify', { ...resp, orderId });
+                                try {
+                                    const verifyResponse = await apiService.post('/api/payments/razorpay/verify', { ...resp, orderId });
+                                    if (!verifyResponse.data?.success) {
+                                        throw new Error(verifyResponse.data?.error || 'Payment verification failed');
+                                    }
+                                } catch (verifyErr) {
+                                    console.error('Payment verification failed:', verifyErr);
+                                    toast.error(verifyErr?.response?.data?.error || verifyErr?.message || 'Payment verification failed');
+                                    return;
+                                }
                                 clearCart();
                                 setShowConfetti(true);
                                 setTimeout(() => setShowConfetti(false), 3000);

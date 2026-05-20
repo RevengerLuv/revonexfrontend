@@ -348,15 +348,20 @@ export async function openRazorpayCheckout({
       description: `Order ${orderId}`,
       order_id: paymentResult.order.id,
       handler: async function (paymentResponse) {
-        // Verify payment (non-blocking — redirect regardless)
+        // Verify payment before showing success to the customer.
         try {
-          await apiService.post('/api/payments/razorpay/verify', {
+          const verifyResponse = await apiService.post('/api/payments/razorpay/verify', {
             razorpay_payment_id: paymentResponse.razorpay_payment_id,
             razorpay_order_id: paymentResponse.razorpay_order_id,
             razorpay_signature: paymentResponse.razorpay_signature
           });
+          if (!verifyResponse.data?.success) {
+            throw new Error(verifyResponse.data?.error || 'Payment verification failed');
+          }
         } catch (verifyErr) {
-          console.warn('⚠️ Payment verify soft-fail:', verifyErr);
+          console.error('Payment verification failed:', verifyErr);
+          onError?.(verifyErr?.response?.data?.error || verifyErr?.message || 'Payment verification failed');
+          return;
         }
         // Notify consumer
         onSuccess?.({
