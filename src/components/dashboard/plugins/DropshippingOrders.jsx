@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Package, Clock, Truck, CheckCircle, XCircle, AlertCircle, Copy, Filter, CreditCard, Ban, Info } from 'lucide-react';
+import { Package, Clock, Truck, CheckCircle, XCircle, AlertCircle, Copy, Filter, CreditCard, Ban, Info, Wallet, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import apiService from '../../../services/api';
 import toast from 'react-hot-toast';
 
@@ -25,7 +26,9 @@ const DropshippingOrders = ({ store }) => {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({});
   const [payingOrderId, setPayingOrderId] = useState(null);
+  const [paymentChoiceOrder, setPaymentChoiceOrder] = useState(null);
   const [nowTick, setNowTick] = useState(Date.now());
+  const navigate = useNavigate();
   const storeId = store?._id || store?.id;
 
   const fetchOrders = useCallback(async () => {
@@ -54,11 +57,10 @@ const DropshippingOrders = ({ store }) => {
     return () => clearInterval(timer);
   }, []);
 
-  // Payment CTA: store owner pays supplier cost for pending_store_payment orders
-  const handlePayNow = async (order) => {
+  const handlePayRazorpay = async (order) => {
     setPayingOrderId(order._id);
     try {
-      const res = await apiService.post(`/api/plugins/dropshipping/orders/${order._id}/pay`, { storeId });
+      const res = await apiService.post(`/api/plugins/dropshipping/orders/${order._id}/pay`, { storeId, method: 'razorpay' });
       const { razorpayOrder, razorpayKeyId } = res.data.data;
       const options = {
         key: razorpayKeyId,
@@ -76,6 +78,7 @@ const DropshippingOrders = ({ store }) => {
               storeId
             });
             toast.success('Payment verified! Order sent to supplier.');
+            setPaymentChoiceOrder(null);
             fetchOrders();
           } catch { toast.error('Payment verification failed'); }
         },
@@ -89,11 +92,36 @@ const DropshippingOrders = ({ store }) => {
     setPayingOrderId(null);
   };
 
+  const handlePayWallet = async (order) => {
+    if (!store?.installedPlugins?.includes('account-funds')) {
+      toast.error('Install Account Funds to pay with wallet');
+      navigate('/dashboard/plugin-store');
+      return;
+    }
+
+    setPayingOrderId(order._id);
+    try {
+      await apiService.post(`/api/plugins/dropshipping/orders/${order._id}/pay`, { storeId, method: 'wallet' });
+      toast.success('Wallet payment done. Order sent to supplier.');
+      setPaymentChoiceOrder(null);
+      fetchOrders();
+    } catch (err) {
+      const code = err.response?.data?.code;
+      if (code === 'WALLET_PLUGIN_REQUIRED') {
+        toast.error('Install Account Funds to use wallet');
+        navigate('/dashboard/plugin-store');
+      } else {
+        toast.error(err.response?.data?.error || 'Wallet payment failed');
+      }
+    }
+    setPayingOrderId(null);
+  };
+
   // Calculate time remaining for payment deadline
   const getDeadlineInfo = (order) => {
     if (!order.paymentDeadline) return null;
     const remaining = new Date(order.paymentDeadline).getTime() - nowTick;
-    if (remaining <= 0) return { expired: true, urgent: true, text: 'Expired - Customer refunded' };
+    if (remaining <= 0) return { expired: true, urgent: true, text: 'Expired - supplier takeover pending' };
     const hours = Math.floor(remaining / 3600000);
     const mins = Math.floor((remaining % 3600000) / 60000);
     return { expired: false, urgent: remaining < 6 * 3600000, text: `${hours}h ${mins}m remaining` };
@@ -152,7 +180,7 @@ const DropshippingOrders = ({ store }) => {
                     )}
                     {needsPayment && !deadline?.expired && (
                       <button
-                        onClick={() => handlePayNow(order)}
+                        onClick={() => setPaymentChoiceOrder(order)}
                         disabled={payingOrderId === order._id}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold text-white disabled:opacity-50 ${deadline?.urgent ? 'bg-red-600 hover:bg-red-700' : 'bg-orange-500 hover:bg-orange-600'}`}
                       >
@@ -192,7 +220,7 @@ const DropshippingOrders = ({ store }) => {
                     </div>
                     {!deadline?.expired && (
                       <button
-                        onClick={() => handlePayNow(order)}
+                        onClick={() => setPaymentChoiceOrder(order)}
                         disabled={payingOrderId === order._id}
                         className="w-full py-2.5 bg-gradient-to-r from-orange-500 to-yellow-600 text-white rounded-lg font-bold text-sm disabled:opacity-50 hover:shadow-lg transition-all"
                       >
@@ -200,7 +228,7 @@ const DropshippingOrders = ({ store }) => {
                       </button>
                     )}
                     {deadline?.expired && (
-                      <p className="text-xs text-red-400">Expired - Customer refunded. No further action is available.</p>
+                      <p className="text-xs text-red-400">Expired - no seller payment action is available. Supplier takeover will continue automatically.</p>
                     )}
                   </div>
                 )}
@@ -237,6 +265,52 @@ const DropshippingOrders = ({ store }) => {
           <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1} className="px-3 py-1.5 bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-300 disabled:opacity-30">Prev</button>
           <span className="text-sm text-gray-400">{page} / {pagination.pages}</span>
           <button onClick={() => setPage(p => Math.min(pagination.pages, p + 1))} disabled={page >= pagination.pages} className="px-3 py-1.5 bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-300 disabled:opacity-30">Next</button>
+        </div>
+      )}
+
+      {paymentChoiceOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+          <div className="w-full max-w-md rounded-xl border border-gray-700 bg-gray-900 p-5 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-bold text-white">Pay supplier cost</h3>
+                <p className="text-sm text-gray-400">Choose how to fund this dropshipping order.</p>
+              </div>
+              <button onClick={() => setPaymentChoiceOrder(null)} className="p-2 rounded-lg hover:bg-gray-800 text-gray-400">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={() => handlePayRazorpay(paymentChoiceOrder)}
+                disabled={payingOrderId === paymentChoiceOrder._id}
+                className="w-full flex items-center gap-3 rounded-lg border border-teal-500/30 bg-teal-500/10 p-4 text-left hover:bg-teal-500/15 disabled:opacity-50"
+              >
+                <CreditCard className="w-5 h-5 text-teal-400" />
+                <div>
+                  <div className="font-semibold text-white">Pay with UPI / INR</div>
+                  <div className="text-xs text-gray-400">Use Razorpay checkout for Rs {paymentChoiceOrder.totalAmount}</div>
+                </div>
+              </button>
+
+              <button
+                onClick={() => handlePayWallet(paymentChoiceOrder)}
+                disabled={payingOrderId === paymentChoiceOrder._id}
+                className="w-full flex items-center gap-3 rounded-lg border border-violet-500/30 bg-violet-500/10 p-4 text-left hover:bg-violet-500/15 disabled:opacity-50"
+              >
+                <Wallet className="w-5 h-5 text-violet-400" />
+                <div>
+                  <div className="font-semibold text-white">Pay with Wallet</div>
+                  <div className="text-xs text-gray-400">
+                    {store?.installedPlugins?.includes('account-funds')
+                      ? `Deduct Rs ${paymentChoiceOrder.totalAmount} from Account Funds`
+                      : 'Install Account Funds plugin to use wallet'}
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
