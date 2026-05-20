@@ -108,6 +108,26 @@ const Register = lazy(() => import('./components/auth/Register'));
 
 
 
+const PLATFORM_ROUTE_SEGMENTS = new Set([
+  'login', 'register', 'signup', 'dashboard', 'admin', 'owner',
+  'create-store', 'add-product', 'profile', 'plans', 'cart',
+  'contact', 'terms', 'privacy', 'disclaimer', 'refunds-and-cancelletion',
+  'account-delete', 'auth', 'order', 'orders', 'downloads',
+  'subscription-checkout', 'rich-text-editor', 'forgot-password',
+  'reset-password', 'pages', 'api', 'supplier', 'about-us', 'blog', 'faq'
+]);
+
+const STORE_SURFACE_ROUTE_SEGMENTS = new Set(['preview', 'store-preview', 'template-preview']);
+
+const shouldShowGlobalFooter = (pathname = '/') => {
+  const firstSegment = pathname.split('/').filter(Boolean)[0];
+  if (!firstSegment) return false;
+  if (STORE_SURFACE_ROUTE_SEGMENTS.has(firstSegment)) return false;
+  return PLATFORM_ROUTE_SEGMENTS.has(firstSegment);
+};
+
+
+
 // Legal Pages
 
 const Terms = lazy(() => import('./pages/legal/Terms'));
@@ -1333,7 +1353,7 @@ const App = () => {
 
               {/* Global Footer - Only on main domain, not on store subdomains */}
 
-              {!isSubdomain && window.location.pathname !== '/' && (
+              {!isSubdomain && shouldShowGlobalFooter(window.location.pathname) && (
 
                 <footer className="bg-gray-800 text-white py-8">
 
