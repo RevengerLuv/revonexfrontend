@@ -18,9 +18,7 @@ import {
 
 import jsPDF from 'jspdf';
 
-import 'jspdf-autotable';
-
-import * as XLSX from 'xlsx';
+import { autoTable } from 'jspdf-autotable';
 
 import apiService from '../services/api';
 
@@ -61,6 +59,28 @@ const formatDateForFileName = (date) => {
 
   return new Date(date).toISOString().split('T')[0];
 
+};
+
+const downloadCsv = (rows, fileName) => {
+  const headers = Object.keys(rows[0] || {});
+  const escapeCell = (value) => {
+    const text = value === null || value === undefined ? '' : String(value);
+    const safeText = /^[=+\-@]/.test(text) ? `'${text}` : text;
+    return `"${safeText.replace(/"/g, '""')}"`;
+  };
+  const csv = [
+    headers.map(escapeCell).join(','),
+    ...rows.map(row => headers.map(header => escapeCell(row[header])).join(','))
+  ].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 };
 
 
@@ -388,7 +408,7 @@ const WithdrawalHistory = ({ store }) => {
         formatDate(w.createdAt)
       ]);
 
-      doc.autoTable({
+      autoTable(doc, {
         startY: 100,
         head: [['Transaction ID', 'Amount', 'Net Amount', 'Status', 'Method', 'Date']],
         body: tableData,
@@ -409,7 +429,7 @@ const WithdrawalHistory = ({ store }) => {
     }
   };
 
-  // Export to CSV/Excel Function
+  // Export to CSV Function
   const exportToCSV = () => {
     setExporting(true);
     try {
@@ -427,12 +447,8 @@ const WithdrawalHistory = ({ store }) => {
         'Notes': w.notes || ''
       }));
 
-      const ws = XLSX.utils.json_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Withdrawals');
-
-      const fileName = `withdrawal_history_${store.storeName}_${formatDateForFileName(new Date())}.xlsx`;
-      XLSX.writeFile(wb, fileName);
+      const fileName = `withdrawal_history_${store.storeName}_${formatDateForFileName(new Date())}.csv`;
+      downloadCsv(data, fileName);
       toast.success('CSV exported successfully');
     } catch (error) {
       console.error('CSV export error:', error);
@@ -474,7 +490,7 @@ const WithdrawalHistory = ({ store }) => {
     doc.text(`Status: ${withdrawal.status?.toUpperCase() || 'N/A'}`, pageWidth - 60, 61);
 
     // Items Table
-    doc.autoTable({
+    autoTable(doc, {
       startY: 80,
       head: [['Description', 'Amount']],
       body: [
@@ -1383,7 +1399,7 @@ const WithdrawalHistory = ({ store }) => {
 
               )}
 
-              {exporting ? 'Exporting...' : 'Export to Excel'}
+              {exporting ? 'Exporting...' : 'Export CSV'}
 
             </motion.button>
 

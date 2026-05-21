@@ -20,9 +20,7 @@ import {
 
 import jsPDF from 'jspdf';
 
-import 'jspdf-autotable';
-
-import * as XLSX from 'xlsx';
+import { autoTable } from 'jspdf-autotable';
 
 
 
@@ -61,6 +59,28 @@ const formatDateForFileName = (date) => {
 
   return new Date(date).toISOString().split('T')[0];
 
+};
+
+const downloadCsv = (rows, fileName) => {
+  const headers = Object.keys(rows[0] || {});
+  const escapeCell = (value) => {
+    const text = value === null || value === undefined ? '' : String(value);
+    const safeText = /^[=+\-@]/.test(text) ? `'${text}` : text;
+    return `"${safeText.replace(/"/g, '""')}"`;
+  };
+  const csv = [
+    headers.map(escapeCell).join(','),
+    ...rows.map(row => headers.map(header => escapeCell(row[header])).join(','))
+  ].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 };
 
 
@@ -349,7 +369,7 @@ const PendingWithdrawals = ({ store }) => {
 
 
 
-      doc.autoTable({
+      autoTable(doc, {
 
         startY: 100,
 
@@ -391,7 +411,7 @@ const PendingWithdrawals = ({ store }) => {
 
 
 
-  // Export to CSV/Excel Function
+  // Export to CSV Function
 
   const exportToCSV = () => {
 
@@ -424,20 +444,11 @@ const PendingWithdrawals = ({ store }) => {
       }));
 
 
+      const fileName = `pending_withdrawals_${store.storeName}_${formatDateForFileName(new Date())}.csv`;
 
-      const ws = XLSX.utils.json_to_sheet(data);
+      downloadCsv(data, fileName);
 
-      const wb = XLSX.utils.book_new();
-
-      XLSX.utils.book_append_sheet(wb, ws, 'Pending Withdrawals');
-
-
-
-      const fileName = `pending_withdrawals_${store.storeName}_${formatDateForFileName(new Date())}.xlsx`;
-
-      XLSX.writeFile(wb, fileName);
-
-      toast.success('Excel exported successfully');
+      toast.success('CSV exported successfully');
 
     } catch (error) {
 
@@ -519,7 +530,7 @@ const PendingWithdrawals = ({ store }) => {
 
     // Items Table
 
-    doc.autoTable({
+    autoTable(doc, {
 
       startY: 80,
 
@@ -545,13 +556,15 @@ const PendingWithdrawals = ({ store }) => {
 
     doc.setFontSize(12);
 
-    doc.text('Payment Details', 20, doc.autoTable.previous.finalY + 20);
+    const tableEndY = doc.lastAutoTable?.finalY || 80;
+
+    doc.text('Payment Details', 20, tableEndY + 20);
 
     doc.setFontSize(10);
 
 
 
-    const detailsY = doc.autoTable.previous.finalY + 30;
+    const detailsY = tableEndY + 30;
 
     doc.text(`Method: ${withdrawal.paymentMethod?.toUpperCase() || 'N/A'}`, 20, detailsY);
 
@@ -1366,7 +1379,7 @@ const PendingWithdrawals = ({ store }) => {
 
             )}
 
-            {exporting ? 'Exporting...' : 'Export to Excel'}
+            {exporting ? 'Exporting...' : 'Export CSV'}
 
           </motion.button>
 
