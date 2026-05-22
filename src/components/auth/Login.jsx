@@ -64,11 +64,17 @@ const Login = () => {
         const plan = searchParams.get('plan');
         const billing = searchParams.get('billing');
         const price = searchParams.get('price');
+        const redirect = searchParams.get('redirect');
+        const safeRedirect = redirect && redirect.startsWith('/') && !redirect.startsWith('//')
+          ? redirect
+          : null;
 
         // Redirect based on context
         setTimeout(() => {
           if (plan) {
             navigate(`/subscription-checkout?plan=${plan}&billing=${billing || 'monthly'}&price=${price}`);
+          } else if (safeRedirect) {
+            navigate(safeRedirect);
           } else if (result.user.role === 'admin' || result.user.role === 'owner') {
             navigate('/owner');
           } else {

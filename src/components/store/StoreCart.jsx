@@ -32,6 +32,13 @@ const normalizeCartProductType = (item = {}) => (
     (item.productType || item.type || 'PHYSICAL').toString().toUpperCase()
 );
 
+export const getOrderPaymentReference = (order = {}) => order.orderId || order._id || order.id;
+
+const buildLoginRedirectUrl = () => {
+    const nextPath = `${window.location.pathname}${window.location.search || ''}`;
+    return `/login?redirect=${encodeURIComponent(nextPath)}`;
+};
+
 // Enhanced animation variants
 const fadeInUp = {
     initial: { opacity: 0, y: 30 },
@@ -322,7 +329,7 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
     const handlePlaceOrder = async () => {
         if (!user) {
             toast.error('Please login to place your order');
-            navigate('/login?redirect=' + encodeURIComponent(window.location.pathname));
+            navigate(buildLoginRedirectUrl());
             return;
         }
         if (hasPhysical && !selectedAddressId) { toast.error('Please select a delivery address'); return; }
@@ -347,8 +354,9 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
             };
             const r = await apiService.post('/api/orders', payload);
             if (r.data?.success) {
-                const orderId = r.data.data?._id;
-                const orderStoreId = r.data.data?.store;
+                const createdOrder = r.data.data || {};
+                const orderId = getOrderPaymentReference(createdOrder);
+                const orderStoreId = createdOrder.store || effectiveStoreId;
                 if (paymentMode !== 'COD') {
                     const amtToPay = paymentMode === 'ADVANCE_COD' ? advanceAmt : total;
                     const payR = await apiService.post('/api/payments/razorpay/create', { amount: amtToPay, orderId, storeId: orderStoreId });
