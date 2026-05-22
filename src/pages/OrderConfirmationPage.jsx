@@ -19,6 +19,7 @@ import {
 import { toast } from 'react-hot-toast';
 
 import apiService from '../services/api';
+import { getImageUrl } from '../utils/imageHelpers';
 
 
 
@@ -684,13 +685,13 @@ const OrderConfirmationPage = () => {
 
                         <img
 
-                          src={detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex-backend.onrender.com${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`}
+                          src={getImageUrl(detail.photoUrl)}
 
                           alt="Attachment"
 
                           className="w-full h-32 object-cover rounded-xl border border-gray-700 cursor-pointer hover:border-purple-500 transition-colors"
 
-                          onClick={() => window.open(detail.photoUrl.startsWith('http') ? detail.photoUrl : `https://revonex-backend.onrender.com${detail.photoUrl.startsWith('/uploads') ? detail.photoUrl : `/uploads/${detail.photoUrl}`}`, '_blank')}
+                          onClick={() => window.open(getImageUrl(detail.photoUrl), '_blank')}
 
                         />
 
@@ -708,7 +709,7 @@ const OrderConfirmationPage = () => {
 
                         <a
 
-                          href={detail.fileUrl.startsWith('http') ? detail.fileUrl : `https://revonex-backend.onrender.com${detail.fileUrl.startsWith('/uploads') ? detail.fileUrl : `/uploads/${detail.fileUrl}`}`}
+                          href={getImageUrl(detail.fileUrl)}
 
                           download
 

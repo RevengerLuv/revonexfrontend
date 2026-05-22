@@ -68,7 +68,7 @@ function extractSlugFromPath() {
   const parts = window.location.pathname.split('/').filter(Boolean);
   const systemPaths = [
     'login', 'register', 'dashboard', 'profile', 'plans',
-    'cart', 'orders', 'admin', 'owner', 'contact',
+    'cart', 'orders', 'downloads', 'admin', 'owner', 'contact',
   ];
   if (parts.length > 0 && !systemPaths.includes(parts[0])) {
     return parts[0];

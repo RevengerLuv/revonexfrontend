@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import apiService from '../services/api';
 import toast from 'react-hot-toast';
+import { getImageUrl } from '../utils/imageHelpers';
 
 const INR = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 function CredentialRenderer({ credentials, productId, onReveal, revealedItems, onCopy, copiedItems }) {
@@ -22,12 +23,7 @@ function CredentialRenderer({ credentials, productId, onReveal, revealedItems, o
             <div key={key} className="bg-gray-50/80 border border-gray-100 rounded-xl p-3 flex items-center justify-between group transition-all hover:border-blue-200">
                 <div className="flex-1 min-w-0 pr-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{key.replace('_', ' ')}</p>
-                    <div className="relative">
-                        <div
-                            className="text-sm text-gray-900 prose prose-sm max-w-none prose-blue"
-                            dangerouslySetInnerHTML={{ __html: String(value) }}
-                        />
-                    </div>
+                    <p className="text-sm text-gray-900 whitespace-pre-wrap break-words">{String(value)}</p>
                 </div>
                 <button
                     onClick={() => onCopy(String(value), itemId)}
@@ -105,10 +101,7 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                     {item.fileUrl && (
                         <button
                             onClick={() => {
-                                const url = item.fileUrl.startsWith('http')
-                                    ? item.fileUrl
-                                    : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.fileUrl.replace('/uploads/', '')}`;
-                                window.open(url, '_blank');
+                                window.open(getImageUrl(item.fileUrl), '_blank');
                             }}
                             className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gray-900 text-white rounded-2xl text-sm font-black hover:bg-black transition-all hover:shadow-lg hover:shadow-gray-950/20 active:scale-95"
                         >
@@ -150,7 +143,7 @@ function DownloadCard({ item, revealedItems, onReveal, copiedItems, onCopy }) {
                                                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Logo / Image</span>
                                                         <div className="w-16 h-16 rounded-xl overflow-hidden border border-gray-200">
                                                             <img
-                                                                src={item.photoUrl.startsWith('http') ? item.photoUrl : `${apiService.defaults.baseURL || 'https://revonex-backend.onrender.com'}/uploads/${item.photoUrl.replace('/uploads/', '')}`}
+                                                                src={getImageUrl(item.photoUrl)}
                                                                 alt="Inventory asset"
                                                                 className="w-full h-full object-cover"
                                                             />

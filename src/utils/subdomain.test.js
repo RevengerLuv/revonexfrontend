@@ -34,4 +34,10 @@ describe('subdomain utilities', () => {
     expect(getSubdomain()).toBe(null);
     expect(buildOrdersUrl('retro-smoke-store', 'physical')).toBe('http://localhost:3000/retro-smoke-store/orders');
   });
+
+  it('does not treat localhost downloads as a store slug', () => {
+    setWindowLocation('http://localhost:3000/downloads');
+
+    expect(buildOrdersUrl(null, 'digital')).toBe('http://localhost:3000/downloads');
+  });
 });
