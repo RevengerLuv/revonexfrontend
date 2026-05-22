@@ -33,7 +33,9 @@ export default function SharedStoreNavbar({
     ? 'border-white/10 bg-black/80 text-white'
     : 'border-gray-200 bg-white/90 text-gray-950';
   const linkClass = isDark ? `${baseLink} text-white/75 hover:text-white` : `${baseLink} text-gray-600`;
-  const cartUrl = (typeof window !== 'undefined' && isSubdomainRequest()) ? '/cart' : `/${storeSlug}/cart`;
+  const isSubdomain = typeof window !== 'undefined' && isSubdomainRequest();
+  const storeHomeUrl = isSubdomain ? '/' : `/${storeSlug}`;
+  const cartUrl = isSubdomain ? '/cart' : `/${storeSlug}/cart`;
 
   const closeMobile = () => setMobileOpen(false);
   const onLogout = () => {
@@ -48,7 +50,7 @@ export default function SharedStoreNavbar({
     <>
       <nav className={`sticky top-0 z-50 border-b backdrop-blur-xl ${shellClass}`}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-          <a href={`/${storeSlug}`} className="flex min-w-0 items-center gap-3">
+          <a href={storeHomeUrl} className="flex min-w-0 items-center gap-3">
             {store?.logo ? (
               <img src={getImageUrl(store.logo)} alt={storeName} className="h-10 w-10 rounded-md object-cover" />
             ) : (

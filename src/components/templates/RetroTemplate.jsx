@@ -79,7 +79,14 @@ const RetroTemplate = (props) => {
                 <p className="mt-2 line-clamp-2 text-sm">{product.shortDescription || product.description || 'Vintage styled product page.'}</p>
                 <div className="mt-5 flex items-center justify-between">
                   <span className="text-2xl font-black">{getPrice(product)}</span>
-                  <button onClick={() => handleAddToCart(product)} className="rounded-full bg-[#7c2d12] px-4 py-3 font-black uppercase text-[#fff2cf]"><ShoppingBag className="h-4 w-4" /></button>
+                  <button
+                    onClick={() => handleAddToCart(product)}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#7c2d12] px-4 py-3 font-black uppercase text-[#fff2cf]"
+                    aria-label={`Add ${product.name || 'product'} to cart`}
+                  >
+                    <ShoppingBag className="h-4 w-4" />
+                    Add
+                  </button>
                 </div>
               </article>
             ))}
