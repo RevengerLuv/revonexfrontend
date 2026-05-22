@@ -1072,6 +1072,7 @@ const App = () => {
                       {/* My Orders - Customer order tracking */}
                       <Route path="/orders" element={<MyOrders />} />
                       <Route path="/orders/:storeSlug" element={<MyOrders />} />
+                      <Route path="/downloads" element={<Downloads />} />
 
                       <Route path="/subscription-checkout" element={<SubscriptionCheckout />} />
 
