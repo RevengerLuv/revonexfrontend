@@ -64,6 +64,15 @@ ChartJS.register(
 
 );
 
+const normalizeGrowthValue = (growth) => {
+  if (typeof growth === 'number' && Number.isFinite(growth)) return growth;
+  if (typeof growth === 'string') {
+    const parsed = Number.parseFloat(growth.replace('%', ''));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+};
+
 
 
 const ProductAnalytics = ({ store }) => {
@@ -1412,9 +1421,12 @@ const ProductAnalytics = ({ store }) => {
 
           <div className="space-y-3">
 
-            {(productData.topSellingProducts || []).slice(0, 5).map((product, index) => (
+            {(productData.topSellingProducts || []).slice(0, 5).map((product, index) => {
+              const productGrowth = normalizeGrowthValue(product.growth);
 
-              <div
+              return (
+
+                <div
 
                 key={index}
 
@@ -1452,11 +1464,11 @@ const ProductAnalytics = ({ store }) => {
 
                       </div>
 
-                      <div className={`flex items-center gap-1 text-xs ${product.growth >= 0 ? 'text-green-400' : 'text-red-400'
+                      <div className={`flex items-center gap-1 text-xs ${productGrowth >= 0 ? 'text-green-400' : 'text-red-400'
 
                         }`}>
 
-                        {product.growth >= 0 ? (
+                        {productGrowth >= 0 ? (
 
                           <TrendingUp className="w-3 h-3" />
 
@@ -1466,7 +1478,7 @@ const ProductAnalytics = ({ store }) => {
 
                         )}
 
-                        {Math.abs(product.growth)}%
+                        {Math.abs(productGrowth)}%
 
                       </div>
 
@@ -1490,9 +1502,10 @@ const ProductAnalytics = ({ store }) => {
 
                 </div>
 
-              </div>
+                </div>
 
-            ))}
+              );
+            })}
 
           </div>
 

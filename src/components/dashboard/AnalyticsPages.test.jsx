@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import SalesAnalytics from './SalesAnalytics';
 import TrafficAnalytics from './TrafficAnalytics';
 import CustomerAnalytics from './CustomerAnalytics';
+import ProductAnalytics from './ProductAnalytics';
 import api from '../../services/api';
 
 jest.mock('../../services/api', () => ({
@@ -23,6 +24,7 @@ jest.mock('react-chartjs-2', () => ({
   Line: () => <div data-testid="line-chart" />,
   Bar: () => <div data-testid="bar-chart" />,
   Pie: () => <div data-testid="pie-chart" />,
+  Scatter: () => <div data-testid="scatter-chart" />,
   Doughnut: () => <div data-testid="doughnut-chart" />,
 }));
 
@@ -134,6 +136,36 @@ describe('dashboard analytics pages', () => {
       expect(screen.getByText('+2 new')).toBeInTheDocument();
       expect(screen.getByText('Buyer One')).toBeInTheDocument();
       expect(screen.getByText(/₹1,998/)).toBeInTheDocument();
+    });
+  });
+
+  it('renders product analytics string growth without NaN', async () => {
+    api.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          totalProducts: 1,
+          activeProducts: 1,
+          topSellingProducts: [{ name: 'Growth Product', sales: 1, revenue: 199, growth: '+0%' }],
+          productPerformance: [],
+          categoryBreakdown: [],
+          inventoryStatus: [],
+          productViews: [],
+          conversionRates: [],
+          pricePerformance: [],
+          seasonalTrends: [],
+          productReviews: [],
+        },
+      },
+    });
+
+    render(<ProductAnalytics store={store} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Product Analytics')).toBeInTheDocument();
+      expect(screen.getByText('Growth Product')).toBeInTheDocument();
+      expect(screen.getByText('0%')).toBeInTheDocument();
+      expect(screen.queryByText('NaN%')).not.toBeInTheDocument();
     });
   });
 });
