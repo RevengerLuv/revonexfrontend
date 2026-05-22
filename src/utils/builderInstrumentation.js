@@ -1,4 +1,5 @@
 import { themeStructure } from '../theme/themeStructure';
+import { getImageUrl } from './imageHelpers';
 
 const SECTION_SELECTOR = 'section, footer';
 
@@ -55,7 +56,7 @@ const setImageSource = (element, value) => {
     element.dataset.builderOriginalSrc = element.getAttribute('src') || '';
   }
 
-  element.setAttribute('src', value || element.dataset.builderOriginalSrc);
+  element.setAttribute('src', value ? getImageUrl(value) : element.dataset.builderOriginalSrc);
 };
 
 const setSectionBackgroundImage = (element, value) => {
@@ -66,7 +67,7 @@ const setSectionBackgroundImage = (element, value) => {
   }
 
   element.style.backgroundImage = value
-    ? `url("${value}")`
+    ? `url("${getImageUrl(value)}")`
     : element.dataset.builderOriginalBackgroundImage;
 };
 

@@ -30,6 +30,8 @@ export const getImageUrl = (imageData) => {
 
         if (imageData.startsWith('blob:')) return imageData;
 
+        if (imageData.startsWith('data:')) return imageData;
+
 
 
         // If it starts with /api or /uploads, prepend API_URL
