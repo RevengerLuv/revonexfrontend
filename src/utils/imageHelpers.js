@@ -26,6 +26,10 @@ export const getImageUrl = (imageData) => {
 
     if (typeof imageData === 'string') {
 
+        if (imageData === PLACEHOLDER_IMAGE || imageData.startsWith('/placeholder')) {
+            return PLACEHOLDER_IMAGE;
+        }
+
         if (imageData.startsWith('http')) return imageData;
 
         if (imageData.startsWith('blob:')) return imageData;

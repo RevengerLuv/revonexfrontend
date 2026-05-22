@@ -74,4 +74,24 @@ describe('DynamicTemplateRenderer compileTemplate', () => {
       'http://localhost:5000/uploads/banner.png'
     );
   });
+
+  it('keeps placeholder assets on the frontend instead of rewriting them as backend uploads', () => {
+    const code = `
+      import React from 'react';
+      import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
+
+      export default function TestTemplate(props) {
+        return <img alt="Product" src={getImageUrl(getProductImages(props.images)[0])} />;
+      }
+    `;
+
+    const Component = compileTemplate(code);
+
+    render(<Component images={[]} />);
+
+    expect(screen.getByRole('img', { name: 'Product' })).toHaveAttribute(
+      'src',
+      '/placeholder.svg'
+    );
+  });
 });
