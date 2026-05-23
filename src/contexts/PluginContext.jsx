@@ -6,6 +6,12 @@ import api from '../services/api';
 import toast from 'react-hot-toast';
 
 const PluginContext = createContext(null);
+const DEFAULT_INSTALLED_PLUGINS = ['dropshipping-offline'];
+
+const withDefaultPlugins = (plugins = []) => {
+  const existing = Array.isArray(plugins) ? plugins : [];
+  return Array.from(new Set([...DEFAULT_INSTALLED_PLUGINS, ...existing]));
+};
 
 export const PluginProvider = ({ children, selectedStore }) => {
   const [installedPlugins, setInstalledPlugins] = useState([]);
@@ -13,9 +19,9 @@ export const PluginProvider = ({ children, selectedStore }) => {
   // Sync state with selected store's data whenever it changes
   useEffect(() => {
     if (selectedStore?.installedPlugins) {
-      setInstalledPlugins(selectedStore.installedPlugins);
+      setInstalledPlugins(withDefaultPlugins(selectedStore.installedPlugins));
     } else {
-      setInstalledPlugins([]);
+      setInstalledPlugins(withDefaultPlugins());
     }
   }, [selectedStore?._id, selectedStore?.installedPlugins]);
 
@@ -25,7 +31,7 @@ export const PluginProvider = ({ children, selectedStore }) => {
     
     try {
       await api.put(`/api/stores/${selectedStore._id}`, {
-        installedPlugins: plugins
+        installedPlugins: withDefaultPlugins(plugins)
       });
     } catch (error) {
       console.error('Failed to sync plugins:', error);
@@ -36,22 +42,26 @@ export const PluginProvider = ({ children, selectedStore }) => {
   const installPlugin = useCallback((pluginId) => {
     setInstalledPlugins(prev => {
       if (prev.includes(pluginId)) return prev;
-      const next = [...prev, pluginId];
+      const next = withDefaultPlugins([...prev, pluginId]);
       persist(next);
       return next;
     });
   }, [selectedStore?._id]);
 
   const uninstallPlugin = useCallback((pluginId) => {
+    if (DEFAULT_INSTALLED_PLUGINS.includes(pluginId)) {
+      toast('Shopping is a core plugin and stays enabled for every store.');
+      return;
+    }
     setInstalledPlugins(prev => {
-      const next = prev.filter(id => id !== pluginId);
+      const next = withDefaultPlugins(prev.filter(id => id !== pluginId));
       persist(next);
       return next;
     });
   }, [selectedStore?._id]);
 
   const isInstalled = useCallback((pluginId) => {
-    return installedPlugins.includes(pluginId);
+    return withDefaultPlugins(installedPlugins).includes(pluginId);
   }, [installedPlugins]);
 
   return (

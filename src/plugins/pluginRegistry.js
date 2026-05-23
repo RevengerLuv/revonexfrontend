@@ -260,11 +260,12 @@ const pluginRegistry = [
   },
   {
     id: 'dropshipping-offline',
-    name: 'Dropshipping / Offline Products',
+    name: 'Shopping / Dropshipping',
     description: 'Source products from suppliers and sell via dropshipping or purchase wholesale for resale.',
     icon: ShoppingBag,
     color: 'from-teal-500 to-emerald-600',
     category: 'products',
+    defaultInstalled: true,
     capabilities: ['products', 'sourcing', 'dropshipping'],
     previewDescription: 'Dropshipping lets you browse supplier catalogs, add products to your store, and earn margins on every sale — without holding inventory. Or purchase wholesale at lower rates and resell.',
     features: [

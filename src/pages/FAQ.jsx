@@ -11,8 +11,8 @@ const faqs = [
     answer: "Not at all! Revonex is designed with a highly intuitive, drag-and-drop builder. Whether you are a complete beginner or an experienced merchant, you can design a beautiful store in minutes."
   },
   {
-    question: "Can I use my own custom domain name?",
-    answer: "Yes. All our premium plans allow you to connect your own custom domain (e.g., yourstore.com) to establish your brand identity. We also provide a free revonex.store subdomain for all users."
+    question: "What store URL do I get?",
+    answer: "Every store gets a free revonex.store subdomain such as yourstore.revonex.store. Custom domain connection is not offered right now while we keep hosting reliable for every seller."
   },
   {
     question: "What payment gateways are supported?",

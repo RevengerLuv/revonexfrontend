@@ -245,7 +245,7 @@ const FundsManager = ({ store, onRefresh }) => {
                     <div className="bg-blue-600/10 border border-blue-500/20 p-4 rounded-xl">
                         <div className="flex gap-3">
                             <AlertCircle className="w-5 h-5 text-blue-400 flex-shrink-0" />
-                            <p className="text-sm text-blue-300/80 leading-relaxed">Funds added to your wallet can be used to pay staff salaries, buy domains, renew subscriptions, or cover other platform services. But note they are non-refundable.
+                            <p className="text-sm text-blue-300/80 leading-relaxed">Funds added to your wallet can be used to pay staff salaries, renew subscriptions, or cover other platform services. But note they are non-refundable.
                             </p>
                         </div>
                     </div>

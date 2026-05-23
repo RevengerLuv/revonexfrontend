@@ -35,16 +35,6 @@ const Blog = () => {
       slug: '/blog/website-builder-features'
     },
     {
-      id: 4,
-      title: 'How a Custom Domain Name Increases E-Commerce Sales',
-      excerpt: 'Learn how to increase sales with custom domain name upgrades. Discover the psychological and SEO benefits of a professional web address.',
-      date: 'April 21, 2026',
-      author: 'Marketing Team',
-      category: 'Marketing',
-      image: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-      slug: '/blog/custom-domain-name-sales'
-    },
-    {
       id: 5,
       title: 'E-Commerce Payment Gateways: A Guide for New Sellers',
       excerpt: 'Read our definitive e-commerce payment gateways guide to understand how to accept payments globally via Stripe, Razorpay, and Crypto.',

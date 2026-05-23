@@ -99,9 +99,9 @@ const Blog1 = () => {
             For physical goods, you'll also need to configure shipping zones and rates. Whether you offer free shipping, flat rates, or weight-based calculations, modern no-code platforms provide easy interfaces to set these rules globally.
           </p>
 
-          <h3 className="text-2xl font-semibold text-white mt-8 mb-4">Step 6: Connect a Custom Domain and Launch</h3>
+          <h3 className="text-2xl font-semibold text-white mt-8 mb-4">Step 6: Review Your Store URL and Launch</h3>
           <p>
-            While many platforms offer free subdomains (like yourstore.revonex.store), connecting a custom domain (yourstore.com) is vital for building brand trust. It shows customers that you are a legitimate, professional business. Once your domain is connected and your SSL certificate is automatically provisioned, you are ready to launch!
+            Revonex gives every store a clean subdomain like yourstore.revonex.store. Review your storefront, checkout, payment settings, and product pages, then start sharing that store URL with customers.
           </p>
 
           <h2 className="text-3xl font-bold text-white mt-12 mb-6">The Future of Digital Commerce is No-Code</h2>

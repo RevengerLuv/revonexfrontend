@@ -16,6 +16,10 @@ const PluginCard = ({ plugin, index }) => {
   const IconComponent = plugin.icon;
 
   const handleToggleInstall = () => {
+    if (plugin.defaultInstalled) {
+      toast('Shopping is pre-installed for every store.');
+      return;
+    }
     if (plugin.id === 'ads-manager' && !installed) {
       toast('Coming soon, this plugin is under development. For now', {
         icon: '⏳',
@@ -94,10 +98,11 @@ const PluginCard = ({ plugin, index }) => {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={handleToggleInstall}
-              className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-medium text-sm transition-all ${
-                installed
-                  ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-red-500/15 hover:border-red-500/30 hover:text-red-400'
+            onClick={handleToggleInstall}
+            disabled={plugin.defaultInstalled}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-medium text-sm transition-all ${
+              installed
+                  ? `bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 ${plugin.defaultInstalled ? 'cursor-default' : 'hover:bg-red-500/15 hover:border-red-500/30 hover:text-red-400'}`
                   : `bg-gradient-to-r ${plugin.color} text-white shadow-lg hover:shadow-xl hover:opacity-90`
               }`}
             >

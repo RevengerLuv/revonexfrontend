@@ -17,8 +17,6 @@ import StaffLayout from '../components/dashboard/staff/StaffLayout';
 import StaffInvitations from '../components/dashboard/staff/StaffInvitations';
 import StaffRoom from '../components/dashboard/staff/StaffRoom';
 
-import CustomDomainPage from '../components/CustomDomainPage';
-import ConnectDomainPage from '../components/dashboard/ConnectDomainPage';
 import WithdrawMoney from './WithdrawMoney';
 import PendingWithdrawals from './PendingWithdrawls';
 import WithdrawalHistory from './WithdrawlHistory';
@@ -56,7 +54,7 @@ import {
   LogOut, HelpCircle, CheckCircle, Clock, AlertCircle, TrendingUp, Trash2,
   Eye, Download, Wallet, Activity, TrendingDown, AlertTriangle, Star,
   History, Edit, Loader, Copy, ExternalLink, ChevronLeft, Menu, User, Bell, Layout, Shield, Coffee, Briefcase,
-  UserCheck, Link2, Code2, ShoppingBag, Gamepad2, Send
+  UserCheck, Code2, ShoppingBag, Gamepad2, Send
 } from 'lucide-react';
 
 
@@ -253,6 +251,20 @@ const Sidebar = ({
       onClick: () => handleNavigation({ id: 'dashboard', path: '/dashboard' })
     },
     {
+      id: 'dropshipping-shopping',
+      label: 'Shopping',
+      icon: ShoppingBag,
+      path: '/dashboard/dropshipping/shopping',
+      onClick: () => handleNavigation({ id: 'dropshipping-shopping', path: '/dashboard/dropshipping/shopping' })
+    },
+    {
+      id: 'dropshipping-inventory',
+      label: 'Manage Inventory',
+      icon: PackageCheck,
+      path: '/dashboard/dropshipping/inventory',
+      onClick: () => handleNavigation({ id: 'dropshipping-inventory', path: '/dashboard/dropshipping/inventory' })
+    },
+    {
       id: 'notifications',
       label: 'Notifications',
       icon: Bell,
@@ -376,28 +388,6 @@ const Sidebar = ({
       path: '/dashboard/staff/invitations',
       onClick: () => handleNavigation({ id: 'staff-invitations', path: '/dashboard/staff/invitations' })
     }] : []),
-
-    {
-      id: 'domains',
-      label: 'Domains',
-      icon: Globe,
-      subItems: [
-        {
-          id: 'domain-settings',
-          label: 'Buy Domain',
-          icon: ShoppingCart,
-          path: '/dashboard/store/domain-settings',
-          onClick: () => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })
-        },
-        {
-          id: 'connect-domain',
-          label: 'Connect Domain',
-          icon: Link2,
-          path: '/dashboard/store/connect-domain',
-          onClick: () => handleSubNavigation({ id: 'connect-domain', path: '/dashboard/store/connect-domain' })
-        }
-      ]
-    },
 
     {
 
@@ -645,20 +635,6 @@ const Sidebar = ({
       onClick: () => handleNavigation({ id: 'telegram-notifications', path: '/dashboard/telegram-notifications' })
     },
     {
-      id: 'dropshipping-shopping',
-      label: 'Shopping',
-      icon: ShoppingBag,
-      path: '/dashboard/dropshipping/shopping',
-      onClick: () => handleNavigation({ id: 'dropshipping-shopping', path: '/dashboard/dropshipping/shopping' })
-    },
-    {
-      id: 'dropshipping-inventory',
-      label: 'Manage Inventory',
-      icon: PackageCheck,
-      path: '/dashboard/dropshipping/inventory',
-      onClick: () => handleNavigation({ id: 'dropshipping-inventory', path: '/dashboard/dropshipping/inventory' })
-    },
-    {
       id: 'plugin-store',
       label: 'Plugin Store',
       icon: Sparkles,
@@ -733,7 +709,6 @@ const Sidebar = ({
       if (item.id === 'analytics') return perms.analytics?.view_sales || perms.analytics?.view_staff;
       if (item.id === 'staff') return perms.staff?.view;
       if (item.id === 'store-customization') return perms.builder?.use_builder;
-      if (item.id === 'domain-settings') return perms.builder?.use_builder;
       if (item.id === 'store-settings') return perms.staff?.manage_roles;
       if (item.id === 'vip-cards') return perms.inventory?.view;
       if (item.id === 'ddos-protection') return perms.builder?.use_builder;
@@ -1874,18 +1849,6 @@ const Sidebar = ({
                   </div>
                   <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Visit Store</span>
                 </motion.button>
-
-                {/* <motion.button
-                  whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.05)' }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => handleSubNavigation({ id: 'domain-settings', path: '/dashboard/store/domain-settings' })}
-                  className={`w-full flex items-center gap-3 p-2.5 rounded-xl transition-all border border-transparent hover:border-white/5 group/btn ${activeTab === 'domain-settings' ? 'bg-white/5 border-white/10' : ''}`}
-                >
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover/btn:bg-emerald-500/20 transition-all">
-                    <Globe className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Domain Settings</span>
-                </motion.button> */}
 
                 <motion.button
                   whileHover={{ x: 4, backgroundColor: 'rgba(255,255,255,0.05)' }}
@@ -3184,12 +3147,11 @@ const Dashboard = ({ children }) => {
 
       setActiveTab('revenue');
 
+    } else if (path.includes('/dashboard/store/domain-settings') || path.includes('/dashboard/store/connect-domain')) {
+      setActiveTab('dashboard');
+      navigate('/dashboard', { replace: true });
     } else if (path.includes('/dashboard/store/settings')) {
       setActiveTab('store-settings');
-    } else if (path.includes('/dashboard/store/domain-settings')) {
-      setActiveTab('domain-settings');
-    } else if (path.includes('/dashboard/store/connect-domain')) {
-      setActiveTab('connect-domain');
     } else if (path.includes('/dashboard/friends')) {
       setActiveTab('friends');
     } else if (path.includes('/dashboard/ecommerce')) {
@@ -3216,7 +3178,7 @@ const Dashboard = ({ children }) => {
       setActiveTab('store');
     }
 
-  }, [location]);
+  }, [location, navigate]);
 
 
 
@@ -5111,26 +5073,6 @@ const Dashboard = ({ children }) => {
       case 'product':
 
         return <ProductAnalytics store={selectedStore} />;
-
-
-
-      case 'domain-settings':
-        return (
-          <div className="p-4">
-            <CustomDomainPage
-              store={selectedStore}
-              user={user}
-              onRefresh={handleRefresh}
-            />
-          </div>
-        );
-
-      case 'connect-domain':
-        return (
-          <div className="p-4">
-            <ConnectDomainPage store={selectedStore} />
-          </div>
-        );
 
 
 

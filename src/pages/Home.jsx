@@ -294,7 +294,7 @@ const Home = () => {
 
         '30 Scalable Stores',
 
-        'Custom Domain',
+        'Custom Store Subdomain',
 
         'Revenue Analytics',
 

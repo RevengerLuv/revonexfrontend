@@ -118,7 +118,7 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
     { id: 'pro', name: 'Pro', price: 349, features: ['Advanced Store', 'Unlimited Products', 'Priority Support'] },
 
-    { id: 'empire', name: 'Empire', price: 999, features: ['Multi-Store', 'Custom Domain', '24/7 Support'] }
+    { id: 'empire', name: 'Empire', price: 999, features: ['Multi-Store', 'Custom Store URL', '24/7 Support'] }
 
   ]);
 
