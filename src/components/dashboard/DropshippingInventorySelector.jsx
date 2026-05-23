@@ -7,6 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Package, CheckCircle, Search, ShoppingBag, Loader, TrendingUp } from 'lucide-react';
 import api from '../../services/api';
+import { getImageUrl } from '../../utils/imageHelpers';
 
 const DropshippingInventorySelector = ({ storeId, onSelect, onClose }) => {
   const [items, setItems] = useState([]);
@@ -127,7 +128,7 @@ const DropshippingInventorySelector = ({ storeId, onSelect, onClose }) => {
                     )}
                     <div className="flex gap-3">
                       <img
-                        src={prod.images?.[0] || '/placeholder.svg'}
+                        src={getImageUrl(prod.images?.[0])}
                         alt=""
                         className="w-16 h-16 rounded-lg object-cover bg-gray-700 flex-shrink-0"
                       />

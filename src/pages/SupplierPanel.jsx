@@ -4,6 +4,7 @@ import { ShoppingBag, Package, BarChart3, Settings, LogOut, Plus, Edit3, Trash2,
 import axios from 'axios';
 import toast, { Toaster } from 'react-hot-toast';
 import SupplierAllOrders from '../components/dashboard/SupplierAllOrders';
+import { getImageUrl } from '../utils/imageHelpers';
 
 const API = (() => {
   const getBase = () => process.env.REACT_APP_API_URL || (window.location.hostname === 'localhost' ? 'https://revonex-backend.onrender.com' : 'https://revonex-backend.onrender.com');
@@ -11,6 +12,13 @@ const API = (() => {
   instance.interceptors.request.use(c => { const t = localStorage.getItem('supplier_token'); if (t) c.headers.Authorization = `Bearer ${t}`; return c; });
   return instance;
 })();
+
+const parseImageUrls = (value) => String(value || '')
+  .split(/\n|,\s*(?=https?:\/\/|\/api\/|\/uploads\/|\/placeholder)/i)
+  .map(s => s.trim())
+  .filter(Boolean);
+
+const renderImageUrl = (url) => getImageUrl(url || '/placeholder.svg');
 
 // ── Auth Pages ──
 const AuthPage = ({ onLogin }) => {
@@ -153,7 +161,7 @@ const ProductsTab = () => {
         <div className="flex flex-wrap gap-2">
           {(form.images || []).map((url, i) => (
             <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-700">
-              <img src={url} alt="" className="w-full h-full object-cover" />
+              <img src={renderImageUrl(url)} alt="" className="w-full h-full object-cover" />
               <button type="button" onClick={() => set('images', form.images.filter((_, j) => j !== i))} className="absolute top-0 right-0 bg-red-500/80 text-white p-0.5 rounded-bl"><X className="w-3 h-3" /></button>
             </div>
           ))}
@@ -165,14 +173,18 @@ const ProductsTab = () => {
               const fd = new FormData();
               files.forEach(f => fd.append('images', f));
               try {
-                const r = await API.post('/api/supplier/products/upload-images', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+                const r = await API.post('/api/supplier/products/upload-images', fd);
                 set('images', [...(form.images || []), ...r.data.data.urls]);
                 toast.success(`${r.data.data.urls.length} image(s) uploaded`);
-              } catch { toast.error('Upload failed'); }
+              } catch (err) {
+                toast.error(err.response?.data?.error || 'Upload failed');
+              } finally {
+                e.target.value = '';
+              }
             }} />
           </label>
         </div>
-        <input placeholder="Or paste image URLs (comma-separated)" value={Array.isArray(form.images) ? form.images.join(', ') : form.images} onChange={e => set('images', e.target.value.split(',').map(s => s.trim()).filter(Boolean))} className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-teal-500 outline-none" />
+        <input placeholder="Or paste image URLs (comma-separated)" value={Array.isArray(form.images) ? form.images.join(', ') : form.images} onChange={e => set('images', parseImageUrls(e.target.value))} className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-teal-500 outline-none" />
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div><label className="text-xs text-gray-400">Base Price *</label><input type="number" placeholder="₹" value={form.basePrice} onChange={e => set('basePrice', e.target.value)} className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white focus:border-teal-500 outline-none mt-1" required /></div>
@@ -202,7 +214,7 @@ const ProductsTab = () => {
           <div className="space-y-3">
             {products.map(p => (
               <div key={p._id} className="bg-gray-800/60 border border-gray-700/50 rounded-xl p-4 flex items-center gap-4">
-                <img src={p.images?.[0] || '/placeholder.svg'} alt="" className="w-14 h-14 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
+                <img src={renderImageUrl(p.images?.[0])} alt="" className="w-14 h-14 rounded-lg object-cover bg-gray-700 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-white truncate">{p.name}</div>
                   <div className="text-xs text-gray-400">{p.category} · Stock: {p.stock} · {p.isActive ? <span className="text-green-400">Active</span> : <span className="text-red-400">Inactive</span>}</div>
