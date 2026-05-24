@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 import { ShoppingCart } from 'lucide-react';
 import { getSubdomain, isSubdomainRequest, getCurrentStoreSlug } from '../../utils/subdomain';
 import { getStoreBySlug, getStoreProducts } from '../../services/storeService';
-import { getImageUrl } from '../../utils/imageHelpers';
+import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
 import apiService from '../../services/api';
 import { HeroSection, ProductGridSection, FeaturesSection, FooterSection } from './DynamicSections';
 import { themeStructure } from '../../theme/themeStructure';
@@ -38,6 +38,15 @@ const legacyTemplatesNeedingCartShortcut = new Set([
   'storefront',
   'portfolio'
 ]);
+
+const normalizeStorefrontProducts = (items = []) => (
+  Array.isArray(items)
+    ? items.map(product => ({
+      ...product,
+      images: getProductImages(product?.images)
+    }))
+    : []
+);
 
 const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = true }) => {
   const { slug: pathSlug, storeId } = useParams();
@@ -146,7 +155,7 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
 
       const storeInfo = storeResponse?.store || storeResponse;
       const productsData = productsResponse.products || productsResponse.data?.products || productsResponse || [];
-      const safeProductsData = Array.isArray(productsData) ? productsData : [];
+      const safeProductsData = normalizeStorefrontProducts(productsData);
 
       if (storeInfo) {
         console.log('✅ [StoreFrontend] Store data loaded successfully:', storeInfo.storeName);

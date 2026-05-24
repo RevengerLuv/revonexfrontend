@@ -26,6 +26,7 @@ import { Link } from 'react-router-dom';
 
 import RichTextEditor from './RichTextEditor';
 import DropshippingInventorySelector from './dashboard/DropshippingInventorySelector';
+import { getImageUrl } from '../utils/imageHelpers';
 
 
 
@@ -262,9 +263,7 @@ const DashboardAddProduct = ({ store, onClose, onProductAdded, productToEdit }) 
 
 
       if (productToEdit.images && productToEdit.images.length > 0) {
-        const previewImages = productToEdit.images.map(img =>
-          img.startsWith('http') ? img : `${api.defaults.baseURL}/uploads/${img}`
-        );
+        const previewImages = productToEdit.images.map(img => getImageUrl(img));
         setImages(previewImages);
       }
 
