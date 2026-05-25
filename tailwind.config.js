@@ -18,6 +18,11 @@ module.exports = {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        heading: ['Instrument Serif', 'serif'],
+        body: ['Barlow', 'sans-serif'],
+      },
+      borderRadius: {
+        DEFAULT: '9999px',
       },
     },
   },

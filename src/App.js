@@ -988,17 +988,7 @@ const App = () => {
 
                       {/* Routes with Navigation */}
 
-                      <Route path="/" element={
-
-                        <>
-
-                          <Navigation />
-
-                          <Home />
-
-                        </>
-
-                      } />
+                      <Route path="/" element={<Home />} />
 
 
 

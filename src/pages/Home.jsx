@@ -1,1209 +1,738 @@
-import React, { useEffect, useState, useRef } from 'react';
-
-import { useNavigate, Link } from 'react-router-dom';
-
+import React, { useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 
-import { motion, useScroll, useTransform, useSpring, AnimatePresence } from 'framer-motion';
+const HERO_VIDEO =
+  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260418_080021_d598092b-c4c2-4e53-8e46-94cf9064cd50.mp4';
 
-import {
+const CAPABILITIES_VIDEO =
+  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260418_094631_d30ab262-45ee-4b7d-99f3-5d5848c8ef13.mp4';
 
-  Sparkles,
+const FADE_MS = 500;
+const FADE_OUT_LEAD = 0.55;
 
-  Shield,
+const easeOut = [0.16, 1, 0.3, 1];
 
-  Zap,
+function ArrowUpRight({ className = 'h-6 w-6' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M7 17L17 7M7 7h10v10"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
-  BarChart3,
+function PlayIcon({ className = 'h-6 w-6' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <polygon points="6 4 20 12 6 20 6 4" />
+    </svg>
+  );
+}
 
-  Globe,
+function ClockIcon() {
+  return (
+    <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M12 7v5l3.4 2.1"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
-  Users,
+function GlobeIcon() {
+  return (
+    <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M3 12h18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <path
+        d="M12 3c2.2 2.4 3.4 5.4 3.4 9S14.2 18.6 12 21c-2.2-2.4-3.4-5.4-3.4-9S9.8 5.4 12 3Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
-  Rocket,
+function MaterialIcon({ path }) {
+  return (
+    <svg className="h-6 w-6 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}
 
-  CreditCard,
-
-  CheckCircle,
-
-  ArrowRight,
-
-  ChevronRight,
-
-  Cpu,
-
-  Lock,
-
-  Cloud,
-
-  Brain,
-
-  TrendingUp,
-
-  Store,
-
-  ShoppingBag,
-
-  Palette,
-
-  Headphones
-
-} from 'lucide-react';
-
-
-
-const Home = () => {
-
-  const { isAuthenticated } = useAuth();
-
-  const navigate = useNavigate();
-
-  const containerRef = useRef(null);
-
-  const [isVisible, setIsVisible] = useState(false);
-
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-
-
-
-  const { scrollYProgress } = useScroll({
-
-    target: containerRef,
-
-    offset: ["start start", "end end"]
-
-  });
-
-
-
-  const smoothProgress = useSpring(scrollYProgress, {
-
-    stiffness: 100,
-
-    damping: 30,
-
-    restDelta: 0.001
-
-  });
-
-
-
-  const heroY = useTransform(smoothProgress, [0, 1], [0, -100]);
-
-  const featuresY = useTransform(smoothProgress, [0, 0.5], [0, -50]);
-
-  const opacity = useTransform(smoothProgress, [0, 0.2], [1, 0]);
-
-
+function FadingVideo({ src, className, style }) {
+  const videoRef = useRef(null);
+  const rafRef = useRef(null);
+  const monitorRafRef = useRef(null);
+  const fadingOutRef = useRef(false);
+  const resetTimerRef = useRef(null);
 
   useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
 
-    const handleMouseMove = (e) => {
-
-      setMousePosition({ x: e.clientX, y: e.clientY });
-
+    const cancelFade = () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    const cancelMonitor = () => {
+      if (monitorRafRef.current) {
+        cancelAnimationFrame(monitorRafRef.current);
+        monitorRafRef.current = null;
+      }
+    };
 
-    setIsVisible(true);
+    const fadeTo = (target, duration = FADE_MS) => {
+      cancelFade();
 
+      const rawOpacity = parseFloat(video.style.opacity);
+      const startOpacity = Number.isFinite(rawOpacity) ? rawOpacity : 0;
+      const startedAt = performance.now();
 
+      const step = (now) => {
+        const progress = Math.min((now - startedAt) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        video.style.opacity = String(startOpacity + (target - startOpacity) * eased);
+
+        if (progress < 1) {
+          rafRef.current = requestAnimationFrame(step);
+        } else {
+          rafRef.current = null;
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(step);
+    };
+
+    const maybeFadeOut = () => {
+      const remaining = video.duration - video.currentTime;
+      if (!fadingOutRef.current && remaining <= FADE_OUT_LEAD && remaining > 0) {
+        fadingOutRef.current = true;
+        fadeTo(0);
+      }
+    };
+
+    const monitorPlayback = () => {
+      maybeFadeOut();
+      monitorRafRef.current = requestAnimationFrame(monitorPlayback);
+    };
+
+    const startMonitor = () => {
+      cancelMonitor();
+      monitorRafRef.current = requestAnimationFrame(monitorPlayback);
+    };
+
+    const handleLoadedData = () => {
+      video.style.opacity = '0';
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+      fadeTo(1);
+      startMonitor();
+    };
+
+    const handleTimeUpdate = () => {
+      maybeFadeOut();
+    };
+
+    const handleEnded = () => {
+      cancelMonitor();
+      video.style.opacity = '0';
+      resetTimerRef.current = setTimeout(() => {
+        video.currentTime = 0;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+        fadingOutRef.current = false;
+        fadeTo(1);
+        startMonitor();
+      }, 100);
+    };
+
+    video.addEventListener('loadeddata', handleLoadedData);
+    video.addEventListener('timeupdate', handleTimeUpdate);
+    video.addEventListener('ended', handleEnded);
 
     return () => {
-
-      window.removeEventListener('mousemove', handleMouseMove);
-
+      cancelFade();
+      cancelMonitor();
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+      video.removeEventListener('loadeddata', handleLoadedData);
+      video.removeEventListener('timeupdate', handleTimeUpdate);
+      video.removeEventListener('ended', handleEnded);
     };
-
   }, []);
 
-
-
-  const features = [
-
-    {
-
-      icon: <Brain className="w-6 h-6" />,
-
-      title: 'Automated Store & Delivery',
-
-      description: 'Sell digital products with instant, hands-free delivery.',
-
-      gradient: 'from-purple-600 to-pink-600',
-
-      benefits: ['Fully automated order processing', 'Instant delivery after payment', 'Stock & product management dashboard', 'No manual work, no delays']
-
-    },
-
-    {
-
-      icon: <Lock className="w-6 h-6" />,
-
-      title: 'Secure & Private by Design',
-
-      description: 'Your data and customers are protected at every step.',
-
-      gradient: 'from-blue-600 to-cyan-600',
-
-      benefits: ['Military-grade encryption', 'DDoS protection', 'Secure payment integrations', 'Regular security monitoring', 'Anti-fraud & abuse protection']
-
-    },
-
-    {
-
-      icon: <Zap className="w-6 h-6" />,
-
-      title: 'Sales & Customer Insights',
-
-      description: 'Know exactly how your store is performing.',
-
-      gradient: 'from-orange-600 to-red-600',
-
-      benefits: ['Growth-focused analytics', 'Customer behavior insights', 'Product & revenue tracking', 'Real-time sales dashboard']
-
-    },
-
-    {
-
-      icon: <TrendingUp className="w-6 h-6" />,
-
-      title: 'Revenue Analytics',
-
-      description: 'Advanced insights to maximize your earnings.',
-
-      gradient: 'from-green-600 to-emerald-600',
-
-      benefits: ['Real-time dashboard', 'Revenue forecasting', 'Customer insights']
-
-    }
-
-  ];
-
-
-
-  const stats = [
-
-    { value: '10K+', label: 'Active Stores', icon: <Store className="w-5 h-5" />, suffix: 'and growing' },
-
-    { value: '$50M+', label: 'Monthly Sales', icon: <ShoppingBag className="w-5 h-5" />, suffix: 'processed' },
-
-    { value: '99.9%', label: 'Uptime', icon: <Cloud className="w-5 h-5" />, suffix: 'guaranteed' },
-
-    { value: '150+', label: 'Countries', icon: <Globe className="w-5 h-5" />, suffix: 'served' }
-
-  ];
-
-
-
-
-
-
-
-  const pricingTiers = [
-
-    {
-
-      name: 'Free Plan',
-
-      price: '₹0',
-
-      period: '/forever',
-
-      description: 'Perfect for getting started',
-
-      features: [
-
-        'Launch 18 Digital Products',
-
-        'Manage 5 Active Stores',
-
-        'Basic Store Builder',
-
-        'Order Management',
-
-        'Essential Analytics',
-
-        'Email Support'
-
-      ],
-
-      cta: 'Start Free',
-
-      popular: false,
-
-      gradient: 'from-gray-800 to-gray-900',
-
-      border: 'border-gray-800',
-
-    },
-
-    {
-
-      name: 'Starter',
-
-      price: '₹249',
-
-      period: '/month',
-
-      description: 'For growing businesses',
-
-      features: [
-
-        'Sell 30 High-Value Products',
-
-        'Run 15 Managed Stores',
-
-        'Advanced Analytics',
-
-        'Auto Order Processing',
-
-        'Custom Branding',
-
-        'Optimized Checkout',
-
-        'Priority Support',
-
-        'Performance Boost'
-
-      ],
-
-      cta: 'Get Started',
-
-      popular: false,
-
-      gradient: 'from-purple-900/30 to-gray-900',
-
-      border: 'border-purple-900/50'
-
-    },
-
-    {
-
-      name: 'Pro',
-
-      price: '₹549',
-
-      period: '/month',
-
-      description: 'For serious entrepreneurs',
-
-      features: [
-
-        '50 Premium Products',
-
-        '30 Scalable Stores',
-
-        'Custom Store Subdomain',
-
-        'Revenue Analytics',
-
-        '0% Transaction Fees',
-
-        'Priority Processing',
-
-        'Dedicated Support',
-
-        'Empire Features'
-
-      ],
-
-      cta: 'Go Pro',
-
-      popular: true,
-
-      gradient: 'from-purple-600/20 to-pink-600/20',
-
-      border: 'border-purple-500/50'
-
-    }
-
-  ];
-
-
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      className={className}
+      style={{ ...style, opacity: 0 }}
+      autoPlay
+      muted
+      playsInline
+      preload="auto"
+    />
+  );
+}
+
+function BlurText({ text, className = '' }) {
+  const words = text.split(' ');
+  const ref = useRef(null);
+  const inViewRef = useRef(false);
+  const [, forceRender] = React.useReducer((value) => value + 1, 0);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !inViewRef.current) {
+          inViewRef.current = true;
+          forceRender();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-
-    <div ref={containerRef} className="min-h-screen bg-gradient-to-b from-gray-950 via-black to-gray-950 text-white overflow-hidden">
-
-      {/* Enhanced Animated Background */}
-
-      <div className="fixed inset-0 z-0 overflow-hidden">
-
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-950 via-black to-gray-950" />
-
-
-
-        {/* Animated Grid */}
-
-        <div className="absolute inset-0 opacity-20">
-
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:80px_80px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)]" />
-
-        </div>
-
-
-
-        {/* Floating Particles */}
-
-        <div className="absolute inset-0">
-
-          {Array.from({ length: 20 }).map((_, i) => (
-
-            <motion.div
-
-              key={i}
-
-              className="absolute w-1 h-1 bg-purple-500 rounded-full"
-
-              initial={{
-
-                x: Math.random() * 100 + '%',
-
-                y: Math.random() * 100 + '%',
-
-                opacity: 0.3
-
-              }}
-
-              animate={{
-
-                y: [null, -20, 0],
-
-                opacity: [0.3, 0.8, 0.3]
-
-              }}
-
-              transition={{
-
-                duration: 3 + Math.random() * 2,
-
-                repeat: Infinity,
-
-                delay: Math.random() * 2,
-
-                ease: "easeInOut"
-
-              }}
-
-            />
-
-          ))}
-
-        </div>
-
-
-
-        {/* Dynamic Gradient Orbs */}
-
-        <motion.div
-
-          className="absolute w-[600px] h-[600px] rounded-full opacity-10 blur-3xl"
-
-          animate={{
-
-            x: mousePosition.x - 300,
-
-            y: mousePosition.y - 300,
-
+    <p
+      ref={ref}
+      className={`${className} flex flex-wrap justify-center`}
+      style={{ rowGap: '0.1em', letterSpacing: 0 }}
+    >
+      {words.map((word, index) => (
+        <motion.span
+          key={`${word}-${index}`}
+          className="inline-block"
+          style={{ marginRight: '0.28em' }}
+          initial={{ filter: 'blur(10px)', opacity: 0, y: 50 }}
+          animate={
+            inViewRef.current
+              ? {
+                  filter: ['blur(10px)', 'blur(5px)', 'blur(0px)'],
+                  opacity: [0, 0.5, 1],
+                  y: [50, -5, 0],
+                }
+              : undefined
+          }
+          transition={{
+            duration: 0.7,
+            times: [0, 0.5, 1],
+            ease: 'easeOut',
+            delay: (index * 100) / 1000,
           }}
+        >
+          {word}
+        </motion.span>
+      ))}
+    </p>
+  );
+}
 
-          transition={{ type: "spring", stiffness: 50, damping: 20 }}
+function MotionFade({ children, delay = 0, className = '' }) {
+  return (
+    <motion.div
+      className={className}
+      initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+      whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.25 }}
+      transition={{ duration: 0.8, delay, ease: easeOut }}
+    >
+      {children}
+    </motion.div>
+  );
+}
 
-          style={{
+const capabilityCards = [
+  {
+    title: 'Automated Store & Delivery',
+    iconPath:
+      'M4 6h16v12H4V6Zm2 2v8h12V8H6Zm3 10h6v2H9v-2Zm-1-8h8v2H8v-2Z',
+    tags: ['Instant fulfillment', 'Product control', 'Hands-free delivery'],
+    body: 'Launch digital products with instant order handling, automated delivery, and inventory control built into the mission console.',
+  },
+  {
+    title: 'Secure & Private by Design',
+    iconPath:
+      'M12 2 5 5v6c0 4.55 2.99 8.79 7 10 4.01-1.21 7-5.45 7-10V5l-7-3Zm0 2.2 5 2.14V11c0 3.31-1.99 6.53-5 7.75C8.99 17.53 7 14.31 7 11V6.34l5-2.14Zm-1 4.8h2v4h-2V9Zm0 5h2v2h-2v-2Z',
+    tags: ['Encrypted flows', 'Abuse controls', 'DDoS aware'],
+    body: 'Protect stores, customers, and payments with hardened access patterns, security monitoring, and guarded platform surfaces.',
+  },
+  {
+    title: 'Sales & Customer Insights',
+    iconPath:
+      'M5 19h14v2H5v-2Zm1-2h2V9H6v8Zm5 0h2V5h-2v12Zm5 0h2v-6h-2v6Z',
+    tags: ['Revenue view', 'Traffic signals', 'Product analytics'],
+    body: 'Track revenue, orders, products, traffic, and customers in one orbit so every launch decision has useful telemetry.',
+  },
+  {
+    title: 'Builder, Plugins & Scale',
+    iconPath:
+      'M4 4h7v7H4V4Zm2 2v3h3V6H6Zm7-2h7v7h-7V4Zm2 2v3h3V6h-3ZM4 13h7v7H4v-7Zm2 2v3h3v-3H6Zm10-2h2v3h3v2h-3v3h-2v-3h-3v-2h3v-3Z',
+    tags: ['Store builder', 'Plugin systems', 'Team workflows'],
+    body: 'Shape storefronts, activate plugins, connect domains, and grow into staff workflows without leaving the command deck.',
+  },
+];
 
-            background: 'radial-gradient(circle, rgba(147, 51, 234, 0.4) 0%, rgba(236, 72, 153, 0.3) 50%, transparent 70%)'
+const pricingTiers = [
+  {
+    name: 'Free Plan',
+    price: 'INR 0',
+    period: '/forever',
+    description: 'For first launch checks and early store setup.',
+    features: [
+      'Launch 18 digital products',
+      'Manage 5 active stores',
+      'Basic store builder',
+      'Order management',
+      'Essential analytics',
+      'Email support',
+    ],
+    cta: 'Start Free',
+    path: '/register',
+  },
+  {
+    name: 'Starter',
+    price: 'INR 249',
+    period: '/month',
+    description: 'For operators building repeatable digital commerce.',
+    features: [
+      'Sell 30 high-value products',
+      'Run 15 managed stores',
+      'Advanced analytics',
+      'Auto order processing',
+      'Custom branding',
+      'Priority support',
+    ],
+    cta: 'Get Started',
+    path: '/plans',
+  },
+  {
+    name: 'Pro',
+    price: 'INR 549',
+    period: '/month',
+    description: 'For serious builders scaling a multi-store system.',
+    features: [
+      '50 premium products',
+      '30 scalable stores',
+      'Custom store subdomain',
+      'Revenue analytics',
+      '0% transaction fees',
+      'Dedicated support',
+    ],
+    cta: 'Go Pro',
+    path: '/plans',
+    featured: true,
+  },
+];
 
-          }}
+const navLinks = ['Home', 'Create Store', 'Dashboard', 'Profile', 'Pricing'];
 
+const Home = () => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  const goToLaunch = () => {
+    navigate(isAuthenticated ? '/dashboard' : '/register');
+  };
+
+  const handleNav = (label) => {
+    if (label === 'Home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const path = {
+      'Create Store': '/create-store',
+      Dashboard: '/dashboard',
+      Profile: '/profile',
+    }[label];
+
+    if (path) {
+      navigate(path);
+      return;
+    }
+
+    const target = { Pricing: 'pricing' }[label];
+
+    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <main className="min-h-screen bg-black text-white font-body">
+      <nav className="fixed left-0 right-0 top-4 z-50 px-8 lg:px-16">
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <button
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="liquid-glass flex h-12 w-12 items-center justify-center rounded-full text-4xl italic leading-none text-white font-heading"
+            aria-label="Revonex home"
+          >
+            a
+          </button>
+
+          <div className="liquid-glass hidden items-center gap-1 rounded-full px-1.5 py-1.5 font-body md:flex">
+            {navLinks.map((link) => (
+              <button
+                key={link}
+                onClick={() => handleNav(link)}
+                className="rounded-full px-3 py-2 text-sm font-medium text-white/90"
+              >
+                {link}
+              </button>
+            ))}
+            <button
+              onClick={goToLaunch}
+              className="flex items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-black"
+            >
+              {isAuthenticated ? 'Dashboard' : 'Start Free'}
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="h-12 w-12" aria-hidden="true" />
+        </div>
+      </nav>
+
+      <section className="relative flex h-screen overflow-hidden bg-black">
+        <FadingVideo
+          src={HERO_VIDEO}
+          className="absolute left-1/2 top-0 z-0 -translate-x-1/2 object-cover object-top"
+          style={{ width: '120%', height: '120%' }}
         />
 
-      </div>
+        <div className="relative z-10 flex h-screen w-full flex-col">
+          <div className="flex h-full flex-col items-center justify-center px-4 pb-28 pt-24 text-center">
+            <MotionFade delay={0.4}>
+              <div className="liquid-glass inline-flex items-center gap-2 rounded-full px-1.5 py-1.5">
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-black">Live</span>
+                <span className="pr-3 text-sm text-white/90">Revonex v1.0 Live</span>
+              </div>
+            </MotionFade>
 
+            <BlurText
+              text="Build Your Digital Empire Today"
+              className="mt-7 max-w-2xl font-heading text-6xl italic leading-[0.8] text-white md:text-7xl lg:text-[5.5rem]"
+            />
 
+            <MotionFade
+              delay={0.8}
+              className="mt-4 max-w-2xl text-sm font-light leading-tight text-white md:text-base"
+            >
+              The all-in-one platform to launch, manage, and scale your digital business empire.
+            </MotionFade>
 
-      {/* Hero Section */}
-
-      <motion.section
-
-        style={{ y: heroY, opacity }}
-
-        className="relative z-10 min-h-screen flex items-center"
-
-      >
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20">
-
-          <AnimatePresence>
-
-            {isVisible && (
-
-              <motion.div
-
-                initial={{ opacity: 0, y: 40 }}
-
-                animate={{ opacity: 1, y: 0 }}
-
-                transition={{ duration: 0.8 }}
-
-                className="text-center"
-
+            <MotionFade delay={1.1} className="mt-6 flex flex-wrap items-center justify-center gap-6">
+              <button
+                onClick={goToLaunch}
+                className="liquid-glass-strong flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white"
               >
+                Start Building Free
+                <ArrowUpRight className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => document.getElementById('capabilities')?.scrollIntoView({ behavior: 'smooth' })}
+                className="flex items-center gap-2 text-sm font-medium text-white"
+              >
+                See Features
+                <PlayIcon className="h-4 w-4" />
+              </button>
+            </MotionFade>
 
-                {/* Badge */}
-
-                <motion.div
-
-                  initial={{ opacity: 0, scale: 0.9 }}
-
-                  animate={{ opacity: 1, scale: 1 }}
-
-                  transition={{ duration: 0.5, delay: 0.2 }}
-
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900/50 backdrop-blur-lg border border-gray-800 mb-8 group cursor-pointer hover:border-purple-500/50 transition-all"
-
+            <MotionFade delay={1.3} className="mt-8 flex flex-wrap items-stretch justify-center gap-4">
+              {[
+                { icon: <GlobeIcon />, value: '10K+', label: 'Active Stores' },
+                { icon: <ClockIcon />, value: '$50M+', label: 'Monthly Sales' },
+                { icon: <ClockIcon />, value: '99.9%', label: 'Uptime' },
+                { icon: <GlobeIcon />, value: '150+', label: 'Countries' },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="liquid-glass flex w-[155px] flex-col justify-between rounded-[1.25rem] p-4 text-left sm:w-[170px]"
                 >
-
-                  <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-
-                  <span className="text-sm font-medium text-gray-300">Revonex v1.0 Live</span>
-
-                  <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-purple-400 group-hover:translate-x-1 transition-all" />
-
-                </motion.div>
-
-
-
-                {/* Main Heading */}
-
-                <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold mb-6 leading-tight">
-
-                  <motion.span
-
-                    initial={{ opacity: 0, y: 20 }}
-
-                    animate={{ opacity: 1, y: 0 }}
-
-                    transition={{ duration: 0.8, delay: 0.3 }}
-
-                    className="block bg-gradient-to-r from-purple-300 via-white to-pink-300 bg-clip-text text-transparent"
-
-                  >
-
-                    Build Your Digital
-
-                  </motion.span>
-
-                  <motion.span
-
-                    initial={{ opacity: 0, y: 20 }}
-
-                    animate={{ opacity: 1, y: 0 }}
-
-                    transition={{ duration: 0.8, delay: 0.4 }}
-
-                    className="block mt-2 text-white"
-
-                  >
-
-                    Empire Today
-
-                  </motion.span>
-
-                </h1>
-
-
-
-                {/* Subtitle */}
-
-                <motion.p
-
-                  initial={{ opacity: 0 }}
-
-                  animate={{ opacity: 1 }}
-
-                  transition={{ duration: 0.8, delay: 0.5 }}
-
-                  className="text-xl md:text-2xl text-gray-400 mb-10 max-w-3xl mx-auto"
-
-                >
-
-                  The all-in-one platform to launch, manage, and scale your
-
-                  <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent font-semibold"> digital business empire</span>
-
-                </motion.p>
-
-
-
-                {/* CTA Buttons */}
-
-                <motion.div
-
-                  initial={{ opacity: 0, y: 20 }}
-
-                  animate={{ opacity: 1, y: 0 }}
-
-                  transition={{ duration: 0.8, delay: 0.6 }}
-
-                  className="flex flex-col sm:flex-row gap-4 justify-center mb-16"
-
-                >
-
-                  <motion.button
-
-                    whileHover={{ scale: 1.05 }}
-
-                    whileTap={{ scale: 0.95 }}
-
-                    onClick={() => navigate(isAuthenticated ? "/dashboard" : "/register")}
-
-                    className="group relative px-8 py-4 text-lg font-semibold rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-2xl shadow-purple-500/25 flex items-center justify-center gap-3"
-
-                  >
-
-                    <Rocket className="w-5 h-5 group-hover:rotate-45 transition-transform" />
-
-                    <span>Start Building Free</span>
-
-                    <ArrowRight className="w-5 h-5 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
-
-                  </motion.button>
-
-
-
-                  <motion.button
-
-                    whileHover={{ scale: 1.05 }}
-
-                    whileTap={{ scale: 0.95 }}
-
-                    onClick={() => document.getElementById('features').scrollIntoView({ behavior: 'smooth' })}
-
-                    className="px-8 py-4 text-lg font-semibold rounded-2xl bg-gray-900/40 backdrop-blur-lg border border-gray-800 hover:border-purple-500/50 hover:bg-gray-800/50 transition-all flex items-center justify-center gap-3"
-
-                  >
-
-                    <Zap className="w-5 h-5" />
-
-                    <span>See Features</span>
-
-                  </motion.button>
-
-                </motion.div>
-
-
-
-                {/* Stats */}
-
-                <motion.div
-
-                  initial={{ opacity: 0, y: 20 }}
-
-                  animate={{ opacity: 1, y: 0 }}
-
-                  transition={{ duration: 0.8, delay: 0.7 }}
-
-                  className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto"
-
-                >
-
-                  {stats.map((stat, index) => (
-
-                    <motion.div
-
-                      key={index}
-
-                      initial={{ opacity: 0, y: 20 }}
-
-                      animate={{ opacity: 1, y: 0 }}
-
-                      transition={{ duration: 0.5, delay: 0.8 + index * 0.1 }}
-
-                      whileHover={{ y: -5 }}
-
-                      className="relative group"
-
+                  <div className="flex h-7 w-7 items-center justify-center text-white">{stat.icon}</div>
+                  <div className="mt-6">
+                    <div
+                      className="font-heading text-3xl italic leading-none text-white md:text-4xl"
+                      style={{ letterSpacing: 0 }}
                     >
-
-                      <div className="relative p-6 rounded-2xl bg-gray-900/30 backdrop-blur-lg border border-gray-800 hover:border-purple-500/30 transition-all duration-300 overflow-hidden">
-
-                        <div className="relative flex items-center gap-4">
-
-                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-
-                            <div className="text-purple-400">
-
-                              {stat.icon}
-
-                            </div>
-
-                          </div>
-
-                          <div>
-
-                            <div className="text-2xl font-bold mb-1">{stat.value}</div>
-
-                            <div className="text-gray-400 text-sm">{stat.label}</div>
-
-                          </div>
-
-                        </div>
-
-                      </div>
-
-                    </motion.div>
-
-                  ))}
-
-                </motion.div>
-
-              </motion.div>
-
-            )}
-
-          </AnimatePresence>
-
+                      {stat.value}
+                    </div>
+                    <div className="mt-2 font-body text-xs font-light text-white">{stat.label}</div>
+                  </div>
+                </div>
+              ))}
+            </MotionFade>
+          </div>
         </div>
+      </section>
 
-      </motion.section>
-
-
-
-      {/* Features Section */}
-
-      <motion.section
-
-        id="features"
-
-        style={{ y: featuresY }}
-
-        className="relative z-10 py-32"
-
+      <section
+        id="capabilities"
+        className="relative min-h-screen overflow-hidden bg-black"
       >
+        <FadingVideo
+          src={CAPABILITIES_VIDEO}
+          className="absolute inset-0 z-0 h-full w-full object-cover"
+        />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <motion.div
-
-            initial={{ opacity: 0 }}
-
-            whileInView={{ opacity: 1 }}
-
-            transition={{ duration: 0.8 }}
-
-            viewport={{ once: true }}
-
-            className="text-center mb-16"
-
-          >
-
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900/50 backdrop-blur-lg border border-gray-800 mb-6">
-
-              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
-
-              <span className="text-sm font-medium text-gray-300">WHY REVONEX</span>
-
-            </div>
-
-            <h2 className="text-4xl md:text-5xl font-bold mb-6">
-
-              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-
-                Everything You Need
-
-              </span>
-
-              {' '}to Succeed
-
+        <div className="relative z-10 flex min-h-screen flex-col px-8 pb-10 pt-24 md:px-16 lg:px-20">
+          <MotionFade className="mb-auto">
+            <p className="mb-6 font-body text-sm text-white/80">// Everything You Need to Succeed</p>
+            <h2
+              className="font-heading text-6xl italic leading-[0.9] text-white md:text-7xl lg:text-[6rem]"
+              style={{ letterSpacing: 0 }}
+            >
+              Build, sell,
+              <br />
+              and scale in orbit
             </h2>
+          </MotionFade>
 
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-
-              Built with cutting-edge technology to power your digital empire
-
-            </p>
-
-          </motion.div>
-
-
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-
-            {features.map((feature, index) => (
-
-              <motion.div
-
-                key={index}
-
-                initial={{ opacity: 0, y: 50 }}
-
-                whileInView={{ opacity: 1, y: 0 }}
-
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-
-                viewport={{ once: true }}
-
-                whileHover={{ y: -10 }}
-
-                className="relative group"
-
+          <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+            {capabilityCards.map((card, index) => (
+              <motion.article
+                key={card.title}
+                className="liquid-glass flex min-h-[330px] flex-col rounded-[1.25rem] p-6"
+                initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+                whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.8, delay: index * 0.12, ease: easeOut }}
               >
-
-                <div className="relative bg-gray-900/30 backdrop-blur-lg border border-gray-800 rounded-2xl p-6 h-full transition-all duration-300 group-hover:border-purple-500/50 group-hover:shadow-2xl group-hover:shadow-purple-500/10">
-
-                  <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300`}>
-
-                    <div className="text-white">
-
-                      {feature.icon}
-
-                    </div>
-
+                <div className="flex items-start justify-between gap-4">
+                  <div className="liquid-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-[0.75rem]">
+                    <MaterialIcon path={card.iconPath} />
                   </div>
-
-
-
-                  <h3 className="text-xl font-bold mb-3">{feature.title}</h3>
-
-                  <p className="text-gray-400 mb-4 text-sm">{feature.description}</p>
-
-
-
-                  <div className="space-y-2">
-
-                    {feature.benefits.map((benefit, i) => (
-
-                      <div key={i} className="flex items-center gap-2 text-sm text-gray-400">
-
-                        <CheckCircle className="w-4 h-4 text-green-500" />
-
-                        <span>{benefit}</span>
-
-                      </div>
-
+                  <div className="flex max-w-[70%] flex-wrap justify-end gap-1.5">
+                    {card.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="liquid-glass whitespace-nowrap rounded-full px-3 py-1 font-body text-[11px] text-white/90"
+                      >
+                        {tag}
+                      </span>
                     ))}
-
                   </div>
-
                 </div>
 
-              </motion.div>
-
-            ))}
-
-          </div>
-
-        </div>
-
-      </motion.section>
-
-
-
-      {/* Revonex System Section */}
-
-      <section className="relative z-10 py-32">
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <motion.div
-
-            initial={{ opacity: 0, y: 30 }}
-
-            whileInView={{ opacity: 1, y: 0 }}
-
-            transition={{ duration: 0.8 }}
-
-            viewport={{ once: true }}
-
-            className="flex justify-center"
-
-          >
-
-            <div className="w-full max-w-6xl">
-
-              <img
-
-                src="/revonex-global-system.png"
-
-                alt="The Revonex System - Built to Scale - 150+ Countries, 99.9% Uptime"
-
-                className="w-full h-auto rounded-2xl shadow-2xl shadow-purple-500/20 hover:shadow-purple-500/30 transition-shadow duration-300 object-contain"
-
-              />
-
-            </div>
-
-          </motion.div>
-
-        </div>
-
-      </section>
-
-
-
-      {/* Pricing Section */}
-
-      <section className="relative z-10 py-32">
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <motion.div
-
-            initial={{ opacity: 0 }}
-
-            whileInView={{ opacity: 1 }}
-
-            transition={{ duration: 0.8 }}
-
-            viewport={{ once: true }}
-
-            className="text-center mb-16"
-
-          >
-
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900/50 backdrop-blur-lg border border-gray-800 mb-6">
-
-              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-
-              <span className="text-sm font-medium text-gray-300">PRICING</span>
-
-            </div>
-
-            <h2 className="text-4xl md:text-5xl font-bold mb-6">
-
-              Simple,{' '}
-
-              <span className="bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent">
-
-                Fair
-
-              </span>
-
-              {' '}Pricing
-
-            </h2>
-
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-
-              Start free. Scale as you grow. No hidden fees, ever.
-
-            </p>
-
-          </motion.div>
-
-
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-
-            {pricingTiers.map((tier, index) => (
-
-              <motion.div
-
-                key={index}
-
-                initial={{ opacity: 0, y: 50 }}
-
-                whileInView={{ opacity: 1, y: 0 }}
-
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-
-                viewport={{ once: true }}
-
-                whileHover={{ y: -10 }}
-
-                className="relative group"
-
-              >
-
-                {tier.popular && (
-
-                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 px-6 py-1.5 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full text-xs font-semibold z-20">
-
-                    MOST POPULAR
-
-                  </div>
-
-                )}
-
-
-
-                <div className={`relative bg-gradient-to-b ${tier.gradient} to-black/50 backdrop-blur-lg border ${tier.border} rounded-2xl p-8 h-full transition-all duration-300 group-hover:shadow-2xl group-hover:shadow-purple-500/10`}>
-
-                  <div className="mb-8">
-
-                    <h3 className="text-2xl font-bold mb-2">{tier.name}</h3>
-
-                    <div className="flex items-baseline gap-2 mb-4">
-
-                      <span className="text-4xl font-bold">{tier.price}</span>
-
-                      <span className="text-gray-400">{tier.period}</span>
-
-                    </div>
-
-                    <p className="text-gray-400 text-sm">{tier.description}</p>
-
-                  </div>
-
-
-
-                  <div className="space-y-4 mb-8">
-
-                    {tier.features.map((feature, i) => (
-
-                      <div key={i} className="flex items-center gap-3">
-
-                        <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-
-                        <span className="text-gray-300 text-sm">{feature}</span>
-
-                      </div>
-
-                    ))}
-
-                  </div>
-
-
-
-                  <button
-
-                    onClick={() => navigate('/plans')}
-
-                    className={`w-full py-3.5 rounded-xl font-semibold transition-all ${tier.popular
-
-                      ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700'
-
-                      : 'bg-gray-800 hover:bg-gray-700'
-
-                      }`}
-
+                <div className="flex-1" />
+
+                <div className="mt-6">
+                  <h3
+                    className="font-heading text-3xl italic leading-none text-white md:text-4xl"
+                    style={{ letterSpacing: 0 }}
                   >
-
-                    {tier.cta}
-
-                  </button>
-
+                    {card.title}
+                  </h3>
+                  <p className="mt-3 max-w-[32ch] font-body text-sm font-light leading-snug text-white/90">
+                    {card.body}
+                  </p>
                 </div>
-
-              </motion.div>
-
+              </motion.article>
             ))}
-
           </div>
-
-
-
-          <motion.div
-
-            initial={{ opacity: 0 }}
-
-            whileInView={{ opacity: 1 }}
-
-            transition={{ duration: 0.8, delay: 0.5 }}
-
-            viewport={{ once: true }}
-
-            className="text-center mt-12"
-
-          >
-
-            <p className="text-gray-400 flex items-center justify-center gap-2">
-
-              <CheckCircle className="w-5 h-5 text-green-500" />
-
-              Free Forever 💗
-
-            </p>
-
-          </motion.div>
-
         </div>
-
       </section>
 
+      <section id="system" className="relative overflow-hidden bg-black px-6 py-24 md:px-16 lg:px-20">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.85fr_1.15fr]">
+          <MotionFade>
+            <p className="mb-5 font-body text-sm text-white/70">// Revonex Global System</p>
+            <h2
+              className="font-heading text-5xl italic leading-[0.9] text-white md:text-7xl"
+              style={{ letterSpacing: 0 }}
+            >
+              One command layer
+              <br />
+              for every store
+            </h2>
+            <p className="mt-6 max-w-xl font-body text-base font-light leading-tight text-white/85">
+              The original Revonex system banner now sits inside the cinematic launch story:
+              stores, payments, products, analytics, and customer operations connected like
+              one flight map.
+            </p>
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="liquid-glass-strong mt-8 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white"
+            >
+              Open Mission Control
+              <ArrowUpRight className="h-5 w-5" />
+            </button>
+          </MotionFade>
 
+          <MotionFade delay={0.12}>
+            <div className="liquid-glass rounded-[1.25rem] p-3">
+              <img
+                src="/revonex-global-system.png"
+                alt="Revonex global system"
+                className="h-auto w-full rounded-[1rem] object-contain"
+              />
+            </div>
+          </MotionFade>
+        </div>
+      </section>
 
-      {/* Final CTA */}
+      <section id="pricing" className="relative overflow-hidden bg-black px-6 py-24 md:px-16 lg:px-20">
+        <div className="mx-auto max-w-7xl">
+          <MotionFade className="mx-auto max-w-3xl text-center">
+            <p className="mb-5 font-body text-sm text-white/70">// Pricing</p>
+            <h2
+              className="font-heading text-5xl italic leading-[0.9] text-white md:text-7xl"
+              style={{ letterSpacing: 0 }}
+            >
+              Choose your launch window
+            </h2>
+            <p className="mx-auto mt-5 max-w-2xl font-body text-base font-light leading-tight text-white/80">
+              Start free, then unlock more products, stores, analytics, and scale as your
+              commerce mission grows.
+            </p>
+          </MotionFade>
 
-      <section className="relative z-10 py-32">
-
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <motion.div
-
-            initial={{ opacity: 0, scale: 0.95 }}
-
-            whileInView={{ opacity: 1, scale: 1 }}
-
-            transition={{ duration: 0.8 }}
-
-            viewport={{ once: true }}
-
-            className="relative rounded-3xl overflow-hidden"
-
-          >
-
-            <div className="absolute inset-0 bg-gradient-to-r from-purple-900/20 via-pink-900/20 to-purple-900/20" />
-
-
-
-            <div className="relative z-10 text-center p-12 md:p-16">
-
-              <h2 className="text-4xl md:text-5xl font-bold mb-8">
-
-                Ready to Build Your{' '}
-
-                <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-
-                  Empire?
-
-                </span>
-
-              </h2>
-
-
-
-              <p className="text-xl text-gray-300 mb-12 max-w-2xl mx-auto">
-
-                Join the future of digital commerce today. No coding required.
-
-              </p>
-
-
-
-              <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
-
-                <motion.button
-
-                  whileHover={{ scale: 1.05 }}
-
-                  whileTap={{ scale: 0.95 }}
-
-                  onClick={() => navigate('/plans')}
-
-                  className="group relative px-10 py-4 text-lg font-semibold rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-2xl shadow-purple-500/25 flex items-center justify-center gap-3"
-
+          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {pricingTiers.map((tier, index) => (
+              <motion.article
+                key={tier.name}
+                className={`liquid-glass flex min-h-[520px] flex-col rounded-[1.25rem] p-7 ${
+                  tier.featured ? 'ring-1 ring-white/35' : ''
+                }`}
+                initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+                whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.75, delay: index * 0.1, ease: easeOut }}
+              >
+                {tier.featured && (
+                  <div className="mb-5 w-fit rounded-full bg-white px-3 py-1 font-body text-xs font-semibold text-black">
+                    Most Popular
+                  </div>
+                )}
+                <h3
+                  className="font-heading text-4xl italic leading-none text-white"
+                  style={{ letterSpacing: 0 }}
                 >
+                  {tier.name}
+                </h3>
+                <p className="mt-4 min-h-[42px] font-body text-sm font-light leading-snug text-white/80">
+                  {tier.description}
+                </p>
+                <div className="mt-8 flex items-end gap-2">
+                  <span
+                    className="font-heading text-5xl italic leading-none text-white"
+                    style={{ letterSpacing: 0 }}
+                  >
+                    {tier.price}
+                  </span>
+                  <span className="pb-1 font-body text-sm text-white/65">{tier.period}</span>
+                </div>
 
-                  <Rocket className="w-6 h-6 group-hover:rotate-45 transition-transform" />
-
-                  <span>Start Free Trial</span>
-
-                </motion.button>
-
-
+                <div className="mt-8 space-y-3">
+                  {tier.features.map((feature) => (
+                    <div key={feature} className="flex items-start gap-3 font-body text-sm text-white/85">
+                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
+                      <span>{feature}</span>
+                    </div>
+                  ))}
+                </div>
 
                 <button
-
-                  onClick={() => navigate('/create-store')}
-
-                  className="px-10 py-4 text-lg font-semibold rounded-2xl bg-gray-900/50 backdrop-blur-lg border border-gray-800 hover:border-purple-500/50 hover:bg-gray-800/50 transition-all duration-300 flex items-center justify-center gap-3"
-
+                  onClick={() => navigate(tier.path)}
+                  className={`mt-auto inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold ${
+                    tier.featured
+                      ? 'liquid-glass-strong text-white'
+                      : 'bg-white text-black'
+                  }`}
                 >
-
-                  <Headphones className="w-6 h-6" />
-
-                  <span>Book a Demo</span>
-
+                  {tier.cta}
+                  <ArrowUpRight className="h-4 w-4" />
                 </button>
-
-              </div>
-
-            </div>
-
-          </motion.div>
-
+              </motion.article>
+            ))}
+          </div>
         </div>
-
       </section>
 
-
-
-      {/* Footer */}
-
-      <footer className="relative z-10 border-t border-gray-800/50 bg-gray-900/20 backdrop-blur-lg py-12">
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <div className="flex flex-col lg:flex-row justify-between items-center gap-8 mb-8">
-
-            <div className="flex items-center gap-4">
-
-              <img src="/revonexLogo.jpg" alt="Revonex Logo" className="w-12 h-12 rounded-xl" />
-
-              <div>
-
-                <span className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-
-                  Revonex
-
-                </span>
-
-                <p className="text-gray-400 text-sm">Build Your Digital Empire</p>
-
-              </div>
-
-            </div>
-
-
-
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm font-medium">
-
-              <Link to="/" className="text-gray-400 hover:text-white transition-colors">Home</Link>
-
-              <Link to="/plans" className="text-gray-400 hover:text-white transition-colors">Pricing</Link>
-
-              <Link to="/contact" className="text-gray-400 hover:text-white transition-colors">Contact</Link>
-
-              <Link to="/terms" className="text-gray-400 hover:text-white transition-colors border-l border-gray-800 pl-8">Terms</Link>
-
-              <Link to="/privacy" className="text-gray-400 hover:text-white transition-colors">Privacy</Link>
-
-              <Link to="/refunds-and-cancelletion" className="text-gray-400 hover:text-white transition-colors">Refunds</Link>
-
-              <Link to="/account-delete" className="text-gray-400 hover:text-white transition-colors">Account Removal</Link>
-
-              <Link to="/disclaimer" className="text-gray-400 hover:text-white transition-colors">Disclaimer</Link>
-
-            </div>
-
-
-
-            <div className="flex gap-6">
-
-              <a href="https://discord.gg/6rtYZ8HbKK" className="text-gray-400 hover:text-white transition-colors">
-
-                Discord
-
-              </a>
-
-            </div>
-
+      <section className="relative overflow-hidden bg-black px-6 py-24 md:px-16 lg:px-20">
+        <MotionFade className="mx-auto max-w-4xl text-center">
+          <p className="mb-5 font-body text-sm text-white/70">// Final Approach</p>
+          <h2
+            className="font-heading text-5xl italic leading-[0.9] text-white md:text-7xl"
+            style={{ letterSpacing: 0 }}
+          >
+            Ready to build your digital empire?
+          </h2>
+          <p className="mx-auto mt-5 max-w-2xl font-body text-base font-light leading-tight text-white/80">
+            Keep the cinematic launch, keep the working Revonex platform. Create your
+            store, manage products, and scale from one unified cockpit.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-5">
+            <button
+              onClick={goToLaunch}
+              className="liquid-glass-strong inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white"
+            >
+              Start Building Free
+              <ArrowUpRight className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => navigate('/create-store')}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black"
+            >
+              Create Store
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
           </div>
+        </MotionFade>
+      </section>
 
-
-
-          <div className="pt-8 border-t border-gray-800/50 text-center">
-
-            <p className="text-gray-500 text-sm">
-
-              © 2026 Revonex. All rights reserved. Built for the next generation of digital entrepreneurs.
-
+      <footer className="relative bg-black px-6 pb-10 pt-8 md:px-16 lg:px-20">
+        <div className="liquid-glass mx-auto flex max-w-7xl flex-col gap-8 rounded-[1.25rem] p-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="font-heading text-4xl italic leading-none text-white">Revonex</div>
+            <p className="mt-2 max-w-sm font-body text-sm font-light text-white/70">
+              Build your digital empire with a cinematic launch surface and a real commerce engine underneath.
             </p>
-
           </div>
 
+          <div className="flex flex-wrap gap-x-6 gap-y-3 font-body text-sm text-white/75">
+            <Link to="/plans" className="hover:text-white">Pricing</Link>
+            <Link to="/about-us" className="hover:text-white">About Us</Link>
+            <Link to="/blog" className="hover:text-white">Blog</Link>
+            <Link to="/faq" className="hover:text-white">FAQs</Link>
+            <Link to="/contact" className="hover:text-white">Contact</Link>
+            <Link to="/terms" className="hover:text-white">Terms</Link>
+            <Link to="/privacy" className="hover:text-white">Privacy</Link>
+            <Link to="/refunds-and-cancelletion" className="hover:text-white">Refunds</Link>
+          </div>
         </div>
-
       </footer>
-
-    </div>
-
+    </main>
   );
-
 };
-
-
 
 export default Home;
