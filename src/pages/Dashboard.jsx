@@ -39,6 +39,9 @@ import pluginRegistry from '../plugins/pluginRegistry';
 import PluginStore from '../components/dashboard/plugins/PluginStore';
 import DiscordPlugin from '../components/dashboard/plugins/DiscordPlugin';
 import TelegramPlugin from '../components/dashboard/plugins/TelegramPlugin';
+import InventoryRadarPlugin from '../components/dashboard/plugins/InventoryRadarPlugin';
+import SeoBoosterPlugin from '../components/dashboard/plugins/SeoBoosterPlugin';
+import ConversionToolkitPlugin from '../components/dashboard/plugins/ConversionToolkitPlugin';
 import DashboardAddProduct from '../components/DashboardAddProduct';
 import EnhancedOrdersDashboard from '../components/dashboard/EnhancedOrdersDashboard';
 import OrderAnalytics from '../components/dashboard/OrderAnalytics';
@@ -54,7 +57,7 @@ import {
   LogOut, HelpCircle, CheckCircle, Clock, AlertCircle, TrendingUp, Trash2,
   Eye, Download, Wallet, Activity, TrendingDown, AlertTriangle, Star,
   History, Edit, Loader, Copy, ExternalLink, ChevronLeft, Menu, User, Bell, Layout, Shield, Coffee, Briefcase,
-  UserCheck, Code2, ShoppingBag, Gamepad2, Send
+  UserCheck, Code2, ShoppingBag, Gamepad2, Send, Radar, SearchCheck, Megaphone
 } from 'lucide-react';
 
 
@@ -635,6 +638,27 @@ const Sidebar = ({
       onClick: () => handleNavigation({ id: 'telegram-notifications', path: '/dashboard/telegram-notifications' })
     },
     {
+      id: 'inventory-radar',
+      label: 'Inventory Radar',
+      icon: Radar,
+      path: '/dashboard/inventory-radar',
+      onClick: () => handleNavigation({ id: 'inventory-radar', path: '/dashboard/inventory-radar' })
+    },
+    {
+      id: 'seo-booster',
+      label: 'SEO Booster',
+      icon: SearchCheck,
+      path: '/dashboard/seo-booster',
+      onClick: () => handleNavigation({ id: 'seo-booster', path: '/dashboard/seo-booster' })
+    },
+    {
+      id: 'conversion-toolkit',
+      label: 'Conversion Toolkit',
+      icon: Megaphone,
+      path: '/dashboard/conversion-toolkit',
+      onClick: () => handleNavigation({ id: 'conversion-toolkit', path: '/dashboard/conversion-toolkit' })
+    },
+    {
       id: 'plugin-store',
       label: 'Plugin Store',
       icon: Sparkles,
@@ -732,6 +756,9 @@ const Sidebar = ({
         'ai-customize': 'ai-customize',
         'discord-notifications': 'discord-notifications',
         'telegram-notifications': 'telegram-notifications',
+        'inventory-radar': 'inventory-radar',
+        'seo-booster': 'seo-booster',
+        'conversion-toolkit': 'conversion-toolkit',
         'dropshipping-shopping': 'dropshipping-offline',
         'dropshipping-inventory': 'dropshipping-offline'
       };
@@ -2923,6 +2950,9 @@ const Dashboard = ({ children }) => {
       '/dashboard/plugin-store': 'plugin-store',
       '/dashboard/discord-notifications': 'discord-notifications',
       '/dashboard/telegram-notifications': 'telegram-notifications',
+      '/dashboard/inventory-radar': 'inventory-radar',
+      '/dashboard/seo-booster': 'seo-booster',
+      '/dashboard/conversion-toolkit': 'conversion-toolkit',
       '/dashboard/revenue': 'revenue-manager',
       '/dashboard/withdraw': 'withdraw-money',
       '/dashboard/withdraw/pending': 'pending-withdrawals',
@@ -5100,6 +5130,15 @@ const Dashboard = ({ children }) => {
 
       case 'telegram-notifications':
         return <TelegramPlugin store={selectedStore} />;
+
+      case 'inventory-radar':
+        return <InventoryRadarPlugin store={selectedStore} />;
+
+      case 'seo-booster':
+        return <SeoBoosterPlugin store={selectedStore} />;
+
+      case 'conversion-toolkit':
+        return <ConversionToolkitPlugin store={selectedStore} />;
 
       case 'vip-cards':
 

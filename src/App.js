@@ -96,6 +96,9 @@ const DropshippingShopping = lazy(() => import('./components/dashboard/plugins/D
 const DropshippingInventory = lazy(() => import('./components/dashboard/plugins/DropshippingInventory'));
 const DiscordPlugin = lazy(() => import('./components/dashboard/plugins/DiscordPlugin'));
 const TelegramPlugin = lazy(() => import('./components/dashboard/plugins/TelegramPlugin'));
+const InventoryRadarPlugin = lazy(() => import('./components/dashboard/plugins/InventoryRadarPlugin'));
+const SeoBoosterPlugin = lazy(() => import('./components/dashboard/plugins/SeoBoosterPlugin'));
+const ConversionToolkitPlugin = lazy(() => import('./components/dashboard/plugins/ConversionToolkitPlugin'));
 const SupplierPanel = lazy(() => import('./pages/SupplierPanel'));
 
 const Login = lazy(() => import('./components/auth/Login'));
@@ -361,6 +364,21 @@ const DiscordPluginWrapper = () => {
 const TelegramPluginWrapper = () => {
   const { selectedStore } = useOutletContext();
   return <TelegramPlugin store={selectedStore} />;
+};
+
+const InventoryRadarPluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <InventoryRadarPlugin store={selectedStore} />;
+};
+
+const SeoBoosterPluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <SeoBoosterPlugin store={selectedStore} />;
+};
+
+const ConversionToolkitPluginWrapper = () => {
+  const { selectedStore } = useOutletContext();
+  return <ConversionToolkitPlugin store={selectedStore} />;
 };
 
 const DropshippingInventoryWrapper = () => {
@@ -1211,6 +1229,9 @@ const App = () => {
                         <Route path="ai-customize" element={<AICustomizePluginWrapper />} />
                         <Route path="discord-notifications" element={<DiscordPluginWrapper />} />
                         <Route path="telegram-notifications" element={<TelegramPluginWrapper />} />
+                        <Route path="inventory-radar" element={<InventoryRadarPluginWrapper />} />
+                        <Route path="seo-booster" element={<SeoBoosterPluginWrapper />} />
+                        <Route path="conversion-toolkit" element={<ConversionToolkitPluginWrapper />} />
                         <Route path="dropshipping/shopping" element={<DropshippingShoppingWrapper />} />
                         <Route path="dropshipping/inventory" element={<DropshippingInventoryWrapper />} />
                         <Route path="*" element={null} />

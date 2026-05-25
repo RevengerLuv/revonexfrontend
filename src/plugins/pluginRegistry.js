@@ -6,7 +6,8 @@
 // The backend uses these for conflict detection; the frontend uses them for UI grouping.
 
 import {
-  CreditCard, Users, Coffee, User, Briefcase, ExternalLink, Wallet, TrendingUp, Tag, Code2, Sparkles, ShoppingBag, Package, Gamepad2, Send
+  CreditCard, Users, Coffee, User, Briefcase, ExternalLink, Wallet, TrendingUp, Tag, Code2, Sparkles,
+  ShoppingBag, Package, Gamepad2, Send, Radar, SearchCheck, Megaphone
 } from 'lucide-react';
 
 const pluginRegistry = [
@@ -338,6 +339,81 @@ const pluginRegistry = [
         label: 'Telegram',
         icon: Send,
         path: '/dashboard/telegram-notifications'
+      }
+    ]
+  },
+  {
+    id: 'inventory-radar',
+    name: 'Inventory Radar',
+    description: 'Detect low stock, out-of-stock products, and revenue at risk before customers hit broken inventory.',
+    icon: Radar,
+    color: 'from-emerald-500 to-cyan-600',
+    category: 'operations',
+    capabilities: ['inventory', 'analytics', 'reporting'],
+    previewDescription: 'Inventory Radar scans your store products, highlights stock risks, calculates revenue at risk, and exports a focused restock report for fast action.',
+    features: [
+      'Live product inventory scan',
+      'Low-stock threshold control',
+      'Out-of-stock and revenue-at-risk metrics',
+      'Searchable risk table',
+      'Export low-stock report'
+    ],
+    sidebar: [
+      {
+        id: 'inventory-radar',
+        label: 'Inventory Radar',
+        icon: Radar,
+        path: '/dashboard/inventory-radar'
+      }
+    ]
+  },
+  {
+    id: 'seo-booster',
+    name: 'SEO Booster',
+    description: 'Audit store SEO, product content health, meta titles, descriptions, and keyword coverage in one place.',
+    icon: SearchCheck,
+    color: 'from-cyan-500 to-blue-600',
+    category: 'marketing',
+    capabilities: ['marketing', 'seo', 'content'],
+    previewDescription: 'SEO Booster reviews your store profile and product catalog, scores launch SEO readiness, and generates copy-ready meta text for search and social previews.',
+    features: [
+      'Store SEO readiness score',
+      'Product image and description health',
+      'Copy-ready meta title and description',
+      'Keyword suggestions from product catalog',
+      'Action checklist for launch cleanup'
+    ],
+    sidebar: [
+      {
+        id: 'seo-booster',
+        label: 'SEO Booster',
+        icon: SearchCheck,
+        path: '/dashboard/seo-booster'
+      }
+    ]
+  },
+  {
+    id: 'conversion-toolkit',
+    name: 'Conversion Toolkit',
+    description: 'Generate offer bars, trust copy, urgency lines, and WhatsApp recovery messages for faster sales.',
+    icon: Megaphone,
+    color: 'from-pink-500 to-rose-600',
+    category: 'marketing',
+    capabilities: ['marketing', 'conversion', 'automation'],
+    previewDescription: 'Conversion Toolkit helps store owners quickly create high-converting campaign copy, trust badges, urgency messages, and WhatsApp recovery text.',
+    features: [
+      'Offer and announcement copy generator',
+      'Trust badge and guarantee message builder',
+      'Urgency line generator',
+      'WhatsApp recovery message launcher',
+      'Store-specific saved toolkit settings'
+    ],
+    sidebar: [
+      {
+        id: 'conversion-toolkit',
+        label: 'Conversion Toolkit',
+        icon: Megaphone,
+        path: '/dashboard/conversion-toolkit'
       }
     ]
   }
