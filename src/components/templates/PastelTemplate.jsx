@@ -77,7 +77,7 @@ const PastelTemplate = (props) => {
         <div className="mx-auto max-w-7xl">
           <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <h2 className="text-5xl font-black text-[#4d3d57]">{builderSettings.productsTitle}</h2>
-            <p className="max-w-md text-[#78667e]">Oversized bubbly cards keep the storefront friendly while live product data stays untouched.</p>
+         
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {visibleProducts.map((product, index) => (

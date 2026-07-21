@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import apiService from '../../services/api';
 import DynamicTemplateRenderer from '../store/DynamicTemplateRenderer';
 import { injectSectionIds } from '../../utils/sectionDetector';
@@ -20,6 +20,7 @@ import { injectSectionIds } from '../../utils/sectionDetector';
  */
 const TemplatePreviewPage = () => {
   const { storeId } = useParams();
+  const location = useLocation();
 
   // Store data
   const [store, setStore] = useState(null);
@@ -34,7 +35,18 @@ const TemplatePreviewPage = () => {
   const [highlightedSection, setHighlightedSection] = useState(null);
   const [renderError, setRenderError] = useState(null);
 
+  // Page routing state
+  const searchParams = new URLSearchParams(location.search);
+  const [currentPage, setCurrentPage] = useState(searchParams.get('page') || 'home');
+  const [pageParam, setPageParam] = useState(searchParams.get('pageSlug') || null);
+
   const readyRef = useRef(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setCurrentPage(params.get('page') || 'home');
+    setPageParam(params.get('pageSlug') || null);
+  }, [location.search]);
 
   // Patch Web Animations API + hide dev error overlays
   useEffect(() => {
@@ -181,6 +193,11 @@ const TemplatePreviewPage = () => {
 
         case 'HIGHLIGHT_SECTION':
           setHighlightedSection(data.sectionId || null);
+          break;
+
+        case 'CHANGE_PAGE':
+          setCurrentPage(data.page || 'home');
+          setPageParam(data.pageSlug || null);
           break;
 
         default:
@@ -365,7 +382,9 @@ const TemplatePreviewPage = () => {
     isPreview: true,
     overrides: store?.storeDesign?.overrides || {},
     globalStyles: store?.storeDesign?.globalStyles || {},
-    selectedSectionId: null
+    selectedSectionId: null,
+    currentPage,
+    pageParam
   };
 
   return (

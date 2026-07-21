@@ -5,6 +5,13 @@ import * as LucideIcons from 'lucide-react';
 import apiService from '../../services/api';
 import * as imageHelpers from '../../utils/imageHelpers';
 
+// Fallback routing imports
+import StoreCart from './StoreCart';
+import MyOrders from '../../pages/MyOrders';
+import Downloads from '../../pages/Downloads';
+import StoreCustomPage from './StoreCustomPage';
+import SharedStoreNavbar from '../templates/SharedStoreNavbar';
+
 // ── localStorage Cache Management ──
 const CACHE_PREFIX = 'templateCode_';
 const MAX_CACHED_STORES = 5;
@@ -182,6 +189,15 @@ function getRealModules() {
 
   try { _realModules.StoreCart = require('./StoreCart'); }
   catch (e) { console.warn('[DynamicRenderer] Failed to load StoreCart:', e.message); }
+
+  try { _realModules.MyOrders = require('../../pages/MyOrders'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load MyOrders:', e.message); }
+
+  try { _realModules.Downloads = require('../../pages/Downloads'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load Downloads:', e.message); }
+
+  try { _realModules.StoreCustomPage = require('./StoreCustomPage'); }
+  catch (e) { console.warn('[DynamicRenderer] Failed to load StoreCustomPage:', e.message); }
 
   try { _realModules.CartNavbarItem = require('./CartNavbarItem'); }
   catch (e) { console.warn('[DynamicRenderer] Failed to load CartNavbarItem:', e.message); }
@@ -407,6 +423,18 @@ function compileTemplate(codeString) {
         if (realMods.StoreCart) return esm(realMods.StoreCart);
         return esm({ default: stubComponent('StoreCart') });
       }
+      if (moduleName.includes('MyOrders')) {
+        if (realMods.MyOrders) return esm(realMods.MyOrders);
+        return esm({ default: stubComponent('MyOrders') });
+      }
+      if (moduleName.includes('Downloads')) {
+        if (realMods.Downloads) return esm(realMods.Downloads);
+        return esm({ default: stubComponent('Downloads') });
+      }
+      if (moduleName.includes('StoreCustomPage')) {
+        if (realMods.StoreCustomPage) return esm(realMods.StoreCustomPage);
+        return esm({ default: stubComponent('StoreCustomPage') });
+      }
       if (moduleName.includes('CartNavbarItem')) {
         if (realMods.CartNavbarItem) return esm(realMods.CartNavbarItem);
         return esm({ default: stubComponent('CartNavbarItem') });
@@ -485,6 +513,7 @@ const DynamicTemplateRenderer = ({ storeId, liveCode, fallbackRender, onDynamicF
   const [DynamicComponent, setDynamicComponent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [hasPageSupport, setHasPageSupport] = useState(false);
 
   // ── Live code path: compile liveCode directly (used by preview page) ──
   useEffect(() => {
@@ -494,6 +523,7 @@ const DynamicTemplateRenderer = ({ storeId, liveCode, fallbackRender, onDynamicF
       const Component = compileTemplate(liveCode);
       if (Component) {
         setDynamicComponent(() => Component);
+        setHasPageSupport(liveCode.includes('currentPage'));
         setError(null);
         setLoading(false);
         if (onRenderSuccess) onRenderSuccess();
@@ -564,6 +594,7 @@ const DynamicTemplateRenderer = ({ storeId, liveCode, fallbackRender, onDynamicF
         if (cancelled) return;
 
         if (Component) {
+          setHasPageSupport(publishedCode.includes('currentPage'));
           // 5. Inject custom CSS if present
           if (publishedCSS) {
             const styleId = `dynamic-css-${storeId}`;
@@ -633,6 +664,28 @@ const DynamicTemplateRenderer = ({ storeId, liveCode, fallbackRender, onDynamicF
             borderRadius: '50%'
           }}
         />
+      </div>
+    );
+  }
+
+  // Determine if we should render fallback page
+  const isFallbackPage = templateProps.currentPage && templateProps.currentPage !== 'home' && !hasPageSupport;
+
+  if (isFallbackPage) {
+    const { currentPage, pageParam, store } = templateProps;
+    console.log(`[DynamicRenderer] Rendering fallback page for "${currentPage}" because template does not support page routing`);
+    return (
+      <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-between">
+        <SharedStoreNavbar {...templateProps} />
+        <main className="flex-1 pt-28 pb-16 max-w-7xl mx-auto px-4 w-full">
+          {currentPage === 'cart' && <StoreCart storeSlug={store?.storeSlug} />}
+          {currentPage === 'orders' && <MyOrders storeSlug={store?.storeSlug} />}
+          {currentPage === 'downloads' && <Downloads storeSlug={store?.storeSlug} />}
+          {(currentPage === 'custom' || currentPage === 'custom_page') && <StoreCustomPage storeSlug={store?.storeSlug} pageSlug={pageParam} />}
+        </main>
+        <footer className="py-12 border-t border-white/10 text-center text-gray-500 text-sm">
+          © {store?.storeName || 'Store'}
+        </footer>
       </div>
     );
   }

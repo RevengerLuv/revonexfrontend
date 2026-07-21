@@ -16,6 +16,7 @@ import { getImageUrl } from '../../utils/imageHelpers';
 import apiService from '../../services/api';
 import toast from 'react-hot-toast';
 import { buildOrdersUrl } from '../../utils/orderWindowUtils';
+import AuthModal from '../AuthModal';
 
 // Google Fonts import
 const fontLink = document.createElement('link');
@@ -147,6 +148,7 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
     const { cart, removeFromCart, updateQuantity, cartTotal, clearCart } = useCart();
     const { user } = useAuth();
     const [showConfetti, setShowConfetti] = useState(false);
+    const [authOpen, setAuthOpen] = useState(false);
 
     /* derive store slug */
     const storeSlug = propSlug || slug;
@@ -312,6 +314,11 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
 
     /* ── save address ── */
     const handleSaveAddress = async (data) => {
+        if (!user) {
+            toast.error('Please login to save your address');
+            setAuthOpen(true);
+            return;
+        }
         try {
             const r = await apiService.post('/api/users/addresses', data);
             if (r.data?.success) {
@@ -327,12 +334,18 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
 
     /* ── place order with confetti ── */
     const handlePlaceOrder = async () => {
+        // Guard 1: Must be authenticated with THIS store (not the revonex.store platform).
+        // AuthContext now sets user=null on store pages if no store-scoped token exists.
         if (!user) {
-            toast.error('Please login to place your order');
-            navigate(buildLoginRedirectUrl());
+            toast.error('Please login or sign up to place your order');
+            setAuthOpen(true);
             return;
         }
-        if (hasPhysical && !selectedAddressId) { toast.error('Please select a delivery address'); return; }
+        // Guard 2: Physical products require a saved delivery address before payment.
+        if (hasPhysical && !selectedAddressId) {
+            toast.error('Please save a delivery address before placing your order');
+            return;
+        }
         if (cart.length === 0) { toast.error('Your cart is empty'); return; }
         setPlacing(true);
         try {
@@ -597,14 +610,23 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
                                                         </div>
                                                         <div className="text-center">
                                                             <p className="text-gray-600 text-base font-bold">No saved addresses</p>
-                                                            {!user && <p className="text-[11px] text-orange-500 font-bold flex items-center justify-center gap-1 mt-1 uppercase tracking-wider"><Lock size={10} /> Login to save for faster checkout</p>}
+                                                            {!user && <p className="text-[11px] text-orange-500 font-bold flex items-center justify-center gap-1 mt-1 uppercase tracking-wider"><Lock size={10} /> Login to this store to save your address</p>}
                                                         </div>
-                                                        <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                                                            onClick={() => setShowAddressForm(true)}
-                                                            className="px-8 py-3.5 text-white rounded-2xl text-sm font-black shadow-[0_8px_20px_-8px_rgba(0,0,0,0.3)] hover:shadow-lg transition-all mt-2"
-                                                            style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }}>
-                                                            Add New Address
-                                                        </motion.button>
+                                                        {!user ? (
+                                                            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                                                                onClick={() => setAuthOpen(true)}
+                                                                className="px-8 py-3.5 text-white rounded-2xl text-sm font-black shadow-[0_8px_20px_-8px_rgba(0,0,0,0.3)] hover:shadow-lg transition-all mt-2"
+                                                                style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }}>
+                                                                Login / Sign Up
+                                                            </motion.button>
+                                                        ) : (
+                                                            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                                                                onClick={() => setShowAddressForm(true)}
+                                                                className="px-8 py-3.5 text-white rounded-2xl text-sm font-black shadow-[0_8px_20px_-8px_rgba(0,0,0,0.3)] hover:shadow-lg transition-all mt-2"
+                                                                style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }}>
+                                                                Add New Address
+                                                            </motion.button>
+                                                        )}
                                                     </motion.div>
                                                 ) : (
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1140,6 +1162,15 @@ export default function StoreCart({ store: propStore, storeSlug: propSlug, theme
             </div>
             {/* Add padding for mobile sticky bar */}
             <div className="lg:hidden h-28" />
+
+            <AuthModal
+                isOpen={authOpen}
+                onClose={() => setAuthOpen(false)}
+                onLoginSuccess={() => window.location.reload()}
+                theme="dark"
+                storeName={store?.storeName}
+                storeSlug={storeSlug}
+            />
         </div>
     );
 }

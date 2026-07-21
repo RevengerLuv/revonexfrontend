@@ -96,11 +96,81 @@ const PropertiesPanel = ({ selectedBlock, onUpdate, onClose }) => {
                     </label>
 
                     {/* Common Fields */}
-                    {['hero', 'product-grid', 'features', 'about'].includes(selectedBlock.type) && (
+                    {['hero', 'product-grid', 'features', 'about', 'cart', 'orders', 'downloads', 'custom-page', 'navbar'].includes(selectedBlock.type) && (
                         <PropertyField
                             label="Title / Heading"
                             value={selectedBlock.settings.title}
                             onChange={(val) => handleChange('title', val)}
+                        />
+                    )}
+
+                    {/* Cart Specific */}
+                    {selectedBlock.type === 'cart' && (
+                        <>
+                            <PropertyField
+                                label="Checkout Button Label"
+                                value={selectedBlock.settings.checkoutText || 'Proceed to Pay'}
+                                onChange={(val) => handleChange('checkoutText', val)}
+                            />
+                            <PropertyField
+                                label="Empty Cart Message"
+                                value={selectedBlock.settings.emptyText || 'Your cart is empty'}
+                                onChange={(val) => handleChange('emptyText', val)}
+                            />
+                        </>
+                    )}
+
+                    {/* Orders Specific */}
+                    {selectedBlock.type === 'orders' && (
+                        <>
+                            <PropertyField
+                                label="Subtitle"
+                                value={selectedBlock.settings.subtitle || 'Track and manage your order history'}
+                                onChange={(val) => handleChange('subtitle', val)}
+                            />
+                            <PropertyField
+                                label="Receipt Action Label"
+                                value={selectedBlock.settings.receiptText || 'View Receipt'}
+                                onChange={(val) => handleChange('receiptText', val)}
+                            />
+                        </>
+                    )}
+
+                    {/* Downloads Specific */}
+                    {selectedBlock.type === 'downloads' && (
+                        <>
+                            <PropertyField
+                                label="Subtitle"
+                                value={selectedBlock.settings.subtitle || 'Access your purchased digital files'}
+                                onChange={(val) => handleChange('subtitle', val)}
+                            />
+                            <PropertyField
+                                label="License Badge Label"
+                                value={selectedBlock.settings.licenseLabel || 'License Key'}
+                                onChange={(val) => handleChange('licenseLabel', val)}
+                            />
+                        </>
+                    )}
+
+                    {/* Custom Page Specific */}
+                    {(selectedBlock.type === 'custom-page' || selectedBlock.type === 'custom') && (
+                        <>
+                            <PropertyField
+                                label="Page Subtitle / Info"
+                                type="textarea"
+                                rows={3}
+                                value={selectedBlock.settings.subtitle}
+                                onChange={(val) => handleChange('subtitle', val)}
+                            />
+                        </>
+                    )}
+
+                    {/* Navbar Specific */}
+                    {selectedBlock.type === 'navbar' && (
+                        <PropertyField
+                            label="Announcement Banner"
+                            value={selectedBlock.settings.announcement}
+                            onChange={(val) => handleChange('announcement', val)}
                         />
                     )}
 

@@ -22,7 +22,9 @@ const TemplatePreview = ({
   onSectionClick,
   highlightedSection = null,
   className = '',
-  style = {}
+  style = {},
+  page = 'home',
+  pageSlug = null
 }) => {
   const iframeRef = useRef(null);
   const debounceTimerRef = useRef(null);
@@ -32,7 +34,7 @@ const TemplatePreview = ({
   const lastSentCodeRef = useRef(null);
 
   // Construct the preview URL
-  const previewUrl = `/template-preview/${storeId}`;
+  const previewUrl = `/template-preview/${storeId}?page=${page}` + (pageSlug ? `&pageSlug=${pageSlug}` : '');
 
   // Listen for messages from the iframe
   useEffect(() => {
@@ -118,6 +120,17 @@ const TemplatePreview = ({
       sectionId: highlightedSection
     }, '*');
   }, [highlightedSection, iframeReady]);
+
+  // Send page change updates to iframe
+  useEffect(() => {
+    if (!iframeReady || !iframeRef.current?.contentWindow) return;
+
+    iframeRef.current.contentWindow.postMessage({
+      type: 'CHANGE_PAGE',
+      page,
+      pageSlug
+    }, '*');
+  }, [page, pageSlug, iframeReady]);
 
   // Force immediate update (bypass debounce) — exposed for parent use
   const forceUpdate = useCallback((code) => {

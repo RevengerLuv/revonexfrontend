@@ -1156,7 +1156,9 @@ const App = () => {
 
                       {/* Template Preview Route for Live Editor (iframe target) */}
                       <Route path="/template-preview/:storeId" element={
-                        <TemplatePreviewPage />
+                        <CartProvider>
+                          <TemplatePreviewPage />
+                        </CartProvider>
                       } />
 
                       {/* Store Preview Route for Builder */}
@@ -1318,7 +1320,7 @@ const App = () => {
                       <Route path="/:slug/pages/:pageSlug" element={
                         <CartProvider>
                           <StoreLayout>
-                            <StoreCustomPage />
+                            <StoreFrontend />
                           </StoreLayout>
                         </CartProvider>
                       } />
@@ -1326,21 +1328,29 @@ const App = () => {
                         <CartProvider>
                           <StoreLayout>
                             <StoreTypeGuard allowedType="physical" redirectPath="/">
-                              <StoreCart />
+                              <StoreFrontend />
                             </StoreTypeGuard>
                           </StoreLayout>
                         </CartProvider>
                       } />
                       {/* /:slug/orders — must be BEFORE /:slug/* catch-all */}
                       <Route path="/:slug/orders" element={
-                        <StoreTypeGuard allowedType="physical">
-                          <MyOrders />
-                        </StoreTypeGuard>
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreTypeGuard allowedType="physical">
+                              <StoreFrontend />
+                            </StoreTypeGuard>
+                          </StoreLayout>
+                        </CartProvider>
                       } />
                       <Route path="/:slug/downloads" element={
-                        <StoreTypeGuard allowedType="digital">
-                          <Downloads />
-                        </StoreTypeGuard>
+                        <CartProvider>
+                          <StoreLayout>
+                            <StoreTypeGuard allowedType="digital">
+                              <StoreFrontend />
+                            </StoreTypeGuard>
+                          </StoreLayout>
+                        </CartProvider>
                       } />
                       <Route path="/:slug/*" element={
                         <CartProvider>

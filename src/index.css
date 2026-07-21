@@ -241,6 +241,87 @@ html {
 
 }
 
+/* Owner panel visual system */
+.owner-shell {
+  --owner-surface: #ffffff;
+  --owner-border: #e2e8f0;
+  --owner-muted: #64748b;
+  --owner-ink: #0f172a;
+  --owner-accent: #0f766e;
+  background:
+    linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+}
+
+.owner-shell .rounded-2xl,
+.owner-shell .rounded-xl {
+  border-radius: 0.5rem;
+}
+
+.owner-shell .shadow-lg,
+.owner-shell .shadow-xl,
+.owner-shell .shadow-2xl,
+.owner-shell .shadow-md {
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.07);
+}
+
+.owner-shell .border {
+  border-color: var(--owner-border);
+}
+
+.owner-shell input,
+.owner-shell select,
+.owner-shell textarea {
+  border-radius: 0.375rem;
+}
+
+.owner-shell input:focus,
+.owner-shell select:focus,
+.owner-shell textarea:focus {
+  border-color: var(--owner-accent);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.owner-shell table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.owner-shell thead {
+  background: #f8fafc;
+}
+
+.owner-shell th {
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.owner-shell tbody tr {
+  transition: background-color 160ms ease;
+}
+
+.owner-shell tbody tr:hover {
+  background: #f8fafc;
+}
+
+.owner-shell .custom-scrollbar::-webkit-scrollbar,
+.owner-shell ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.owner-shell .custom-scrollbar::-webkit-scrollbar-track,
+.owner-shell ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+
+.owner-shell .custom-scrollbar::-webkit-scrollbar-thumb,
+.owner-shell ::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 999px;
+}
+
 
 
 /* Custom Scrollbar */
@@ -333,4 +414,15 @@ html {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
+}
+
+.owner-shell .custom-scrollbar::-webkit-scrollbar-thumb,
+.owner-shell ::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 999px;
+}
+
+.owner-shell .custom-scrollbar::-webkit-scrollbar-track,
+.owner-shell ::-webkit-scrollbar-track {
+  background: #e2e8f0;
 }

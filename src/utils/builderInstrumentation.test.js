@@ -99,7 +99,7 @@ describe('builderInstrumentation', () => {
     expect(root.querySelector('h1')).toHaveTextContent('Launch Title');
     expect(root.querySelector('.hero p')).toHaveTextContent('Launch subtitle');
     expect(root.querySelector('.hero a')).toHaveTextContent('Start shopping');
-    expect(root.querySelector('.hero img')).toHaveAttribute('src', 'http://localhost:5000/uploads/new-banner.jpg');
+    expect(root.querySelector('.hero img')).toHaveAttribute('src', 'https://revonex-backend.onrender.com/uploads/new-banner.jpg');
     expect(root.querySelector('#products h2')).toHaveTextContent('Featured Picks');
     expect(root.querySelector('#products h2')).toHaveStyle('color: rgb(18, 52, 86)');
     expect(root.querySelector('#products h2')).toHaveStyle('font-weight: 800');

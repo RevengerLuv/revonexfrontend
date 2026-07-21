@@ -11,6 +11,22 @@ const AuthContext = createContext({});
 
 
 export const AuthProvider = ({ children }) => {
+  // Detect store context synchronously on load
+  const platformRoutes = ['dashboard', 'login', 'register', 'admin', 'api', 'auth', 'signup', 'plans', 'contact', 'cart', 'terms', 'privacy', 'profile', 'create-store', 'orders', 'owner', 'preview', 'store-preview', 'forgot-password', 'reset-password', 'subscription-checkout', 'order', 'refunds-and-cancelletion', 'account-delete', 'disclaimer'];
+  const hostname = window.location.hostname;
+  const isLocalhost = hostname.endsWith('localhost') || hostname === 'localhost';
+  const isMainDomain = hostname === 'revonex.store' || hostname.startsWith('www.');
+  let domainSlug = null;
+  if (!isMainDomain && !isLocalhost && hostname.endsWith('.revonex.store')) {
+    domainSlug = hostname.replace('.revonex.store', '');
+  } else if (isLocalhost && hostname.split('.').length > 1 && hostname.split('.')[0] !== 'www') {
+    domainSlug = hostname.split('.')[0];
+  }
+  const pathnameParts = window.location.pathname.split('/');
+  const pathSlug = pathnameParts[1] === 'store' ? pathnameParts[2] : (pathnameParts[1] || null);
+  const currentSlug = domainSlug || pathSlug;
+  const isStoreContext = currentSlug && !platformRoutes.includes(currentSlug);
+  window.__currentStoreContext = isStoreContext ? currentSlug : null;
 
   const [user, setUser] = useState(null);
 
@@ -430,9 +446,11 @@ export const AuthProvider = ({ children }) => {
     const pathSlug = pathnameParts[1] === 'store' ? pathnameParts[2] : (pathnameParts[1] || null);
     const currentSlug = domainSlug || pathSlug;
     const isStoreContext = currentSlug && !platformRoutes.includes(currentSlug);
+    window.__currentStoreContext = isStoreContext ? currentSlug : null;
 
     // ── Resolve the correct token ──
-    // On store pages, prefer the store-scoped customer token
+    // On store pages, ONLY accept store-scoped customer tokens.
+    // The platform (revonex.store) token must NOT bleed into store pages.
     let token = null;
     let userStr = null;
     let usingStoreToken = false; // Track if we're actually using a store-scoped token
@@ -442,14 +460,17 @@ export const AuthProvider = ({ children }) => {
       const storeUser = storage.getItem(`customer_user_${currentSlug}`);
       if (storeToken) {
         token = storeToken;
-        userStr = storeUser || storage.getItem('user') || window.__auth_user;
+        userStr = storeUser || null; // Only use the store-scoped user data, never platform user
         usingStoreToken = true;
         console.log(`🏪 Store context detected (${currentSlug}), using store customer token`);
       }
-    }
-
-    // Fallback to the generic platform token
-    if (!token) {
+      // On store pages, if there's no store token, the user is NOT authenticated here.
+      // Do NOT fall back to the platform token — stores have their own isolated auth.
+      if (!token) {
+        console.log(`🏪 Store context (${currentSlug}): no store token found, user is unauthenticated for this store`);
+      }
+    } else {
+      // Non-store platform pages: use the platform token
       token = storage.getItem('token') || window.__auth_token;
       userStr = storage.getItem('user') || window.__auth_user;
     }
@@ -586,35 +607,15 @@ export const AuthProvider = ({ children }) => {
           // If we get here, all attempts failed — clear only the relevant token
           console.log('🗑️ Clearing invalid token and user data');
           if (usingStoreToken) {
-            // Only clear the store-scoped customer tokens — do NOT touch the
-            // platform user/token, otherwise we'll bounce between authenticated
-            // and unauthenticated and cause an infinite re-render loop.
+            // Clear the stale store-scoped customer tokens.
             storage.removeItem(`customer_token_${currentSlug}`);
             storage.removeItem(`customer_user_${currentSlug}`);
             console.log(`🏪 Cleared stale customer token for store: ${currentSlug}`);
-
-            // Fall back to platform auth instead of wiping everything
-            const platformToken = storage.getItem('token');
-            if (platformToken) {
-              console.log('🔄 Store token invalid, falling back to platform auth');
-              api.defaults.headers.common['Authorization'] = `Bearer ${platformToken}`;
-              try {
-                const platformRes = await api.get('/api/auth/me');
-                const platformData = platformRes.data || platformRes;
-                const platformUser = platformData.user || platformData.data?.customer || platformData;
-                if (platformUser?.email) {
-                  safeSetUser(platformUser);
-                  storage.setItem('user', JSON.stringify(platformUser));
-                  setAuthError(null);
-                  setLoading(false);
-                  return;
-                }
-              } catch (platformErr) {
-                console.warn('Platform auth also failed:', platformErr.message);
-              }
-            }
-            // If platform auth also failed, just set loading false but don't
-            // clear platform tokens — they may work on non-store pages
+            // Do NOT fall back to the platform token on store pages.
+            // Stores have isolated auth — a revonex.store login does not grant
+            // access to a store's customer account.
+            setAuthError('Session expired. Please login to this store again.');
+            safeSetUser(null);
             setLoading(false);
             return;
           } else {
@@ -683,7 +684,10 @@ export const AuthProvider = ({ children }) => {
       isOwner,
       isStoreOwner,
       isAuthenticated,
-      clearAuthError: () => setAuthError(null)
+      clearAuthError: () => setAuthError(null),
+      // Expose store context info so store components can check store-specific auth
+      isStoreContext: !!window.__currentStoreContext,
+      currentStoreSlug: window.__currentStoreContext || null,
     }}>
       {children}
     </AuthContext.Provider>

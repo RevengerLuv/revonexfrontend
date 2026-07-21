@@ -129,14 +129,73 @@ const NeonGlow = ({ className = "" }) => (
   </div>
 );
 
+const accentStyles = {
+  blue: {
+    iconWrap: 'bg-sky-50 text-sky-700 border-sky-100',
+    iconGhost: 'text-sky-500',
+    value: 'text-sky-700',
+    action: 'bg-sky-50 text-sky-700 border-sky-100 hover:bg-sky-100'
+  },
+  green: {
+    iconWrap: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+    iconGhost: 'text-emerald-500',
+    value: 'text-emerald-700',
+    action: 'bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100'
+  },
+  purple: {
+    iconWrap: 'bg-violet-50 text-violet-700 border-violet-100',
+    iconGhost: 'text-violet-500',
+    value: 'text-violet-700',
+    action: 'bg-violet-50 text-violet-700 border-violet-100 hover:bg-violet-100'
+  },
+  yellow: {
+    iconWrap: 'bg-amber-50 text-amber-700 border-amber-100',
+    iconGhost: 'text-amber-500',
+    value: 'text-amber-700',
+    action: 'bg-amber-50 text-amber-700 border-amber-100 hover:bg-amber-100'
+  },
+  orange: {
+    iconWrap: 'bg-orange-50 text-orange-700 border-orange-100',
+    iconGhost: 'text-orange-500',
+    value: 'text-orange-700',
+    action: 'bg-orange-50 text-orange-700 border-orange-100 hover:bg-orange-100'
+  },
+  emerald: {
+    iconWrap: 'bg-teal-50 text-teal-700 border-teal-100',
+    iconGhost: 'text-teal-500',
+    value: 'text-teal-700',
+    action: 'bg-teal-50 text-teal-700 border-teal-100 hover:bg-teal-100'
+  },
+  red: {
+    iconWrap: 'bg-rose-50 text-rose-700 border-rose-100',
+    iconGhost: 'text-rose-500',
+    value: 'text-rose-700',
+    action: 'bg-rose-50 text-rose-700 border-rose-100 hover:bg-rose-100'
+  },
+  indigo: {
+    iconWrap: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+    iconGhost: 'text-indigo-500',
+    value: 'text-indigo-700',
+    action: 'bg-indigo-50 text-indigo-700 border-indigo-100 hover:bg-indigo-100'
+  },
+  gray: {
+    iconWrap: 'bg-slate-100 text-slate-700 border-slate-200',
+    iconGhost: 'text-slate-500',
+    value: 'text-slate-700',
+    action: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+  }
+};
+
+const getAccentStyles = (color = 'gray') => accentStyles[color] || accentStyles.gray;
+
 const StatCard = ({ label, value, change, icon: Icon, color }) => (
-  <div className={`bg-white border border-gray-200 rounded-xl p-6 relative overflow-hidden group hover:shadow-md transition-all`}>
-    <div className={`absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity`}>
-      <Icon className={`w-24 h-24 text-${color}-500`} />
+  <div className="bg-white border border-slate-200 rounded-lg p-5 relative overflow-hidden group hover:shadow-sm transition-all">
+    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+      <Icon className={`w-24 h-24 ${getAccentStyles(color).iconGhost}`} />
     </div>
     <div className="relative z-10">
       <div className="flex justify-between items-start mb-4">
-        <div className={`p-3 rounded-lg bg-${color}-100 text-${color}-600`}>
+        <div className={`p-3 rounded-md border ${getAccentStyles(color).iconWrap}`}>
           <Icon className="w-6 h-6" />
         </div>
         {change && (
@@ -1951,7 +2010,7 @@ const OwnerDashboard = () => {
 
     return (
 
-      <div className="bg-white rounded-2xl shadow-lg border p-6">
+      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
 
         <h3 className="text-lg font-bold text-gray-900 mb-4">Quick Actions</h3>
 
@@ -1965,11 +2024,11 @@ const OwnerDashboard = () => {
 
               onClick={() => onAction && onAction(action.action)}
 
-              className={`p-3 rounded-lg flex flex-col items-center justify-center hover:shadow-sm transition-all bg-${action.color}-50 hover:bg-${action.color}-100`}
+              className={`p-3 rounded-md border flex flex-col items-center justify-center transition-all ${getAccentStyles(action.color).action}`}
 
             >
 
-              <action.icon className={`w-5 h-5 mb-2 text-${action.color}-600`} />
+              <action.icon className="w-5 h-5 mb-2" />
 
               <span className="text-xs font-medium text-center text-gray-700">{action.label}</span>
 
@@ -1993,7 +2052,7 @@ const OwnerDashboard = () => {
 
     return (
 
-      <div className="bg-white rounded-2xl shadow-lg border p-6">
+      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
 
         <h3 className="text-xl font-bold text-gray-900 mb-6">Performance Metrics</h3>
 
@@ -2075,7 +2134,7 @@ const OwnerDashboard = () => {
 
     return (
 
-      <div className="bg-white rounded-2xl shadow-lg border p-6">
+      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
 
         <div className="flex justify-between items-center mb-6">
 
@@ -2177,21 +2236,21 @@ const OwnerDashboard = () => {
 
     return (
 
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4">
 
-        <div className="text-center">
+        <div className="text-center bg-white border border-slate-200 rounded-lg shadow-sm p-8 max-w-md w-full">
 
-          <div className="relative">
+          <div className="relative mx-auto w-16 h-16">
 
-            <div className="w-24 h-24 border-4 border-purple-200 rounded-full"></div>
+            <div className="w-16 h-16 border-4 border-slate-200 rounded-full"></div>
 
-            <div className="absolute top-0 left-0 w-24 h-24 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+            <div className="absolute top-0 left-0 w-16 h-16 border-4 border-teal-700 border-t-transparent rounded-full animate-spin"></div>
 
           </div>
 
-          <p className="mt-6 text-white text-lg font-semibold">Loading Owner Dashboard</p>
+          <p className="mt-6 text-slate-950 text-lg font-semibold">Loading owner panel</p>
 
-          <p className="mt-2 text-gray-400">
+          <p className="mt-2 text-slate-500">
 
             {loadTimeout ? "Taking longer than expected. Check if backend is running." : "Initializing system modules..."}
 
@@ -2201,11 +2260,11 @@ const OwnerDashboard = () => {
 
           {loadTimeout && (
 
-            <div className="mt-6 p-4 bg-yellow-900/30 border border-yellow-700 rounded-lg max-w-md mx-auto">
+            <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg max-w-md mx-auto">
 
-              <p className="text-yellow-200 text-sm mb-2">⚠️ Backend might be unavailable</p>
+              <p className="text-amber-800 text-sm font-semibold mb-2">Backend might be unavailable</p>
 
-              <p className="text-gray-300 text-xs mb-4">
+              <p className="text-slate-600 text-xs mb-4">
 
                 The dashboard will load with sample data. Make sure your backend server is running on port 5000.
 
@@ -2223,7 +2282,7 @@ const OwnerDashboard = () => {
 
                 }}
 
-                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm"
+                className="px-4 py-2 bg-teal-700 text-white rounded-md hover:bg-teal-800 text-sm"
 
               >
 
@@ -2235,7 +2294,7 @@ const OwnerDashboard = () => {
 
                 onClick={() => window.location.reload()}
 
-                className="ml-2 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 text-sm"
+                className="ml-2 px-4 py-2 bg-slate-900 text-white rounded-md hover:bg-slate-800 text-sm"
 
               >
 
@@ -2251,11 +2310,11 @@ const OwnerDashboard = () => {
 
           <div className="mt-4 flex justify-center space-x-2">
 
-            <div className="w-2 h-2 bg-purple-600 rounded-full animate-pulse"></div>
+            <div className="w-2 h-2 bg-teal-700 rounded-full animate-pulse"></div>
 
-            <div className="w-2 h-2 bg-purple-600 rounded-full animate-pulse delay-75"></div>
+            <div className="w-2 h-2 bg-teal-700 rounded-full animate-pulse delay-75"></div>
 
-            <div className="w-2 h-2 bg-purple-600 rounded-full animate-pulse delay-150"></div>
+            <div className="w-2 h-2 bg-teal-700 rounded-full animate-pulse delay-150"></div>
 
           </div>
 
@@ -2270,18 +2329,74 @@ const OwnerDashboard = () => {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 overflow-hidden relative selection:bg-purple-500 selection:text-white">
-      <NeonGlow />
-      <FloatingParticles />
+    <div className="owner-shell min-h-screen bg-slate-100 text-slate-950 selection:bg-teal-200 selection:text-teal-950">
+      <div className="flex min-h-screen">
+        <aside className={`${sidebarCollapsed ? 'w-[88px]' : 'w-72'} hidden lg:flex shrink-0 flex-col border-r border-slate-200 bg-slate-950 text-white transition-all duration-300`}>
+          <div className="flex h-20 items-center gap-3 border-b border-white/10 px-5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-teal-500 text-slate-950">
+              <Shield className="h-6 w-6" />
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <p className="text-base font-semibold leading-tight">Revonex Owner</p>
+                <p className="text-xs text-slate-400">Platform control</p>
+              </div>
+            )}
+          </div>
 
-      <div className="relative z-10 h-screen overflow-y-auto custom-scrollbar">
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+            {tabs?.map(tab => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
 
-        {/* Enhanced Header */}
-        <header className="bg-white backdrop-blur-xl border-b border-gray-200 sticky top-0 z-50">
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                  title={sidebarCollapsed ? tab.label : undefined}
+                >
+                  <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-teal-700' : 'text-slate-400 group-hover:text-white'}`} />
+                  {!sidebarCollapsed && (
+                    <>
+                      <span className="truncate">{tab.label}</span>
+                      {tab.badge && (
+                        <span className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                          isActive ? 'bg-teal-50 text-teal-800' : 'bg-white/10 text-slate-300'
+                        }`}>
+                          {tab.badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="border-t border-white/10 p-3">
+            <button
+              onClick={logout}
+              className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-200"
+              title={sidebarCollapsed ? 'Logout' : undefined}
+            >
+              <LogOut className="h-5 w-5 shrink-0" />
+              {!sidebarCollapsed && <span>Logout</span>}
+            </button>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+
+        <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
 
           <div className="px-4 sm:px-6 lg:px-8">
 
-            <div className="flex justify-between items-center h-20">
+            <div className="flex min-h-20 flex-col gap-4 py-4 lg:flex-row lg:items-center lg:justify-between">
 
               <div className="flex items-center space-x-4">
 
@@ -2289,11 +2404,11 @@ const OwnerDashboard = () => {
 
                   onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
 
-                  className="p-2 rounded-lg hover:bg-gray-700 transition-colors"
+                  className="hidden rounded-md border border-slate-200 bg-white p-2 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950 lg:inline-flex"
 
                 >
 
-                  <Grid className="w-5 h-5 text-white" />
+                  <Grid className="w-5 h-5" />
 
                 </button>
 
@@ -2309,7 +2424,7 @@ const OwnerDashboard = () => {
 
                   <div className="relative">
 
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center shadow-lg">
+                    <div className="w-12 h-12 rounded-lg bg-slate-950 flex items-center justify-center shadow-sm">
 
                       <Shield className="w-7 h-7 text-white" />
 
@@ -2325,11 +2440,11 @@ const OwnerDashboard = () => {
 
                   <div>
 
-                    <h1 className="text-2xl font-bold text-gray-900">Owner Dashboard</h1>
+                    <h1 className="text-2xl font-bold text-slate-950">Owner Panel</h1>
 
                     <div className="flex items-center space-x-2 text-sm text-gray-500">
 
-                      <span>Platform Control Center</span>
+                      <span>Platform Operations</span>
 
                       <span>•</span>
 
@@ -2369,7 +2484,7 @@ const OwnerDashboard = () => {
 
                     onChange={(e) => setSearchQuery(e.target.value)}
 
-                    className="pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent w-64"
+                    className="pl-10 pr-4 py-2 bg-white border border-slate-300 rounded-md text-slate-950 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-700 w-64"
 
                   />
 
@@ -2379,11 +2494,11 @@ const OwnerDashboard = () => {
 
                 {/* Performance Indicator */}
 
-                <div className="hidden lg:flex items-center space-x-2 px-3 py-1.5 bg-gray-800 rounded-lg">
+                <div className="hidden lg:flex items-center space-x-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md">
 
-                  <Cpu className="w-4 h-4 text-green-400" />
+                  <Cpu className="w-4 h-4 text-teal-700" />
 
-                  <span className="text-sm text-gray-300">
+                  <span className="text-sm text-slate-700">
 
                     CPU: {performanceMetrics.cpuUsage}%
 
@@ -2423,7 +2538,7 @@ const OwnerDashboard = () => {
 
                   className={`p-2.5 rounded-lg transition-all ${refreshing
 
-                    ? 'bg-purple-600'
+                    ? 'bg-teal-50 border border-teal-200'
 
                     : 'bg-white border border-gray-200 hover:bg-gray-50'
 
@@ -2433,7 +2548,7 @@ const OwnerDashboard = () => {
 
                 >
 
-                  <RefreshCw className={`w-5 h-5 ${refreshing ? 'text-purple-600 animate-spin' : 'text-gray-500'
+                  <RefreshCw className={`w-5 h-5 ${refreshing ? 'text-teal-700 animate-spin' : 'text-gray-500'
 
                     }`} />
 
@@ -2457,7 +2572,7 @@ const OwnerDashboard = () => {
 
                     <div className="relative">
 
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold shadow-lg">
+                      <div className="w-10 h-10 rounded-md bg-teal-700 flex items-center justify-center text-white font-bold shadow-sm">
 
                         {user?.name?.charAt(0).toUpperCase()}
 
@@ -2475,19 +2590,19 @@ const OwnerDashboard = () => {
 
                   {/* Dropdown Menu */}
 
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-slate-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
 
-                    <div className="p-4 border-b border-gray-800">
+                    <div className="p-4 border-b border-slate-200">
 
-                      <p className="text-sm font-medium text-white">{user?.name}</p>
+                      <p className="text-sm font-medium text-slate-950">{user?.name}</p>
 
-                      <p className="text-xs text-gray-400">{user?.email}</p>
+                      <p className="text-xs text-slate-500">{user?.email}</p>
 
                     </div>
 
                     <div className="p-2">
 
-                      <button className="w-full text-left px-3 py-2 rounded hover:bg-gray-800 flex items-center space-x-2 text-sm text-gray-300">
+                      <button className="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50 flex items-center space-x-2 text-sm text-slate-700">
 
                         <UserCheck className="w-4 h-4" />
 
@@ -2495,7 +2610,7 @@ const OwnerDashboard = () => {
 
                       </button>
 
-                      <button className="w-full text-left px-3 py-2 rounded hover:bg-gray-800 flex items-center space-x-2 text-sm text-gray-300">
+                      <button className="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50 flex items-center space-x-2 text-sm text-slate-700">
 
                         <Settings className="w-4 h-4" />
 
@@ -2503,7 +2618,7 @@ const OwnerDashboard = () => {
 
                       </button>
 
-                      <button className="w-full text-left px-3 py-2 rounded hover:bg-gray-800 flex items-center space-x-2 text-sm text-gray-300">
+                      <button className="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50 flex items-center space-x-2 text-sm text-slate-700">
 
                         <ShieldCheck className="w-4 h-4" />
 
@@ -2511,13 +2626,13 @@ const OwnerDashboard = () => {
 
                       </button>
 
-                      <div className="border-t border-gray-800 my-2"></div>
+                      <div className="border-t border-slate-200 my-2"></div>
 
                       <button
 
                         onClick={logout}
 
-                        className="w-full text-left px-3 py-2 rounded hover:bg-red-900/30 flex items-center space-x-2 text-sm text-red-400"
+                        className="w-full text-left px-3 py-2 rounded-md hover:bg-red-50 flex items-center space-x-2 text-sm text-red-700"
 
                       >
 
@@ -2544,7 +2659,7 @@ const OwnerDashboard = () => {
 
 
         {/* Enhanced Tabs Navigation */}
-        <div className="px-4 sm:px-6 lg:px-8 py-4 bg-white/5 backdrop-blur-sm border-b border-white/10">
+        <div className="px-4 sm:px-6 lg:px-8 py-3 bg-white border-b border-slate-200 lg:hidden">
           <div className="flex space-x-1 overflow-x-auto pb-2 scrollbar-hide">
 
             {tabs?.map(tab => {
@@ -2563,11 +2678,11 @@ const OwnerDashboard = () => {
 
                   onClick={() => setActiveTab(tab.id)}
 
-                  className={`flex items-center space-x-2 px-4 py-3 rounded-xl whitespace-nowrap transition-all relative group ${isActive
+                  className={`flex items-center space-x-2 px-4 py-2.5 rounded-md whitespace-nowrap transition-all relative group ${isActive
 
-                    ? `bg-gradient-to-r from-${tab.color}-500 to-${tab.color}-600 text-white shadow-lg shadow-${tab.color}-200`
+                    ? 'bg-slate-950 text-white shadow-sm'
 
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
 
                     }`}
 
@@ -2585,7 +2700,7 @@ const OwnerDashboard = () => {
 
                       ? 'bg-white/20 text-white'
 
-                      : `bg-${tab.color}-100 text-${tab.color}-700`
+                      : 'bg-slate-100 text-slate-700'
 
                       }`}>
 
@@ -2637,7 +2752,7 @@ const OwnerDashboard = () => {
 
         {/* Main Content */}
 
-        <main className="px-4 sm:px-6 lg:px-8 pb-24 pt-6">
+        <main className="px-4 sm:px-6 lg:px-8 pb-8 pt-6">
 
           {/* Real-time Stats Bar */}
 
@@ -2693,7 +2808,7 @@ const OwnerDashboard = () => {
 
                       {/* Real-time Activity */}
 
-                      <div className="bg-white rounded-2xl shadow-lg border p-6">
+                      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
 
                         <div className="flex justify-between items-center mb-6">
 
@@ -2771,7 +2886,7 @@ const OwnerDashboard = () => {
 
                       {/* Recent Alerts */}
 
-                      <div className="bg-white rounded-2xl shadow-lg border p-6">
+                      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
 
                         <h3 className="text-lg font-bold text-gray-900 mb-4">Recent Alerts</h3>
 
@@ -3023,9 +3138,9 @@ const OwnerDashboard = () => {
 
 
 
-        {/* Enhanced Footer Status Bar */}
+        {/* Footer Status Bar */}
 
-        <footer className="fixed bottom-0 left-0 right-0 bg-gray-900 text-white py-3 px-6 backdrop-blur-lg bg-opacity-95 border-t border-gray-800">
+        <footer className="relative border-t border-slate-200 bg-white px-4 py-3 text-slate-700 sm:px-6 lg:px-8">
 
           <div className="flex justify-between items-center">
 
@@ -3077,7 +3192,7 @@ const OwnerDashboard = () => {
 
               <div className="hidden lg:flex items-center space-x-4">
 
-                <span className="text-sm text-gray-300">Owner Dashboard v2.1.0</span>
+                <span className="text-sm text-slate-600">Owner Panel v2.1.0</span>
 
                 <span className="text-xs text-gray-400">•</span>
 
@@ -3087,11 +3202,11 @@ const OwnerDashboard = () => {
 
               <div className="flex items-center space-x-2">
 
-                <Globe className="w-4 h-4 text-gray-400" />
+                <Globe className="w-4 h-4 text-slate-400" />
 
                 <span className="text-sm">Global</span>
 
-                <ChevronRight className="w-3 h-3 text-gray-400" />
+                <ChevronRight className="w-3 h-3 text-slate-400" />
 
               </div>
 
@@ -3103,7 +3218,7 @@ const OwnerDashboard = () => {
 
           {/* Progress Bar */}
 
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-purple-600 via-pink-600 to-transparent"></div>
+          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-700"></div>
 
         </footer>
 
@@ -3115,7 +3230,7 @@ const OwnerDashboard = () => {
 
           onClick={handleRefresh}
 
-          className="fixed bottom-24 right-6 w-14 h-14 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:scale-110 transition-transform z-40"
+          className="fixed bottom-6 right-6 w-12 h-12 bg-teal-700 rounded-lg shadow-lg flex items-center justify-center text-white hover:bg-teal-800 transition-colors z-40"
 
           title="Refresh Dashboard"
 
@@ -3124,6 +3239,8 @@ const OwnerDashboard = () => {
           <RefreshCw className={`w-6 h-6 ${refreshing ? 'animate-spin' : ''}`} />
 
         </button>
+
+        </div>
 
       </div>
 
@@ -3381,17 +3498,19 @@ const EnhancedActivityItem = ({ activity }) => {
 
 const MetricCard = ({ icon: Icon, label, value, color }) => {
 
+  const styles = getAccentStyles(color);
+
   return (
 
-    <div className="bg-white border rounded-lg p-3">
+    <div className="bg-white border border-slate-200 rounded-md p-3">
 
       <div className="flex items-center justify-between">
 
         <div className="flex items-center space-x-2">
 
-          <div className={`p-1 rounded bg-${color}-100`}>
+          <div className={`p-1 rounded border ${styles.iconWrap}`}>
 
-            <Icon className={`w-3 h-3 text-${color}-600`} />
+            <Icon className="w-3 h-3" />
 
           </div>
 
@@ -3399,7 +3518,7 @@ const MetricCard = ({ icon: Icon, label, value, color }) => {
 
         </div>
 
-        <span className={`text-sm font-bold text-${color}-700`}>{value}</span>
+        <span className={`text-sm font-bold ${styles.value}`}>{value}</span>
 
       </div>
 

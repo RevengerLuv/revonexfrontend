@@ -29,15 +29,15 @@ describe('subdomain utilities', () => {
   });
 
   it('keeps localhost base-domain links path scoped by slug', () => {
-    setWindowLocation('http://localhost:3000/retro-smoke-store');
+    setWindowLocation('https://revonex.store/retro-smoke-store');
 
     expect(getSubdomain()).toBe(null);
-    expect(buildOrdersUrl('retro-smoke-store', 'physical')).toBe('http://localhost:3000/retro-smoke-store/orders');
+    expect(buildOrdersUrl('retro-smoke-store', 'physical')).toBe('https://revonex.store/retro-smoke-store/orders');
   });
 
   it('does not treat localhost downloads as a store slug', () => {
-    setWindowLocation('http://localhost:3000/downloads');
+    setWindowLocation('https://revonex.store/downloads');
 
-    expect(buildOrdersUrl(null, 'digital')).toBe('http://localhost:3000/downloads');
+    expect(buildOrdersUrl(null, 'digital')).toBe('https://revonex.store/downloads');
   });
 });

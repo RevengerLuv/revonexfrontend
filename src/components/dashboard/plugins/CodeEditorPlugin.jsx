@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import Editor, { DiffEditor } from '@monaco-editor/react';
+import Editor, { DiffEditor, loader } from '@monaco-editor/react';
+
+// Configure stable Monaco editor CDN to prevent web worker script loading issues
+loader.config({
+  paths: {
+    vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs',
+  },
+});
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Code2, Save, Upload, Undo2, Redo2, AlignLeft, Eye, EyeOff,

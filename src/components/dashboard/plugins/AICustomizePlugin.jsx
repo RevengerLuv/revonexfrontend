@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Sparkles, Send, Undo2, Monitor, Tablet, Smartphone, ExternalLink, Save, Rocket, History, X, ChevronRight, AlertCircle, RefreshCw, Home, Target, ShoppingBag, MessageSquare, HelpCircle, Mail, Footprints, Navigation, Loader2 } from 'lucide-react';
+import { Sparkles, Send, Undo2, Monitor, Tablet, Smartphone, ExternalLink, Save, Rocket, History, X, ChevronRight, AlertCircle, RefreshCw, Home, Target, ShoppingBag, MessageSquare, HelpCircle, Mail, Footprints, Navigation, Loader2, FileText, ShoppingCart, Package, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../../services/api';
+import { getStorePages } from '../../../services/pageService';
 import TemplatePreview from './shared/TemplatePreview';
 
 /* ─────────────────────────── GLOBAL STYLES ─────────────────────────── */
@@ -159,6 +160,12 @@ export default function AICustomizePlugin({ store }) {
   const [error,          setError]          = useState(null);
   const [saving,         setSaving]         = useState(false);
   const [publishing,     setPublishing]     = useState(false);
+
+  // Page customization state
+  const [currentPage,    setCurrentPage]    = useState('home');
+  const [pageSlug,       setPageSlug]       = useState(null);
+  const [customPages,    setCustomPages]    = useState([]);
+
   const messagesEndRef = useRef(null);
   const textareaRef    = useRef(null);
   const storeId        = store?._id;
@@ -171,6 +178,10 @@ export default function AICustomizePlugin({ store }) {
         const res = await api.get(`/api/template-code/${storeId}`);
         if (!cancelled && res.data?.success)
           setDraftCode(res.data.data?.draftCode || res.data.data?.publishedCode || '');
+      } catch {}
+      try {
+        const pages = await getStorePages(storeId);
+        if (!cancelled) setCustomPages(pages || []);
       } catch {}
     })();
     return () => { cancelled = true; };
@@ -201,7 +212,11 @@ export default function AICustomizePlugin({ store }) {
     try {
       const convHistory = messages.slice(-10).map(m => ({ role: m.role, content: m.content }));
       const res = await api.post(`/api/plugins/ai-customize/${storeId}/chat`, {
-        message: msg, sectionId: selectedSection, conversationHistory: convHistory
+        message: msg,
+        sectionId: selectedSection,
+        conversationHistory: convHistory,
+        currentPage,
+        pageSlug
       }, { timeout: 180000 });
       if (res.data?.success) {
         if (draftCode) setChangeStack(prev => [...prev.slice(-19), draftCode]);
@@ -312,6 +327,58 @@ export default function AICustomizePlugin({ store }) {
           </div>
         </div>
 
+        {/* ── PAGE SELECTOR ── */}
+        <div style={{ padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.015)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Target Page
+            </span>
+            <span style={{ fontSize: 10, color: '#a78bfa', fontWeight: 500 }}>
+              {currentPage === 'home' ? 'Homepage' : currentPage === 'cart' ? 'Cart Page' : currentPage === 'orders' ? 'Orders Page' : currentPage === 'downloads' ? 'Downloads Page' : `Custom Page: ${pageSlug}`}
+            </span>
+          </div>
+          <select
+            value={currentPage === 'custom_page' ? `custom:${pageSlug}` : currentPage}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val.startsWith('custom:')) {
+                setCurrentPage('custom_page');
+                setPageSlug(val.replace('custom:', ''));
+              } else {
+                setCurrentPage(val);
+                setPageSlug(null);
+              }
+            }}
+            className="acp-model-select"
+            style={{
+              width: '100%',
+              padding: '7px 10px',
+              background: 'rgba(15, 17, 26, 0.85)',
+              border: '1px solid rgba(124, 58, 237, 0.35)',
+              borderRadius: 8,
+              color: '#e2e8f0',
+              fontSize: 12,
+              fontWeight: 500,
+              outline: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="home">🏠 Store Homepage</option>
+            <option value="cart">🛒 Cart Page</option>
+            <option value="orders">📦 My Orders Page</option>
+            <option value="downloads">⬇️ Downloads Page</option>
+            {customPages.length > 0 && (
+              <optgroup label="Custom Pages">
+                {customPages.map(p => (
+                  <option key={p._id} value={`custom:${p.slug}`}>
+                    📄 {p.title} ({p.slug})
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </div>
+
         {/* ── SECTION SELECTOR ── */}
         <div style={S.sectionBar}>
           <span style={S.sectionLabel}>Target Section</span>
@@ -343,8 +410,8 @@ export default function AICustomizePlugin({ store }) {
                 </div>
               </div>
               <p style={S.welcomeText}>
-                Describe any change to your storefront.<br />
-                <span style={{ color:'#4b5563', fontSize:12 }}>AI will modify the live template code in real time.</span>
+                Describe any change to <b>B.O.I.R.S AI</b>, your customizer buddy.<br />
+                <span style={{ color:'#4b5563', fontSize:12 }}>BOIRS will modify the live template code in real time.</span>
               </p>
               <div style={S.suggestGrid}>
                 {SUGGESTIONS.map((s, i) => (
@@ -447,7 +514,7 @@ export default function AICustomizePlugin({ store }) {
               value={input}
               onChange={e => setInput(e.target.value.slice(0, 500))}
               onKeyDown={handleKeyDown}
-              placeholder="Describe a change to your store…"
+              placeholder="Describe a change to BOIRS for your store…"
               rows={1}
               disabled={loading}
               className="acp-textarea acp-scroll"
@@ -531,6 +598,8 @@ export default function AICustomizePlugin({ store }) {
                 <TemplatePreview
                   storeId={storeId}
                   liveCode={draftCode}
+                  page={currentPage}
+                  pageSlug={pageSlug}
                   scale={1}
                   highlightedSection={selectedSection}
                   onSectionClick={setSelectedSection}

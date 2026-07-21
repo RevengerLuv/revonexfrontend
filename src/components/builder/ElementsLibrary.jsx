@@ -57,6 +57,10 @@ const ElementsLibrary = ({ onAddSection, onDragStart, onDragEnd }) => {
         { type: 'features', icon: List, label: 'Features List' },
         { type: 'text', icon: Type, label: 'Text Block' },
         { type: 'image', icon: ImageIcon, label: 'Image / Banner' },
+        { type: 'cart', icon: ShoppingBag, label: 'Cart Container' },
+        { type: 'orders', icon: List, label: 'Orders Section' },
+        { type: 'downloads', icon: Box, label: 'Downloads Block' },
+        { type: 'custom-page', icon: Layout, label: 'Custom Page Content' },
         { type: 'footer', icon: Box, label: 'Footer' },
     ];
 

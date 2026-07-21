@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Save, Eye, Monitor, Tablet, Smartphone, ArrowLeft, Loader } from 'lucide-react';
+import { Save, Eye, Monitor, Tablet, Smartphone, ArrowLeft, Loader, FileText } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import apiService from '../../services/api';
+import { getStorePages } from '../../services/pageService';
 import ElementsLibrary from './ElementsLibrary';
 import PropertiesPanel from './PropertiesPanel';
 import { themeStructure, getDefaultSettings } from '../../theme/themeStructure';
@@ -19,6 +20,11 @@ const StoreBuilder = ({ user, store, onExit }) => {
     const [previewMode, setPreviewMode] = useState('desktop'); // desktop, tablet, mobile
     const [mobileSidebar, setMobileSidebar] = useState(null); // 'library', 'properties', null
     const [draggingBlockType, setDraggingBlockType] = useState(null);
+
+    // Page state for multi-page builder support
+    const [currentPage, setCurrentPage] = useState('home');
+    const [pageSlug, setPageSlug] = useState(null);
+    const [customPages, setCustomPages] = useState([]);
 
     const themePresetLayouts = {
         modern: [
@@ -65,6 +71,11 @@ const StoreBuilder = ({ user, store, onExit }) => {
             });
 
             setLoading(false);
+
+            // Load custom pages created for this store
+            getStorePages(store._id)
+                .then(pages => setCustomPages(pages || []))
+                .catch(err => console.warn('[StoreBuilder] Failed to load custom pages:', err));
         }
     }, [store]);
 
@@ -78,6 +89,18 @@ const StoreBuilder = ({ user, store, onExit }) => {
             }, '*');
         }
     }, [design]);
+
+    // Sync active page changes to iframe
+    useEffect(() => {
+        const iframe = document.getElementById('store-preview-frame');
+        if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({
+                type: 'CHANGE_PAGE',
+                page: currentPage,
+                pageSlug: pageSlug
+            }, '*');
+        }
+    }, [currentPage, pageSlug]);
 
     // Sync selected section back to iframe for visual highlighting
     useEffect(() => {
@@ -204,7 +227,26 @@ const StoreBuilder = ({ user, store, onExit }) => {
             };
         }
 
-        return null;
+        // 3. Page section defaults (Navbar, Footer, Cart, Orders, Downloads, Custom Pages)
+        const pageDefaults = {
+            'navbar': { id: 'navbar', type: 'navbar', settings: { title: store?.storeName || 'Store Navbar' } },
+            'footer': { id: 'footer', type: 'footer', settings: { copyright: `© ${store?.storeName || 'Store'}` } },
+            'cart-section': { id: 'cart-section', type: 'cart', settings: { title: 'Shopping Cart', checkoutText: 'Proceed to Pay' } },
+            'orders-section': { id: 'orders-section', type: 'orders', settings: { title: 'My Orders', subtitle: 'Track and manage your order history' } },
+            'downloads-section': { id: 'downloads-section', type: 'downloads', settings: { title: 'My Downloads', subtitle: 'Access your purchased digital files' } },
+            'custom-page-section': { id: 'custom-page-section', type: 'custom-page', settings: { title: 'Custom Page' } }
+        };
+
+        if (pageDefaults[selectedBlockId]) {
+            return pageDefaults[selectedBlockId];
+        }
+
+        // 4. General fallback block definition
+        return {
+            id: selectedBlockId,
+            type: selectedBlockId.replace('-section', ''),
+            settings: {}
+        };
     };
 
     const selectedBlock = getSelectedBlock();
@@ -236,6 +278,34 @@ const StoreBuilder = ({ user, store, onExit }) => {
                         <h1 className="font-bold text-base leading-tight">Store Builder</h1>
                         <p className="text-[10px] text-gray-400 uppercase tracking-wider">{store.storeName}</p>
                     </div>
+                </div>
+
+                {/* Page Selector */}
+                <div className="flex items-center gap-2">
+                    <select
+                        value={currentPage === 'custom_page' ? `custom:${pageSlug}` : currentPage}
+                        onChange={(e) => {
+                            const val = e.target.value;
+                            if (val.startsWith('custom:')) {
+                                setCurrentPage('custom_page');
+                                setPageSlug(val.replace('custom:', ''));
+                            } else {
+                                setCurrentPage(val);
+                                setPageSlug(null);
+                            }
+                        }}
+                        className="bg-gray-800 border border-gray-700 text-gray-200 text-xs font-medium rounded-lg px-3 py-2 outline-none focus:border-purple-500 transition-colors cursor-pointer"
+                    >
+                        <option value="home">🏠 Homepage</option>
+                        <option value="cart">🛒 Cart</option>
+                        <option value="orders">📦 Orders</option>
+                        <option value="downloads">⬇️ Downloads</option>
+                        {customPages.length > 0 && customPages.map(p => (
+                            <option key={p._id} value={`custom:${p.slug}`}>
+                                📄 {p.title}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 {/* Device & Sidebar Toggles for Mobile */}
@@ -343,7 +413,7 @@ const StoreBuilder = ({ user, store, onExit }) => {
                         )}
                         <iframe
                             id="store-preview-frame"
-                            src={`/store-preview/${store._id}?builder=true`}
+                            src={`/store-preview/${store._id}?builder=true&page=${currentPage}${pageSlug ? `&pageSlug=${pageSlug}` : ''}`}
                             title="Store Preview"
                             className="w-full h-full border-0 bg-white"
                             onLoad={() => {

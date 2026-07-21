@@ -9,7 +9,7 @@ import { getImageUrl, getProductImages } from '../../utils/imageHelpers';
 import apiService from '../../services/api';
 import { HeroSection, ProductGridSection, FeaturesSection, FooterSection } from './DynamicSections';
 import { themeStructure } from '../../theme/themeStructure';
-import BuilderSection from '../builder/BuilderSection';
+import BuilderSection, { BuilderProvider } from '../builder/BuilderSection';
 import { instrumentBuilderSections } from '../../utils/builderInstrumentation';
 
 import TemplateWrapper from '../templates/TemplateWrapper';
@@ -18,6 +18,11 @@ import StoreNotFound from '../../pages/StoreNotFound';
 import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import VIPCardPayment from '../checkout/VIPCardPayment';
+import StoreCart from './StoreCart';
+import MyOrders from '../../pages/MyOrders';
+import Downloads from '../../pages/Downloads';
+import StoreCustomPage from './StoreCustomPage';
+import SharedStoreNavbar from '../templates/SharedStoreNavbar';
 
 const ThemeRenderer = (props) => {
   const templateId = props.store?.template || 'modern';
@@ -57,6 +62,40 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
   const isPreviewMode = isPreview || !!storeId;
   const { cart, setCart, cartOpen, setCartOpen, removeFromCart, updateQuantity, cartTotal } = useCart();
   const { checkAuth: authCheckAuth } = useAuth();
+
+  // Page routing detection — initial value from URL
+  const initPage = (() => {
+    const qPage = searchParams.get('page');
+    if (qPage && qPage !== 'home') return qPage;
+    if (location.pathname.endsWith('/cart')) return 'cart';
+    if (location.pathname.endsWith('/orders')) return 'orders';
+    if (location.pathname.endsWith('/downloads')) return 'downloads';
+    if (location.pathname.includes('/pages/')) return 'custom';
+    return 'home';
+  })();
+  const initPageParam = (() => {
+    const qSlug = searchParams.get('pageSlug');
+    if (qSlug) return qSlug;
+    const match = location.pathname.match(/\/pages\/([^/]+)/);
+    return match ? match[1] : null;
+  })();
+
+  const [currentPage, setCurrentPage] = useState(initPage);
+  const [pageParam, setPageParam] = useState(initPageParam);
+
+  // Listen for CHANGE_PAGE from parent (StoreBuilder iframe communication)
+  useEffect(() => {
+    function handleMessage(event) {
+      const { data } = event;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'CHANGE_PAGE') {
+        setCurrentPage(data.page || 'home');
+        setPageParam(data.pageSlug || null);
+      }
+    }
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   // ── Builder live state (receives real-time edits from parent StoreBuilder via postMessage) ──
   const [liveOverrides, setLiveOverrides] = useState(null);
@@ -564,7 +603,9 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
     isPreview: isPreviewMode,
     overrides: activeOverrides,
     globalStyles: activeGlobalStyles,
-    selectedSectionId
+    selectedSectionId,
+    currentPage,
+    pageParam
   };
 
   const renderAddedBuilderSections = () => {
@@ -610,13 +651,55 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
     return <>{addedSections.map(([id, block]) => renderByType(id, block))}</>;
   };
 
-  // Fallback renderer — returns the hardcoded ThemeRenderer
-  const renderFallback = () => (
-    <ThemeRenderer
-      {...sharedTemplateProps}
-      storeLogo={store?.logo}
-    />
-  );
+  // Fallback renderer — returns the target page view or hardcoded ThemeRenderer
+  const renderFallback = () => {
+    const slugToUse = effectiveStore?.storeSlug || effectiveStore?.slug || propSlug || pathSlug;
+    if (currentPage && currentPage !== 'home') {
+      return (
+        <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between">
+          <BuilderSection id="navbar" type="navbar" isBuilder={isBuilder}>
+            <SharedStoreNavbar {...sharedTemplateProps} />
+          </BuilderSection>
+
+          <main className="flex-1 pt-28 pb-16 max-w-7xl mx-auto px-4 w-full">
+            {currentPage === 'cart' && (
+              <BuilderSection id="cart-section" type="cart" isBuilder={isBuilder}>
+                <StoreCart storeSlug={slugToUse} />
+              </BuilderSection>
+            )}
+            {currentPage === 'orders' && (
+              <BuilderSection id="orders-section" type="orders" isBuilder={isBuilder}>
+                <MyOrders storeSlug={slugToUse} />
+              </BuilderSection>
+            )}
+            {currentPage === 'downloads' && (
+              <BuilderSection id="downloads-section" type="downloads" isBuilder={isBuilder}>
+                <Downloads storeSlug={slugToUse} />
+              </BuilderSection>
+            )}
+            {(currentPage === 'custom' || currentPage === 'custom_page') && (
+              <BuilderSection id="custom-page-section" type="custom-page" isBuilder={isBuilder}>
+                <StoreCustomPage storeSlug={slugToUse} pageSlug={pageParam} />
+              </BuilderSection>
+            )}
+          </main>
+
+          <BuilderSection id="footer" type="footer" isBuilder={isBuilder}>
+            <footer className="py-12 border-t border-white/10 text-center text-gray-500 text-sm">
+              © {effectiveStore?.storeName || 'Store'}
+            </footer>
+          </BuilderSection>
+        </div>
+      );
+    }
+
+    return (
+      <ThemeRenderer
+        {...sharedTemplateProps}
+        storeLogo={store?.logo}
+      />
+    );
+  };
 
   const currentTemplateId = effectiveStore?.template || 'modern';
   const currentStoreSlug = effectiveStore?.storeSlug || effectiveStore?.slug || propSlug || pathSlug;
@@ -630,40 +713,39 @@ const StoreFrontend = ({ storeSlug: propSlug, isPreview, useDynamicTemplate = tr
   const cartUrl = isSubdomainRequest() ? '/cart' : `/${currentStoreSlug}/cart`;
 
   return (
-    <div
-      ref={storefrontRef}
-      onClickCapture={handleGlobalClick}
-    >
-      {shouldUseDynamic ? (
-        <DynamicTemplateRenderer
-          storeId={store._id}
-          fallbackRender={renderFallback}
-          onDynamicFailed={handleDynamicFailed}
-          {...sharedTemplateProps}
-        />
-      ) : (
-        <ThemeRenderer
-          {...sharedTemplateProps}
-          storeLogo={store?.logo}
-        />
-      )}
-      {renderAddedBuilderSections()}
-      {shouldShowCartShortcut && (
-        <a
-          href={cartUrl}
-          title="Open cart"
-          aria-label="Open cart"
-          className="fixed bottom-5 right-5 z-[60] inline-flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-2xl shadow-blue-900/25 transition-transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300"
-        >
-          <ShoppingCart className="h-6 w-6" />
-          {cartItemCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-black text-white">
-              {cartItemCount > 9 ? '9+' : cartItemCount}
-            </span>
-          )}
-        </a>
-      )}
-    </div>
+    <BuilderProvider selectedSectionId={selectedSectionId}>
+      <div
+        ref={storefrontRef}
+        onClickCapture={handleGlobalClick}
+      >
+        {shouldUseDynamic ? (
+          <DynamicTemplateRenderer
+            storeId={store._id}
+            fallbackRender={renderFallback}
+            onDynamicFailed={handleDynamicFailed}
+            {...sharedTemplateProps}
+          />
+        ) : (
+          renderFallback()
+        )}
+        {renderAddedBuilderSections()}
+        {shouldShowCartShortcut && (
+          <a
+            href={cartUrl}
+            title="Open cart"
+            aria-label="Open cart"
+            className="fixed bottom-5 right-5 z-[60] inline-flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-2xl shadow-blue-900/25 transition-transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300"
+          >
+            <ShoppingCart className="h-6 w-6" />
+            {cartItemCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-black text-white">
+                {cartItemCount > 9 ? '9+' : cartItemCount}
+              </span>
+            )}
+          </a>
+        )}
+      </div>
+    </BuilderProvider>
   );
 };
 

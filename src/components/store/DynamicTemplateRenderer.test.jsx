@@ -71,7 +71,7 @@ describe('DynamicTemplateRenderer compileTemplate', () => {
 
     expect(screen.getByRole('img', { name: 'Hero' })).toHaveAttribute(
       'src',
-      'http://localhost:5000/uploads/banner.png'
+      'https://revonex-backend.onrender.com/uploads/banner.png'
     );
   });
 

@@ -4,8 +4,8 @@ import { getPublicPage } from '../../services/pageService';
 import { Loader2 } from 'lucide-react';
 import { getStoreUrl } from '../../utils/subdomain';
 
-const StoreCustomPage = ({ storeSlug: propSlug }) => {
-    const { slug: pathSlug, pageSlug } = useParams();
+const StoreCustomPage = ({ storeSlug: propSlug, pageSlug: propPageSlug }) => {
+    const { slug: pathSlug, pageSlug: routePageSlug } = useParams();
     const navigate = useNavigate();
 
     const [pageData, setPageData] = useState(null);
@@ -14,6 +14,7 @@ const StoreCustomPage = ({ storeSlug: propSlug }) => {
     const [error, setError] = useState(null);
 
     const slugToUse = propSlug || pathSlug;
+    const pageSlug = propPageSlug || routePageSlug;
 
     useEffect(() => {
         const fetchPage = async () => {
