@@ -46,21 +46,23 @@ const StoreManagement = () => {
 
   useEffect(() => {
 
-    fetchStores();
+    fetchStores(pagination.page);
 
-  }, []);
+  }, [pagination.page]);
 
 
 
   // StoreManagement.jsx - Update fetchStores function
 
-  const fetchStores = async () => {
+  const fetchStores = async (page = 1) => {
 
     setLoading(true);
 
     try {
 
       const response = await api.get('/api/owner/simple-stores', {
+
+        params: { page, limit: pagination.limit },
 
         timeout: 10000
 
@@ -538,7 +540,9 @@ const StoreManagement = () => {
 
                 disabled={pagination.page === 1}
 
-                className="px-3 py-1 text-sm border rounded disabled:opacity-50"
+                onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
+
+                className="px-3 py-1 text-sm border rounded disabled:opacity-50 hover:bg-gray-50"
 
               >
 
@@ -548,7 +552,7 @@ const StoreManagement = () => {
 
               <button className="px-3 py-1 text-sm bg-blue-600 text-white rounded">
 
-                {pagination.page}
+                {pagination.page} / {pagination.totalPages}
 
               </button>
 
@@ -556,7 +560,9 @@ const StoreManagement = () => {
 
                 disabled={pagination.page === pagination.totalPages}
 
-                className="px-3 py-1 text-sm border rounded disabled:opacity-50"
+                onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
+
+                className="px-3 py-1 text-sm border rounded disabled:opacity-50 hover:bg-gray-50"
 
               >
 

@@ -130,9 +130,9 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
   useEffect(() => {
 
-    fetchUsers();
+    fetchUsers(pagination.page);
 
-  }, []);
+  }, [pagination.page]);
 
 
 
@@ -240,7 +240,7 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
 
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (page = 1) => {
 
     try {
 
@@ -252,7 +252,13 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
 
       try {
 
-        const response = await api.get('/api/owner/simple-users', { timeout: 3000 });
+        const response = await api.get('/api/owner/simple-users', {
+
+          params: { page, limit: pagination.limit },
+
+          timeout: 3000
+
+        });
 
 
 
@@ -2759,6 +2765,36 @@ const UserManagement = ({ onBulkAction, onExport, searchQuery }) => {
           )}
 
         </div>
+
+        {/* Pagination */}
+        {pagination.totalPages > 1 && (
+          <div className="flex justify-between items-center mt-6 pt-6 border-t">
+            <div className="text-sm text-gray-600">
+              Showing {((pagination.page - 1) * pagination.limit) + 1} to{' '}
+              {Math.min(pagination.page * pagination.limit, pagination.total)} of{' '}
+              {pagination.total} users
+            </div>
+            <div className="flex space-x-2">
+              <button
+                disabled={pagination.page === 1}
+                onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
+                className="px-3 py-1 text-sm border rounded disabled:opacity-50 hover:bg-gray-50"
+              >
+                Previous
+              </button>
+              <button className="px-3 py-1 text-sm bg-blue-600 text-white rounded">
+                {pagination.page} / {pagination.totalPages}
+              </button>
+              <button
+                disabled={pagination.page === pagination.totalPages}
+                onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
+                className="px-3 py-1 text-sm border rounded disabled:opacity-50 hover:bg-gray-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
 
       </div>
 
