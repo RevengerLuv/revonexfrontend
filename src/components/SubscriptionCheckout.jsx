@@ -76,7 +76,7 @@ const SubscriptionCheckout = () => {
 
       name: 'Starter',
 
-      basePrice: 249,
+      basePrice: 299,
 
       features: [
 
@@ -118,7 +118,7 @@ const SubscriptionCheckout = () => {
 
       name: 'Pro',
 
-      basePrice: 549,
+      basePrice: 579,
 
       features: [
 

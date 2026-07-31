@@ -115,11 +115,11 @@ const Plans = () => {
 
       subtitle: 'For growing businesses',
 
-      price: '₹249',
+      price: '₹299',
 
-      monthlyPrice: 249,
+      monthlyPrice: 299,
 
-      yearlyPrice: 249 * 12 * 0.75, // 25% discount
+      yearlyPrice: 299 * 12 * 0.75, // 25% discount
 
       period: '/month',
 
@@ -177,11 +177,11 @@ const Plans = () => {
 
       subtitle: 'Scale your business',
 
-      price: '₹549',
+      price: '₹579',
 
-      monthlyPrice: 549,
+      monthlyPrice: 579,
 
-      yearlyPrice: 549 * 12 * 0.75, // 25% discount
+      yearlyPrice: 579 * 12 * 0.75, // 25% discount
 
       period: '/month',
 

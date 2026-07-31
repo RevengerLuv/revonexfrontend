@@ -1150,7 +1150,7 @@ const pricingTiers = [
   },
   {
     name: 'Starter',
-    price: 'INR 249',
+    price: 'INR 299',
     period: '/month',
     description: 'For operators building repeatable digital commerce.',
     features: [
@@ -1166,7 +1166,7 @@ const pricingTiers = [
   },
   {
     name: 'Pro',
-    price: 'INR 549',
+    price: 'INR 579',
     period: '/month',
     description: 'For serious builders scaling a multi-store system.',
     features: [

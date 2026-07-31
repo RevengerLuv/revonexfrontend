@@ -1318,9 +1318,9 @@ const ProfileManagement = () => {
 
         'free': { name: 'Free', price: 0, basePrice: 0 },
 
-        'starter': { name: 'Starter', price: 249, basePrice: 249 },
+        'starter': { name: 'Starter', price: 299, basePrice: 299 },
 
-        'pro': { name: 'Pro', price: 549, basePrice: 549 },
+        'pro': { name: 'Pro', price: 579, basePrice: 579 },
 
         'empire': { name: 'Empire', price: 1499, basePrice: 1499 }
 
