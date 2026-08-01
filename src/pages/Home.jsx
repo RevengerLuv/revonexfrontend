@@ -1577,6 +1577,70 @@ const Home = () => {
             <Link to="/privacy" className="hover:text-white">Privacy</Link>
             <Link to="/refunds-and-cancelletion" className="hover:text-white">Refunds</Link>
           </div>
+
+          <div className="mt-8 flex flex-col items-center gap-6">
+            <a
+              href="https://www.producthunt.com/products/revonex?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-revonex-business-empire-builder"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1211300&theme=dark&t=1785570966771"
+                alt="Revonex - Business Empire Builder - The all-in-one Shopify alternative built for Indian sellers | Product Hunt"
+                width="250"
+                height="54"
+                style={{ width: 250, height: 54 }}
+              />
+            </a>
+
+            <div
+              style={{
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: 12,
+                padding: 20,
+                maxWidth: 500,
+                width: '100%',
+                background: 'rgba(255,255,255,0.03)',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <img
+                  alt="Revonex - Business Empire Builder"
+                  src="https://ph-files.imgix.net/958975d8-2416-4fe1-840e-ac5c176b17a2.jpeg?auto=compress,format&codec=mozjpeg&cs=strip&fit=crop&h=80&w=80"
+                  style={{ width: 64, height: 64, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#fff', lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    Revonex - Business Empire Builder
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.4 }}>
+                    The all-in-one Shopify alternative built for Indian sellers
+                  </p>
+                </div>
+              </div>
+              <a
+                href="https://www.producthunt.com/products/revonex?embed=true&utm_source=embed&utm_medium=post_embed"
+                target="_blank"
+                rel="noopener"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  marginTop: 12,
+                  padding: '8px 16px',
+                  background: '#ff6154',
+                  color: '#fff',
+                  textDecoration: 'none',
+                  borderRadius: 8,
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
+                Check it out on Product Hunt →
+              </a>
+            </div>
+          </div>
         </div>
       </footer>
     </main>
