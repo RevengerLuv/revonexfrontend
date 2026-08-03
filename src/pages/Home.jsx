@@ -1188,6 +1188,7 @@ const navLinks = ['Home', 'Create Store', 'Dashboard', 'Profile', 'Pricing'];
 const Home = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const goToLaunch = () => {
     navigate(isAuthenticated ? '/dashboard' : '/register');
@@ -1246,9 +1247,71 @@ const Home = () => {
             </button>
           </div>
 
-          <div className="h-12 w-12" aria-hidden="true" />
+          {/* Mobile hamburger button */}
+          <button
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="liquid-glass flex h-12 w-12 items-center justify-center rounded-full md:hidden"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+          >
+            <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              {mobileMenuOpen ? (
+                <>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </>
+              ) : (
+                <>
+                  <line x1="4" y1="7" x2="20" y2="7" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="17" x2="20" y2="17" />
+                </>
+              )}
+            </svg>
+          </button>
+
+          {/* Hidden spacer for desktop alignment */}
+          <div className="hidden md:block h-12 w-12" aria-hidden="true" />
         </div>
       </nav>
+
+      {/* Mobile menu overlay */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-menu"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-black/95 backdrop-blur-xl md:hidden"
+          >
+            <div className="flex flex-col items-center gap-4">
+              {navLinks.map((link) => (
+                <button
+                  key={link}
+                  onClick={() => {
+                    handleNav(link);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="text-xl font-medium text-white/90 hover:text-white transition-colors py-2 px-6 rounded-full hover:bg-white/5"
+                >
+                  {link}
+                </button>
+              ))}
+              <button
+                onClick={() => {
+                  goToLaunch();
+                  setMobileMenuOpen(false);
+                }}
+                className="mt-4 flex items-center gap-2 rounded-full bg-white px-6 py-3 text-base font-semibold text-black"
+              >
+                {isAuthenticated ? 'Dashboard' : 'Start Free'}
+                <ArrowUpRight className="h-5 w-5" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <section className="relative flex h-screen overflow-hidden bg-black">
         <FadingVideo
