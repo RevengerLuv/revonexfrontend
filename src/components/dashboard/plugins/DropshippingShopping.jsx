@@ -51,21 +51,22 @@ const WholesaleFlow = ({ product, storeId, onClose, onSuccess }) => {
   const [sellingPrice, setSellingPrice] = useState(product.suggestedSellingPrice);
   const [address, setAddress] = useState({ name: '', phone: '', address: '', city: '', state: '', pincode: '' });
   const [loading, setLoading] = useState(false);
+  const [paymentMode, setPaymentMode] = useState('online'); // 'online' (100%) or 'cod' (60% advance)
 
   const total = product.basePrice * qty;
-  const advance = Math.ceil(total * 0.17 * 100) / 100;
+  const advance = paymentMode === 'online' ? total : Math.ceil(total * 0.60 * 100) / 100;
   const rest = total - advance;
 
   const handlePay = async () => {
     setLoading(true);
     try {
       const res = await apiService.post('/api/plugins/dropshipping/order/wholesale', {
-        storeId, items: [{ supplierProductId: product._id, quantity: qty, sellingPrice }], customerDetails: address
+        storeId, items: [{ supplierProductId: product._id, quantity: qty, sellingPrice }], customerDetails: address, paymentMode
       });
       const { razorpayOrder, razorpayKeyId, order } = res.data.data;
       const options = {
         key: razorpayKeyId, amount: razorpayOrder.amount, currency: razorpayOrder.currency,
-        name: 'Revonex Dropshipping', description: `Wholesale advance for ${product.name}`,
+        name: 'Revonex Dropshipping', description: paymentMode === 'online' ? `Wholesale payment for ${product.name}` : `Wholesale advance for ${product.name}`,
         order_id: razorpayOrder.id,
         handler: async (response) => {
           try {
@@ -132,14 +133,52 @@ const WholesaleFlow = ({ product, storeId, onClose, onSuccess }) => {
         {step === 3 && (
           <div className="space-y-4">
             <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2"><CreditCard className="w-4 h-4" /> Payment Summary</h4>
+
+            {/* Payment Mode Selector */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setPaymentMode('online')}
+                className={`p-3 rounded-xl border-2 text-left transition-all ${paymentMode === 'online' ? 'border-teal-500 bg-teal-500/10' : 'border-gray-700 bg-gray-800/50 hover:border-gray-600'}`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMode === 'online' ? 'border-teal-500' : 'border-gray-500'}`}>
+                    {paymentMode === 'online' && <div className="w-2 h-2 rounded-full bg-teal-500" />}
+                  </div>
+                  <span className="text-sm font-semibold text-white">Pay Online</span>
+                </div>
+                <p className="text-xs text-gray-400 ml-6">Full payment now</p>
+              </button>
+              <button
+                onClick={() => setPaymentMode('cod')}
+                className={`p-3 rounded-xl border-2 text-left transition-all ${paymentMode === 'cod' ? 'border-teal-500 bg-teal-500/10' : 'border-gray-700 bg-gray-800/50 hover:border-gray-600'}`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMode === 'cod' ? 'border-teal-500' : 'border-gray-500'}`}>
+                    {paymentMode === 'cod' && <div className="w-2 h-2 rounded-full bg-teal-500" />}
+                  </div>
+                  <span className="text-sm font-semibold text-white">Cash on Delivery</span>
+                </div>
+                <p className="text-xs text-gray-400 ml-6">60% advance + 40% COD</p>
+              </button>
+            </div>
+
+            {/* Price Breakdown */}
             <div className="bg-gray-800/60 border border-gray-700 rounded-xl p-4 space-y-2 text-sm">
               <div className="flex justify-between"><span className="text-gray-400">Total</span><span className="text-white font-medium">₹{total.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">Advance (17%)</span><span className="text-teal-400 font-bold">₹{advance.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">Rest on Delivery</span><span className="text-white">₹{rest.toFixed(2)}</span></div>
+              {paymentMode === 'online' ? (
+                <div className="flex justify-between"><span className="text-gray-400">Pay Now</span><span className="text-teal-400 font-bold">₹{total.toFixed(2)}</span></div>
+              ) : (
+                <>
+                  <div className="flex justify-between"><span className="text-gray-400">Advance (60%)</span><span className="text-teal-400 font-bold">₹{advance.toFixed(2)}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-400">Rest on Delivery (40%)</span><span className="text-white">₹{rest.toFixed(2)}</span></div>
+                </>
+              )}
             </div>
             <div className="flex gap-3">
               <button onClick={() => setStep(2)} className="flex-1 py-2.5 border border-gray-700 text-gray-300 rounded-xl hover:bg-gray-800">Back</button>
-              <button onClick={handlePay} disabled={loading} className="flex-1 py-3 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-xl font-bold disabled:opacity-50">{loading ? 'Processing...' : `Pay ₹${advance.toFixed(2)} Advance`}</button>
+              <button onClick={handlePay} disabled={loading} className="flex-1 py-3 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-xl font-bold disabled:opacity-50">
+                {loading ? 'Processing...' : paymentMode === 'online' ? `Pay ₹${total.toFixed(2)}` : `Pay ₹${advance.toFixed(2)} Advance`}
+              </button>
             </div>
           </div>
         )}
